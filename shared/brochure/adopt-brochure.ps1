@@ -69,8 +69,13 @@ Write-Host "[adopt] wrote .github/workflows/docs.yml"
 if ($SkipGitHub) { return }
 $vis = (gh repo view "$Owner/$name" --json visibility --jq .visibility)
 if ($vis -ne 'PUBLIC') { throw "$name is ${vis}: private repos get no GitHub Pages site." }
+# Windows PowerShell turns a native command's stderr into a terminating error under Stop; a 404 here
+# just means Pages is off, so probe with Continue.
+$ErrorActionPreference = 'Continue'
 $null = gh api "repos/$Owner/$name/pages" 2>$null
-if ($LASTEXITCODE -ne 0) {
+$hasPages = ($LASTEXITCODE -eq 0)
+$ErrorActionPreference = 'Stop'
+if (-not $hasPages) {
     gh api -X POST "repos/$Owner/$name/pages" -f build_type=workflow | Out-Null
     Write-Host "[adopt] enabled GitHub Pages (workflow)"
 } else {
