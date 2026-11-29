@@ -26,7 +26,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
-$root = if (Test-Path -LiteralPath $Repo) { (Resolve-Path -LiteralPath $Repo).Path } else { Join-Path $Workspace $Repo }
+$root = if ($Repo -notmatch '[\\/]' -and (Test-Path -LiteralPath (Join-Path $Workspace $Repo))) { Join-Path $Workspace $Repo }
+        elseif (Test-Path -LiteralPath $Repo) { (Resolve-Path -LiteralPath $Repo).Path } else { Join-Path $Workspace $Repo }
 if (-not (Test-Path -LiteralPath (Join-Path $root '.git'))) { throw "Not a repo: $root" }
 $name = $null
 try { $u = (git -C $root remote get-url origin 2>$null); if ($u) { $name = ($u.Trim() -replace '\.git$', '').TrimEnd('/').Split('/')[-1] } } catch { }
