@@ -339,7 +339,42 @@ curl -s https://api.anthropic.com/v1/messages \
 ```
 A real text response (not a 401/403) is the only real proof the key works end to end.
 
-## 14. What this pipeline does NOT cover yet (known gaps, tracked separately)
+## 14. Auth defaults for every app using MindAttic.Authentication (owner policy, GAD-T860/T861, M.AUTH-T58)
+
+Every app on this pipeline that uses the shared auth library inherits two standing decisions, not
+just Gadfly:
+
+**MFA is required exactly for accounts that can see secrets -- never blanket-required for every
+staff account.** Two layers, don't confuse them:
+- **Library layer (applies automatically, every app, no config needed)**: `MfaOptions.RequireForAdmin`
+  defaults to `true` for the library's own `MaRoles.Admin` -- the single bootstrapped super-admin
+  account every app seeds via `AuthBootstrapper` (step 11). This account can reach Vault-backed
+  settings (LLM/API keys, SMTP credentials, anything else `MindAttic:Vault:*` exposes), so it always
+  requires MFA. Leave this default alone; it's the "admin accounts with secrets require MFA" rule and
+  it needs nothing app-specific to keep working on the next app.
+- **App layer (per-app, a real design decision)**: an app's own staff/role model (organizations,
+  tenancy, whatever it calls them) should flag a role for forced MFA *only if that role can reach a
+  page showing secrets* -- an API key management page, billing/Stripe settings, member admin with
+  password-reset powers -- not reflexively "every role above the lowest one." Gadfly's org roles are
+  Owner, Admin, Instructor, Examiner, SecondReviewer, Student; only Owner and (org) Admin reach
+  `OrgApiKeys.razor` and similar admin pages, so only those two require MFA
+  (`Gadfly.Server/Tenancy/Tenancy.cs`'s `OrgRoles.RequiresMfa`) -- Instructor/Examiner/SecondReviewer
+  grade and review exams and never see a secret, so they sign in with just a password. When building a
+  new app's role model, ask the same question per role: *can this role see a credential, key, or
+  payment setting?* -- if no, don't force MFA on it.
+
+**The MFA enrollment page shows a real, scannable QR code**, not just the raw otpauth URI as text --
+fixed in `MindAttic.Authentication` 9.1.0 (`MaMfaSetup.razor` via the new `QrCodeSvg.Render` helper,
+pure-managed SVG, no `System.Drawing`/`libgdiplus` needed on the Linux host). Any app pinned below
+9.1.0 asks users to type a 32-character base32 secret by hand -- bump the `PackageReference` when
+adopting this pipeline for a new app.
+
+**Reminder from the Gadfly run**: do step 8's real-HTTPS setup *before* the first login attempt, not
+after -- the `__Host-` prefixed, `SecurePolicy=Always` auth cookie silently fails to store on plain
+HTTP with no visible error (see step 8's gotcha note). Login appearing to "do nothing" on a fresh
+Hetzner deploy is almost always this, not an app bug.
+
+## 15. What this pipeline does NOT cover yet (known gaps, tracked separately)
 
 - **No purchased domain yet.** HTTPS itself is covered (step 8, via sslip.io) -- a real domain is
   still a nice-to-have for a memorable URL, not a functional requirement.
