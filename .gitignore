@@ -1,3 +1,6 @@
 # Portable agent session state (command definitions under .agent/commands are tracked).
 .agent/agent-session.json*
 .agent/agent-queue.json*
+
+# Hetzner infra secrets (MAT-T228); secrets/hetzner.json.template is the tracked shape.
+secrets/hetzner.json
