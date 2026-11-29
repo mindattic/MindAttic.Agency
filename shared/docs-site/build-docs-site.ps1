@@ -30,7 +30,11 @@ param(
     [switch]$Api,
     [switch]$Build,
     [switch]$Serve,
-    [string]$Docfx = 'docfx'
+    [string]$Docfx = 'docfx',
+    # A repo-relative Markdown file to publish as the home page instead of README.md (MAT-T355: a repo whose
+    # README.md is a short pointer to the wiki keeps its full front-page content in docs/overview.md).
+    # Links elsewhere to README.md still resolve to the home page.
+    [string]$FrontPage
 )
 
 $ErrorActionPreference = 'Stop'
@@ -79,14 +83,21 @@ function FirstHeading([string]$path) {
 
 # Published pages: repo-relative source path -> staged path.
 $pages = [ordered]@{}
+# Extra link targets that resolve to a published page without being staged themselves.
+$linkAlias = @{}
 $readme = Join-Path $Root 'README.md'
-if (Test-Path -LiteralPath $readme) { $pages['README.md'] = 'index.md' }
+if ($FrontPage) {
+    $FrontPage = (ToSlash $FrontPage).TrimStart('/')
+    if (-not (Test-Path -LiteralPath (Join-Path $Root $FrontPage) -PathType Leaf)) { throw "front page not found: $FrontPage" }
+    $pages[$FrontPage] = 'index.md'
+    if (Test-Path -LiteralPath $readme) { $linkAlias['README.md'] = 'index.md' }
+} elseif (Test-Path -LiteralPath $readme) { $pages['README.md'] = 'index.md' }
 $docsDir = Join-Path $Root 'docs'
 if (Test-Path -LiteralPath $docsDir) {
     Get-ChildItem -LiteralPath $docsDir -Recurse -File -Filter *.md |
         Where-Object { $ExcludedDocs -notcontains $_.Name -and (RepoRel $_.FullName) -notmatch '(^|/)(node_modules|bin|obj)/' } |
         Sort-Object FullName |
-        ForEach-Object { $r = RepoRel $_.FullName; $pages[$r] = $r }
+        ForEach-Object { $r = RepoRel $_.FullName; if (-not $pages.Contains($r)) { $pages[$r] = $r } }
 }
 
 if (Test-Path -LiteralPath $Out) { Remove-Item -LiteralPath $Out -Recurse -Force }
@@ -117,6 +128,7 @@ function RewriteTarget([string]$target, [string]$srcRel, [string]$stagedRel) {
     $stagedDir = if ($stagedRel.Contains('/')) { $stagedRel.Substring(0, $stagedRel.LastIndexOf('/')) } else { '' }
 
     if ($pages.Contains($rel)) { return (UrlPath (RelativeTo $stagedDir $pages[$rel])) + $suffix }
+    if ($linkAlias.ContainsKey($rel)) { return (UrlPath (RelativeTo $stagedDir $linkAlias[$rel])) + $suffix }
     $full = Join-Path $Root $rel
     if (Test-Path -LiteralPath $full -PathType Leaf) {
         if ($AssetExt -contains [IO.Path]::GetExtension($rel).ToLowerInvariant()) {
@@ -182,14 +194,14 @@ foreach ($srcRel in $pages.Keys) {
 # DocFX copies only template files it already knows (logo.svg), so the favicon is staged as a resource.
 Copy-Item -LiteralPath (Join-Path $Template 'favicon.svg') -Destination (Join-Path $Out 'favicon.svg')
 
-if (-not $pages.Contains('README.md')) {
+if (@($pages.Values) -notcontains 'index.md') {
     [IO.File]::WriteAllText((Join-Path $Out 'index.md'), "# $Repo`n`nThis repository has no README.md yet.`n", (New-Object Text.UTF8Encoding $false))
 }
 
 function YamlStr([string]$s) { "'" + ($s -replace "'", "''") + "'" }
 
 # docs/toc.yml mirrors the docs/ folder tree; each page is named by its first H1.
-$docPages = @($pages.Keys | Where-Object { $_ -ne 'README.md' })
+$docPages = @($pages.Keys | Where-Object { $pages[$_] -ne 'index.md' })
 function TocLines([string]$dirRel, [int]$indent) {
     $pad = ' ' * $indent
     $here = @($docPages | Where-Object { (Split-Path -Parent ($_ -replace '/', '\')) -replace '\\', '/' -eq $dirRel })

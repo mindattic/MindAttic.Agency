@@ -420,7 +420,11 @@ Three surfaces, three jobs (MAT-T356):
   Pages site.
 - **The full documentation is the MindAttic wiki**, `https://mindattic.com/wiki/docs/`, one page tree
   per repo (MAT-T353). It is the one searchable source of truth.
-- **README.md is a short pointer** to the repo's wiki page (MAT-T355).
+- **README.md is a short pointer** to the repo's wiki page (MAT-T355), made from one template:
+  `powershell -File MindAttic.Agency/shared/readme-pointer/convert-readme.ps1 -Repo <name>` moves the
+  full README into `docs/overview.md` (links rebased) and writes the pointer. MindAttic.Docs's
+  `tools/build-hub.ps1` sees the pointer's `<!-- mindattic:readme-pointer` marker and uses
+  `docs/overview.md` as the repo's wiki front page. Edit `docs/`, never the pointer.
 
 The brochure is built by MindAttic.Agency's shared generator, never by a per-repo renderer:
 
