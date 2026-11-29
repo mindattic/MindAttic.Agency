@@ -159,21 +159,40 @@ apt-get update -qq
 apt-get -y -qq install caddy
 ```
 
-Minimal Caddyfile for an app with no domain yet (plain HTTP on the bare IP — upgrade to a real
-domain block for automatic HTTPS as soon as one's pointed here):
+**Don't deploy on bare `:80` if the app uses MindAttic.Authentication (or any app whose auth cookie
+sets `SecurePolicy=Always`/a `__Host-` prefix) — see Gadfly's real failure below.** Get real HTTPS
+working from the start, with no domain purchase needed, via a free wildcard-DNS host that resolves
+straight to the server's own public IP:
 
 ```
 # /etc/caddy/Caddyfile
-:80 {
+<a-b-c-d>.sslip.io {
 	reverse_proxy 127.0.0.1:<app port>
 }
 ```
+(`sslip.io` resolves any `a-b-c-d.sslip.io` to IP `a.b.c.d` — e.g. `2-31-204-8.sslip.io` → `2.31.204.8`.
+`nip.io` works the same way if sslip.io is ever unavailable.)
 ```bash
 caddy validate --config /etc/caddy/Caddyfile && systemctl reload caddy
 ```
+Caddy obtains a real Let's Encrypt cert automatically (ACME HTTP-01 over port 80, which the firewall
+already has open) — watch `journalctl -u caddy -n 40` for `"certificate obtained successfully"`.
+Once a real domain exists later, swap the sslip.io host for `yourdomain.com` the same way — no other
+config changes needed.
 
-Once a domain exists, replace `:80 { ... }` with `yourdomain.com { reverse_proxy 127.0.0.1:<port> }`
-and Caddy handles Let's Encrypt automatically — no further config needed.
+**The gotcha this avoided (Gadfly, 2026-11-28, GAD-T860)**: the first pass at this pipeline ran Caddy
+on plain `:80` with no domain, since nothing in this doc's earlier steps needs HTTPS to work — SQL
+Server, the .NET runtime, systemd, migration all succeed fine over bare HTTP. The app itself came up
+clean, and the login *page* rendered fine (static HTML needs no cookie). But sign-in silently did
+nothing: no error, just bounced back to an unauthenticated state. Root cause —
+`MindAttic.Authentication`'s cookie is named `__Host-MindAttic.Auth` with
+`CookieSecurePolicy.Always` (`MindAttic.Authentication/src/MindAttic.Authentication/Web/MindAtticAuthExtensions.cs:130-136`).
+Both the `__Host-` prefix and `SecurePolicy=Always` are *browser-enforced*: the server sends a
+perfectly valid `Set-Cookie`, but the browser refuses to store it at all unless the page was served
+over a real HTTPS connection. Nothing in the app's own logs flags this — it looks, from the server
+side, exactly like a successful sign-in every time. **Any future app sharing MindAttic.Authentication
+will hit this identically** if it's ever deployed on bare HTTP. Do the sslip.io (or real domain) step
+before the first login attempt, not after.
 
 ## 9. App layout convention (repeat per app)
 
@@ -322,9 +341,8 @@ A real text response (not a 401/403) is the only real proof the key works end to
 
 ## 14. What this pipeline does NOT cover yet (known gaps, tracked separately)
 
-- **No domain / real HTTPS yet.** Caddy's running plain HTTP on the bare IP. Point a domain at the
-  server's IP and swap the Caddyfile block to get automatic Let's Encrypt HTTPS -- no app changes
-  needed.
+- **No purchased domain yet.** HTTPS itself is covered (step 8, via sslip.io) -- a real domain is
+  still a nice-to-have for a memorable URL, not a functional requirement.
 - **No SMTP configured.** Password-reset and security-alert emails are written to the log, not
   delivered. Set `MindAttic:Vault:Notifications:email` (smtpHost/Port/username/password/from) when
   that matters.
