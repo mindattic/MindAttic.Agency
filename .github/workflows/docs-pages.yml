@@ -23,6 +23,26 @@ on:
         description: MindAttic.Agency ref to build with.
         type: string
         default: main
+      prebuilt:
+        description: >
+          Skip build-docs-site.ps1's single-repo staging and build the calling repo's own, already
+          committed root docfx.json directly instead. For a repo whose content isn't one repo's
+          README+docs (e.g. MindAttic.Docs, which aggregates every repo's docs into its own tree and
+          commits the result itself) rather than the normal one-repo-per-site case every other caller
+          uses. Default false preserves the exact existing behavior for every other repo.
+        type: boolean
+        default: false
+      docfx-root:
+        description: Path (relative to the repo root) holding docfx.json, when prebuilt is true.
+        type: string
+        default: '.'
+      ref:
+        description: >
+          Branch/ref to check out instead of the triggering commit — for a caller whose own first job
+          committed and pushed new content (e.g. a scheduled content rebuild) and needs this build to
+          see that new commit rather than the stale ref the workflow run started on.
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -38,6 +58,8 @@ jobs:
     runs-on: ${{ inputs.runs-on }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref != '' && inputs.ref || github.ref }}
 
       - uses: actions/checkout@v4
         with:
@@ -57,13 +79,21 @@ jobs:
       - name: Build site
         shell: pwsh
         run: |
-          $out = Join-Path $env:RUNNER_TEMP 'docs-site'
-          $api = '${{ inputs.api }}' -eq 'true'
-          ./.mindattic-toolkit/shared/docs-site/build-docs-site.ps1 `
-            -Root $env:GITHUB_WORKSPACE -Repo '${{ github.event.repository.name }}' `
-            -Owner '${{ github.repository_owner }}' -Branch '${{ github.ref_name }}' `
-            -Out $out -Api:$api -Build
-          "SITE_DIR=$(Join-Path $out '_site')" >> $env:GITHUB_ENV
+          $prebuilt = '${{ inputs.prebuilt }}' -eq 'true'
+          if ($prebuilt) {
+            $root = Join-Path $env:GITHUB_WORKSPACE '${{ inputs.docfx-root }}'
+            docfx (Join-Path $root 'docfx.json')
+            if ($LASTEXITCODE) { throw "docfx exited with $LASTEXITCODE" }
+            "SITE_DIR=$(Join-Path $root '_site')" >> $env:GITHUB_ENV
+          } else {
+            $out = Join-Path $env:RUNNER_TEMP 'docs-site'
+            $api = '${{ inputs.api }}' -eq 'true'
+            ./.mindattic-toolkit/shared/docs-site/build-docs-site.ps1 `
+              -Root $env:GITHUB_WORKSPACE -Repo '${{ github.event.repository.name }}' `
+              -Owner '${{ github.repository_owner }}' -Branch '${{ github.ref_name }}' `
+              -Out $out -Api:$api -Build
+            "SITE_DIR=$(Join-Path $out '_site')" >> $env:GITHUB_ENV
+          }
 
       - uses: actions/configure-pages@v5
 
