@@ -36,7 +36,9 @@ param(
     [string]$OverviewPath = 'docs/overview.md',
     [switch]$DryRun,
     [switch]$Commit,
-    [string]$Ticket
+    [string]$Ticket,
+    # Extra commit-message paragraphs (e.g. Co-Authored-By trailers), each passed as its own -m.
+    [string[]]$Trailer
 )
 
 $ErrorActionPreference = 'Stop'
@@ -169,7 +171,9 @@ if ($Commit) {
     $paths = @('README.md')
     if ($wroteOverview) { git -C $root add -- $OverviewPath; $paths += $OverviewPath }
     $ErrorActionPreference = 'Continue'
-    git -C $root commit --quiet -m "README.md is a pointer to the MindAttic docs wiki; full content moved to $OverviewPath ($Ticket)" -- @paths 2>&1 | Out-Host
+    $msgArgs = @('-m', "README.md is a pointer to the MindAttic docs wiki; full content moved to $OverviewPath ($Ticket)")
+    if ($Trailer) { $msgArgs += @('-m', ($Trailer -join "`n")) }
+    git -C $root commit --quiet @msgArgs -- @paths 2>&1 | Out-Host
     $commitExit = $LASTEXITCODE
     if (-not $commitExit) { git -C $root push --quiet origin HEAD:main 2>&1 | Out-Host }
     $pushExit = $LASTEXITCODE
