@@ -410,29 +410,47 @@ project, not just ones the user asks to save:
 See `MindAttic.HouseRules.md` HOUSE-LAW-12 for the one-paragraph version every project's
 `docs/BIBLE.md` can cite by reference.
 
-## Docs site: every repo on GitHub Pages (HOUSE-LAW-14)
+## GitHub Pages = brochure; docs = the wiki; README = a pointer (HOUSE-LAW-14)
 
-A repo's docs are published by MindAttic.Agency's shared pipeline, never by a per-repo renderer.
+Three surfaces, three jobs (MAT-T356):
 
-1. **Preview locally** (needs `dotnet tool install -g docfx`):
-   `powershell -File MindAttic.Agency/shared/docs-site/build-docs-site.ps1 -Root <repo> [-Api] -Serve`.
-   It stages README.md as `index.md` plus `docs/**/*.md` in a temp folder, generates `toc.yml` and
-   `docfx.json` there, and runs DocFX. Nothing is written into the repo.
-2. **Adopt**: `powershell -File MindAttic.Agency/shared/docs-site/adopt-docs-site.ps1 -Repo <name> [-Api] [-RunsOn windows-latest]`.
-   It writes `.github/workflows/docs.yml`, deletes `tools/build-readme.ps1`/`.js` and `README.htm`,
-   turns Pages on (`build_type=workflow`), sets an empty repo homepage to the site URL, and lists
-   any file that still mentions the old renderer. Use `-Api` for any repo with C# code: the API
-   reference is read from the `.cs` sources without a NuGet restore (packages in `C:\LocalNuGet`
-   aren't in CI), so it works for libraries, apps, GTFO mods and Unity games alike; external types
-   just show by name.
-3. **Commit** the result with the repo's own docs ticket, push, and check that the `docs` run is
-   green and `https://mindattic.github.io/<Repo>/` loads.
+- **GitHub Pages is the brochure.** `https://mindattic.github.io/<Repo>/` is a one-page
+  advertisement for the project (hero, who it's for, features, screenshots, how it fits MindAttic,
+  status, calls to action), not a rendering of the README. Public repos only: private repos get no
+  Pages site.
+- **The full documentation is the MindAttic wiki**, `https://mindattic.com/wiki/docs/`, one page tree
+  per repo (MAT-T353). It is the one searchable source of truth.
+- **README.md is a short pointer** to the repo's wiki page (MAT-T355).
 
-Links are rewritten while staging: links between published pages stay page links, images are
-copied in, anything else in the repo links to it on GitHub, and links that leave the repo keep
-only their text. BIBLE-style `{#id}` anchors and codex front matter are handled too.
+The brochure is built by MindAttic.Agency's shared generator, never by a per-repo renderer:
 
-**This pipeline is the cross-CLI equivalent for "I need to produce something shareable" (MAT-T103).**
+1. **Write the words** in `.github/brochure.json`: real marketing copy from the repo's actual docs and
+   code; accurate, specific, no invented features. Fields and meanings:
+   `shared/brochure/brochure.schema.json`; a finished example: MindAttic.Psst's. Screenshots are
+   repo-relative paths to git-tracked, non-LFS images (remote URLs are refused). **Never a
+   credential**: the build refuses a file that looks like it holds a key, token, password or
+   connection string; use placeholders like `<YOUR_API_KEY>`.
+2. **Preview**: `powershell -File MindAttic.Agency/shared/brochure/build-brochure.ps1 -Root <repo> -Open`
+   (plain PowerShell, no other tooling). Nothing is written into the repo.
+3. **Adopt**: `powershell -File MindAttic.Agency/shared/brochure/adopt-brochure.ps1 -Repo <name>`.
+   It builds once (so a bad brochure fails locally), writes the thin `.github/workflows/docs.yml`
+   caller of the reusable `.github/workflows/brochure-pages.yml`, turns Pages on
+   (`build_type=workflow`) and points the repo homepage at the brochure. The caller rebuilds on pushes
+   that touch `.github/`, `docs/`, `assets/`, `artifacts/`, `screenshots/` or `media/`, weekly (so a
+   theme change here reaches every repo without touching it), and on demand
+   (`gh workflow run docs -R mindattic/<Repo>`).
+4. **Commit** the two files with the repo's own ticket, push, and check that the `docs` run is green
+   and the page serves the brochure.
+
+The theme ("Skylight": `shared/brochure/theme/`) and layout live only here: self-hosted fonts, no
+framework, no cookies, no tracking, no third-party requests, mobile-first. The "Read the full docs"
+link is built from one setting, `$WikiUrlPattern` at the top of `build-brochure.ps1` (default
+`https://mindattic.com/wiki/docs/index.php?title=<RepoName>`, or the brochure's `wikiPage`): change
+that one line when the wiki's page naming changes. The older DocFX pipeline
+(`shared/docs-site/`, `docs-pages.yml`) stays only for sites that are documentation by design, such
+as MindAttic.Docs; a product repo's Page is never its README again.
+
+**GitHub Pages is the cross-CLI equivalent for "I need to produce something shareable" (MAT-T103).**
 It is plain PowerShell + `git` + the `gh` CLI + GitHub Actions — nothing Claude-specific — so any CLI
 can run it. It replaces Claude's `Artifact` tool for the subset that's actually about publishing a
 page: a static, version-controlled page anyone can view at `https://mindattic.github.io/<Repo>/`,
