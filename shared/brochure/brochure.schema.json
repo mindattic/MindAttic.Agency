@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mindattic/MindAttic.Agency/blob/main/shared/brochure/brochure.schema.json",
+  "title": "MindAttic brochure (.github/brochure.json)",
+  "description": "The words on a repo's GitHub Pages brochure (HOUSE-LAW-14). Marketing copy, written from the repo's real docs and code: accurate, specific, no invented features, and never a credential (use placeholders like <YOUR_API_KEY>). Copy fields accept three inline marks: **bold**, `code` and [text](https://...).",
+  "type": "object",
+  "required": ["kind", "tagline", "summary", "features"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "name": { "type": "string", "description": "Display name in the hero. Default: the repo name." },
+    "kind": {
+      "enum": ["app", "library", "cli", "tool", "service", "web", "game", "mod", "hardware", "research", "framework"],
+      "description": "What the project is. Sets the hero label and the page's accent colour."
+    },
+    "tagline": { "type": "string", "description": "The hero promise, one short line (under ~70 characters)." },
+    "summary": { "type": "string", "description": "One or two sentences under the tagline: what it is and why it matters. Also the page's meta description." },
+    "pitchTitle": { "type": "string", "description": "Heading of the 'What it is' section. Default: 'Meet <name>'." },
+    "pitch": { "type": "array", "items": { "type": "string" }, "description": "Two to four paragraphs of long-form pitch. The first is set large." },
+    "audience": {
+      "type": "array", "items": { "$ref": "#/$defs/item" },
+      "description": "Who it's for: two to five groups, each a title and a sentence on what they get."
+    },
+    "featuresTitle": { "type": "string", "description": "Heading of the features grid. Default: 'What you get'." },
+    "features": {
+      "type": "array", "minItems": 3, "items": { "$ref": "#/$defs/item" },
+      "description": "Key features, three to nine, each a short title and one or two specific sentences."
+    },
+    "stepsTitle": { "type": "string", "description": "Heading of the 'How it works' rail. Default: 'From zero to working'." },
+    "steps": { "type": "array", "items": { "$ref": "#/$defs/item" }, "description": "Optional: three or four steps showing how it works or how you use it." },
+    "quickstart": {
+      "type": "object", "additionalProperties": false, "required": ["code"],
+      "description": "Optional: a short, real, copyable snippet (install command, CLI call or API call).",
+      "properties": {
+        "title": { "type": "string" },
+        "text": { "type": "string" },
+        "lang": { "type": "string", "description": "shell, powershell, bash, csharp, json... Shell languages get a prompt marker." },
+        "code": { "type": "string" }
+      }
+    },
+    "galleryTitle": { "type": "string", "description": "Heading of the gallery. Default: 'See it in action'." },
+    "screenshots": {
+      "type": "array",
+      "description": "Images in the repo (repo-relative paths; remote URLs are refused). The first is the hero visual, the rest form the gallery.",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["src"],
+        "properties": {
+          "src": { "type": "string" },
+          "caption": { "type": "string" },
+          "alt": { "type": "string" }
+        }
+      }
+    },
+    "stack": { "type": "array", "items": { "type": "string" }, "description": "Technology chips in the hero, e.g. \".NET 10\", \"WPF\", \"Unity 6\"." },
+    "ecosystem": {
+      "type": "object", "additionalProperties": false,
+      "description": "How it fits the MindAttic family.",
+      "properties": {
+        "title": { "type": "string" },
+        "text": { "type": ["string", "array"], "items": { "type": "string" } },
+        "related": {
+          "type": "array",
+          "description": "Sibling repos. Link only public repos; url defaults to that repo's brochure.",
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["name"],
+            "properties": { "name": { "type": "string" }, "text": { "type": "string" }, "url": { "type": "string" } }
+          }
+        }
+      }
+    },
+    "status": {
+      "type": "object", "additionalProperties": false,
+      "description": "Where the project stands, from docs/RELEASE.md.",
+      "properties": {
+        "stage": { "type": "string", "description": "A short badge: 'Stable', 'Active development', 'Prototype', 'Research', 'Released'..." },
+        "headline": { "type": "string" },
+        "text": { "type": ["string", "array"], "items": { "type": "string" } },
+        "milestone": { "type": "string", "description": "The repo's one milestone, in plain words." }
+      }
+    },
+    "callToAction": { "type": "string", "description": "Heading of the closing band. Default: 'Dig into <name>'." },
+    "links": {
+      "type": "array", "description": "Extra calls to action under the closing buttons (store page, NexusMods, download...). https only.",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["label", "url"],
+        "properties": { "label": { "type": "string" }, "url": { "type": "string", "pattern": "^https://" } }
+      }
+    },
+    "license": { "type": "string" },
+    "wikiPage": { "type": "string", "description": "The repo's page on the MindAttic wiki when it is not the repo name." }
+  },
+  "$defs": {
+    "item": {
+      "type": "object", "additionalProperties": false, "required": ["title", "text"],
+      "properties": { "title": { "type": "string" }, "text": { "type": "string" } }
+    }
+  }
+}

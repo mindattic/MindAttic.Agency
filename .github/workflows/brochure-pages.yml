@@ -1,0 +1,60 @@
+# Reusable: every public MindAttic repo publishes its brochure (.github/brochure.json) to GitHub Pages
+# through this one workflow (HOUSE-LAW-14, MAT-T356). A repo opts in with the thin caller written by
+# shared/brochure/adopt-brochure.ps1. The generator and the Skylight theme live in shared/brochure/.
+# Full documentation is on the MindAttic wiki, not here.
+name: brochure-pages
+
+on:
+  workflow_call:
+    inputs:
+      toolkit-ref:
+        description: MindAttic.Agency ref to build with.
+        type: string
+        default: main
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages-${{ github.repository }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/checkout@v4
+        with:
+          repository: mindattic/MindAttic.Agency
+          ref: ${{ inputs.toolkit-ref }}
+          path: .mindattic-toolkit
+          sparse-checkout: shared/brochure
+
+      - name: Build brochure
+        shell: pwsh
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP 'brochure'
+          ./.mindattic-toolkit/shared/brochure/build-brochure.ps1 `
+            -Root $env:GITHUB_WORKSPACE -Repo '${{ github.event.repository.name }}' `
+            -Owner '${{ github.repository_owner }}' -Out $out
+          "SITE_DIR=$out" >> $env:GITHUB_ENV
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ env.SITE_DIR }}
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
