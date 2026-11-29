@@ -464,3 +464,26 @@ a question, per-viewer memory, camera/mic/location access, and the rest of the
 `artifact-capabilities` roster), in-chat preview/iteration, or claude.ai's own commenting/sharing
 surface — see **docs/claude-only-abilities.md** for the full, precise breakdown of what's covered
 and what isn't.
+
+## Docs are exhaustive and change with the code (HOUSE-LAW-16)
+
+The owner, 2026-11-29: "this is all to be constantly maintained by every repo under the MindAttic github
+account so that nothing goes undocumented; and all documentation is exhaustive so that no detail goes
+missing." Every repo's `docs/` is the single place its documentation is written; it flows on its own
+to MindAttic.Docs and then to `https://mindattic.com/wiki/docs/` (HOUSE-LAW-14), where people and
+LLMs read and search it (MAT-T354).
+
+- **What "exhaustive" covers**, one file per topic under `docs/` (names are a guide, not a rule):
+  `overview.md` (what it is, who it's for, the former README), architecture, configuration (every
+  setting and environment variable, its default and meaning, with placeholders), requirements and
+  dependencies, local setup, deployment (Azure, Hetzner, or "not deployed there", with links to the
+  shared runbooks such as `docs/ops/hetzner-deploy-pipeline.md` here), operations, troubleshooting.
+- **Docs ship with the change.** A commit that changes behavior, configuration, setup or architecture
+  updates `docs/` in the same commit, under the same ticket. Reviewing a change includes checking its
+  docs.
+- **A gap is a bug.** Finding something undocumented or out of date: file `--type fix` and fix it; fixes
+  are worked without asking (see Ticket intake).
+- **Write only in `docs/`.** Never edit the wiki (it is regenerated) or the README pointer.
+- **Never a credential.** No API key, password, token or connection string, ever; placeholders like
+  `<YOUR_API_KEY>`. The MindAttic.Docs and wiki pipelines also scan for secrets, but that's the last
+  line, not the first.
