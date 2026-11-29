@@ -237,6 +237,39 @@ EOF
 chown root:<app> /etc/<app>/env; chmod 640 /etc/<app>/env
 ```
 
+**Where the values actually come from**: never invent or ask the owner to retype a provider key -- every key
+the owner has already supplied to any app lives in this machine's local Vault store,
+`%APPDATA%\MindAttic\LLM\providers.json` (LLM/speech providers: `claude`, `openai`, `elevenlabs`, ...) and
+`%APPDATA%\MindAttic\Notifications\providers.json` (SMTP/SMS: `email` -- smtpHost/smtpPort/username/password/from
+-- and `twilio`). Read the one key a new app's `AiMode`/voice/notification config actually needs from there and
+copy it into the env file verbatim -- don't re-derive, don't ask "do you have an ElevenLabs key" when the answer
+is already on disk (confirmed live during the Gadfly run, GAD-T868/MAT-T349: the owner had already supplied
+ElevenLabs and OpenAI keys in a prior session; they were sitting unused in `providers.json` the whole time).
+
+**Optional add-ons, same env file, same `MindAttic:Vault:<bucket>:...` shape** -- add only the ones the app
+actually uses:
+```
+# Email (password-reset / security-alert mail -- MindAttic.Authentication's AuthEmailStartup).
+# Without this, the app still runs fine; these emails are just written to the log instead of sent.
+MindAttic__Vault__Notifications__email__smtpHost=smtp.gmail.com
+MindAttic__Vault__Notifications__email__smtpPort=587
+MindAttic__Vault__Notifications__email__username=<gmail address>
+MindAttic__Vault__Notifications__email__password=<gmail app password, not the account password>
+MindAttic__Vault__Notifications__email__from=<gmail address>
+# Required alongside the above, separately -- a reset link needs an absolute URL to put in the email.
+# Easy to miss: the app starts fine and logs "auth email is delivered over SMTP" with this unset, then
+# silently refuses to send the one email type that actually needs a link (GAD-T868).
+MindAttic__Auth__Reset__PublicBaseUrl=https://<app's real public URL>
+```
+The SMTP credentials above are a real, working Gmail app-password already in
+`%APPDATA%\MindAttic\Notifications\providers.json` (`email` bucket) -- reuse it rather than setting up new SMTP
+per app, unless an app specifically needs its own sending identity.
+
+**A per-account SQL gotcha hit setting this up by hand (not an app bug)**: an ad-hoc `sqlcmd ... -Q "UPDATE ..."`
+against one of these apps' databases can fail with `Msg 1934 ... QUOTED_IDENTIFIER` (the app's own EF-generated
+schema uses filtered indexes/computed columns, which require it). Prefix any manual `UPDATE`/`INSERT` run this
+way with `SET QUOTED_IDENTIFIER ON;` in the same `-Q` string -- `SELECT`s are unaffected.
+
 **THE GOTCHA**: `systemd`'s `EnvironmentFile` parser silently drops any line whose *variable name*
 contains a character invalid in a POSIX identifier -- a hyphen, most commonly. MindAttic's own Vault
 key names use hyphens (`reset-token-key`, `bootstrap-token`), and the double-underscore env
@@ -320,6 +353,14 @@ systemctl enable --now <app>-server
 systemctl enable --now <app>-worker
 ```
 
+**If the app has a `Jobs:RunInWeb`-style setting** (anything that defaults to "the web process also runs the
+job queue/sweepers unless told not to" -- check the app's own `docs/DEPLOY.md`): once a dedicated worker unit
+exists, set it `false` in the env file and restart both. It's not a correctness bug either way (a well-built
+job queue claims rows atomically, so nothing double-processes) -- but on a small box, running the same sweepers
+twice for no benefit is pure waste. Verify the worker unit is actually listed and `active`
+(`systemctl list-units --type=service --all | grep <app>`) rather than assuming the web process alone is enough
+-- this was missed on the first Gadfly pass and only caught by an explicit audit (GAD-T868).
+
 ## 13. Verify end to end (don't just trust "it started")
 
 ```bash
@@ -374,13 +415,20 @@ after -- the `__Host-` prefixed, `SecurePolicy=Always` auth cookie silently fail
 HTTP with no visible error (see step 8's gotcha note). Login appearing to "do nothing" on a fresh
 Hetzner deploy is almost always this, not an app bug.
 
+**The library default can be turned off per app -- that's a supported override, not a bug to fix.** An owner
+can decide a given deployment's bootstrapped admin account doesn't need MFA at all (e.g. a personal pilot
+server, not a multi-tenant product): set `MindAttic__Auth__Mfa__RequireForAdmin=false` in that app's own env
+file. This is the officially-supported, app-scoped way to turn the library default off (its own `[Setting]`
+doc comment says so) -- it does **not** mean the library's own default should change, and it does not affect
+any app-layer per-role MFA (the "app layer" bullet above is untouched by this). Record *why* on the app's own
+side (a ticket note is enough) when this gets flipped, since it's a deliberate, named exception to the
+otherwise-standing "admin accounts with secrets require MFA" rule, not a silent default change (GAD-T868).
+
 ## 15. What this pipeline does NOT cover yet (known gaps, tracked separately)
 
 - **No purchased domain yet.** HTTPS itself is covered (step 8, via sslip.io) -- a real domain is
   still a nice-to-have for a memorable URL, not a functional requirement.
-- **No SMTP configured.** Password-reset and security-alert emails are written to the log, not
-  delivered. Set `MindAttic:Vault:Notifications:email` (smtpHost/Port/username/password/from) when
-  that matters.
+- **SMTP is covered** (step 10's optional add-ons) -- not a gap anymore, just opt-in per app.
 - **No automated redeploy.** Today, shipping an update means repeating steps 9, 11 (if schema
   changed) and a service restart by hand. Turning this into a one-command `/publish`-style flow for
   Hetzner-hosted apps is tracked as its own piece of work, not yet built.
