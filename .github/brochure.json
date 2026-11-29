@@ -1,0 +1,63 @@
+{
+  "$schema": "https://raw.githubusercontent.com/mindattic/MindAttic.Agency/main/shared/brochure/brochure.schema.json",
+  "name": "MindAttic Agent Standard",
+  "kind": "framework",
+  "tagline": "One rulebook for every AI coding agent in every repo.",
+  "summary": "MindAttic.Agency is the single source of the rules, commands, hooks and roles that Claude Code, OpenAI Codex, Kimi Code and Google Antigravity all follow, written once and rendered into each CLI's own format.",
+  "pitchTitle": "Write the rule once. Every agent follows it.",
+  "pitch": [
+    "Run more than one AI coding CLI across more than one repo and the instructions drift: a fix lands in one copy, a command exists for one tool and not another, and every repo grows its own slightly different workflow. Agency ends that by being the one place the workflow lives.",
+    "Commands are plain Markdown files in `shared/abilities/`. `render-abilities.ps1` turns each one into a Claude Code slash command, a Codex skill, a Kimi skill and an Antigravity skill, so `/commit`, `/quicksave`, `/allocate` or `/test` behave the same whichever CLI you open. Hooks follow the same pattern: one Python or PowerShell script, wired into each CLI's own settings by `install-hooks.ps1`.",
+    "Where a mechanism genuinely has no equivalent on another CLI, the standard says so in writing instead of pretending. Claims about how Codex, Kimi or Antigravity behave are confirmed by running them, and the results live in a hook contract matrix alongside the rules.",
+    "Per-repo files shrink to thin pointers. A repo's `AGENTS.md` names the standard and adds only what is specific to that project, so a new repo gets every command and every guard rail on day one with no setup."
+  ],
+  "audience": [
+    { "title": "Developers running several AI CLIs", "text": "Keep Claude Code, Codex, Kimi and Antigravity on the same commands and the same rules without maintaining four copies." },
+    { "title": "Teams with many repositories", "text": "Change a rule in one place and have every repo and every agent pick it up, with a drift check that proves the copies match." },
+    { "title": "Anyone letting agents commit code", "text": "Commit and test gates stop agents from sweeping up each other's work, skipping the ticket, or burning hours on test runs nobody asked for." }
+  ],
+  "features": [
+    { "title": "Write once, render everywhere", "text": "`render-abilities.ps1` turns each ability in `shared/abilities/` into a Claude command, a Codex skill, a Kimi skill and an Antigravity skill, plus a readable catalog Codex loads from `AGENTS.md`." },
+    { "title": "A full command set on day one", "text": "More than thirty shared commands, including `/commit`, `/deploy`, `/publish`, `/allocate`, `/bughunt`, `/quicksave`, `/quickload`, `/test` and `/flush`, available in every repo with no per-project copy." },
+    { "title": "Commit gate", "text": "Records which agent touched which file for which ticket, and refuses a commit that would carry another live agent's changes for a different ticket. A `commit-msg` hook refuses any commit whose subject lacks a real ticket ID." },
+    { "title": "Test gate", "text": "Blocks agents from launching test runners and soaks on their own. Tests run when the person asks with `/test`; the runner list is data, extendable per repo." },
+    { "title": "Portable handoffs", "text": "`/quicksave` stores the task, decisions and next steps under a short code like `lively-oxen`; `/quickload <code>` resumes it from any login's CLI in any folder." },
+    { "title": "Pace and context guards", "text": "Shared hooks read each login's usage window and context size so long-running agents slow down before they hit a hard limit instead of after." },
+    { "title": "Subagent roles", "text": "Ready-made role definitions such as architect, implementer, reviewer, planner, researcher, doc-writer and build-fixer, each with a narrow, stated job." },
+    { "title": "One deploy and launch menu", "text": "`shared/deploy-lib.ps1` and a templated `run.ps1` give every app the same Redeploy, Run Debug and Run Release menu, with per-repo differences kept in one override block." },
+    { "title": "Shared docs and brochure pipelines", "text": "Reusable GitHub Actions workflows publish each repo's docs site or marketing page to GitHub Pages from one generator and one theme, with a secret scan before anything goes out." }
+  ],
+  "stepsTitle": "How the standard reaches every agent",
+  "steps": [
+    { "title": "Write it once", "text": "Rules go in `AGENTS.md`, commands in `shared/abilities/*.md`, guard rails in `shared/hooks/`." },
+    { "title": "Render and install", "text": "`render-abilities.ps1` and `install-hooks.ps1` place each piece in Claude Code, Codex, Kimi and Antigravity's own extension points." },
+    { "title": "Point every repo at it", "text": "`install.ps1` writes thin pointer files into sibling repos, so each one inherits the full workflow." },
+    { "title": "Check for drift", "text": "`sync-workspace-copy.ps1 -Check` reports any file that differs between the source and the workspace copy." }
+  ],
+  "quickstart": {
+    "title": "Install the pointers",
+    "text": "From the workspace root, refresh the thin pointers for every sibling repository.",
+    "lang": "powershell",
+    "code": "powershell -File mindattic-agent-standard/install.ps1"
+  },
+  "stack": ["PowerShell", "Python", "Markdown", "GitHub Actions", "Claude Code", "Codex", "Kimi Code", "Antigravity"],
+  "ecosystem": {
+    "text": [
+      "Agency is the rulebook the rest of the MindAttic agent tooling runs on. MindAttic.Orchestrator hosts and paces the CLIs that read it, MindAttic.Tickets holds the tickets every commit must name, and MindAttic.Launcher starts the CLIs in each repo.",
+      "It ships no app of its own: it is the shared layer of rules, commands, hooks and scripts those apps and agents depend on."
+    ],
+    "related": [
+      { "name": "MindAttic.Orchestrator", "text": "The dashboard that hosts and paces agent CLIs" },
+      { "name": "MindAttic.Tickets", "text": "The ticket store every commit names" },
+      { "name": "MindAttic.Launcher", "text": "Starts a CLI in any repo" },
+      { "name": "MindAttic.Scheduler", "text": "Every scheduled job in one manifest" }
+    ]
+  },
+  "status": {
+    "stage": "Active development",
+    "headline": "Working toward Agent standard 1.0",
+    "text": "Cross-CLI rendering, the commit and test gates, portable handoffs and the shared deploy library are in place. The remaining work is making the source and its workspace copy identical, keeping every written rule true to what the hooks and scripts do, and finishing the move of every app onto the shared deploy.",
+    "milestone": "Agent standard 1.0: one coherent source."
+  },
+  "callToAction": "Give every agent the same rulebook"
+}
