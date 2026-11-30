@@ -1,5 +1,10 @@
 # MindAttic Agent Standard
 
+## Scope
+
+The complete product, every built, milestone and later story, is in [SPEC.md](SPEC.md); the current finish line
+(milestone MS-20 and its epics) is in [RELEASE.md](RELEASE.md).
+
 This directory is the single implementation home for provider-neutral agent behavior shared by
 every repository under `D:\Projects\MindAttic`. Project-local `AGENTS.md` files and `.agent`
 command definitions are discovery pointers only. They must not contain another copy of the

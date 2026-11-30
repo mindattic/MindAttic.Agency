@@ -35,13 +35,16 @@ of the workspace root.
 ## 4. Epics, in priority order
 | Priority | Epic (ticket) | What it delivers | Features |
 |---|---|---|---|
-| 900 | MAT-T332 One coherent source | Agency and mirror identical; docs match behaviour; Azure tooling and retired folders gone | MAT-T334 Mirror reconciliation (990), MAT-T335 Rules match behaviour (980), MAT-T336 Retire Azure tooling (970), MAT-T337 Workspace root cleanup (960) |
+| 900 | MAT-T332 One coherent source | Agency and mirror identical; docs match behaviour; Azure tooling and retired folders gone; every repo's product on paper | MAT-T334 Mirror reconciliation (990), MAT-T335 Rules match behaviour (980), MAT-T336 Retire Azure tooling (970), MAT-T337 Workspace root cleanup (960), MAT-T360 Complete product on paper (900) |
 | 800 | MAT-T333 Commit and hook safety | Shared-checkout commits can't swap messages; gate, allocate and login hooks behave | MAT-T338 Commit integrity (890), MAT-T339 Hook and command fixes (880) |
-| 700 | MAT-T256 Unify app deploys on R: | Every app-kind repo deploys through `deploy-lib.ps1` and the shared run menu to `R:\MindAttic\Apps` | MAT-T260 Per-repo deploy rollout (790), MAT-T261 C: deploy cleanup (780) |
+| 700 | MAT-T256 Unify app deploys on R: | Every app-kind repo deploys through `deploy-lib.ps1` and the shared run menu to `R:\MindAttic\Apps` | MAT-T446 Shared deploy library and run menu (built), MAT-T260 Per-repo deploy rollout (790), MAT-T261 C: deploy cleanup (780) |
+
+The whole product, built and later parts included, is in `docs/SPEC.md`.
 
 ## 5. Out of scope (not before this milestone)
-- Hosting moves (Hetzner, Azure): Azure is decommissioned (2026-11-26, MAT-T297) and apps use local SQL; no
-  server move is planned.
+- Hetzner hosting automation: the next milestone, MS-94 (MAT-T221, `docs/SPEC.md` E9); Gadfly runs on `mindattic-01`
+  by hand. Cross-CLI parity is MS-95 (MAT-T450), the last one.
+  Azure is gone for good (MAT-T297) and is on the spec's Never list.
 - New repos and new apps filed here (Unreal.Space, Mods.Mech5Mercs.CoopPartner, a systems-of-record dashboard,
   MindAttic.Relay): each belongs to its own repo and charter if it ever starts.
 - Claude Team SSO and login-rebalance policy: Orchestrator concerns, not the standard.
@@ -62,3 +65,4 @@ of the workspace root.
 ## 7. Decision record
 - 2026-11-27 — charter drafted from README/AGENTS.md/docs/git log/tickets; Legion vote: Approve, 9 of 9 voters (plurality quorum reached, consensus 1.0); no dissent.
 - Triage: 84 open (excluding the portfolio-reset tree MAT-T319..T330) → done 7, duplicate 1, wont-do 50, kept 23 (plus 3 new tasks MAT-T340..T342). MAT-T221, MAT-T246 and MAT-T247 (Azure to Hetzner) stay open only because they still hold Azure-move child tickets in other repos (FOR-T36, GAD-T784, IP-T649, OC-T47, PRS-T1126, TRC-T66, TT-T67, M.SCHD-T57, PRS-T1129); close them once those repos wont-do their children. The MAT-T256 deploy epic likewise carries per-repo child tasks that each repo schedules under its own charter.
+- 2026-11-30 — MAT-T360 consolidation (MAT-T366): 38 open (outside the MAT-T319 and MAT-T360 trees) → done 0, superseded 0, wont-do 0, kept 38 (MAT-T11, T340, T342 reworded); Hetzner epic MAT-T221/T236/T237 moved into planned milestone MS-94 (priority 600); new planned milestone MS-95 Cross-CLI parity (MAT-T450, priority 500); spec: built 37 stories, MS-20 6 stories plus 17 tasks, MS-94 2 stories, MS-95 5 stories.
