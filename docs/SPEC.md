@@ -10,6 +10,8 @@ status: living
 > in the tree. `docs/RELEASE.md` says which part of this the current milestone delivers.
 
 ## 1. Product definition
+**In the ecosystem** (`docs/ECOSYSTEM.md` at the workspace root): Platform: owns the **agent standard** (shared rules, hooks, commands, the run menu, the brochure and docs pipeline, and the workspace waterfall generator).
+
 MindAttic.Agency is the MindAttic Agent Standard: the one canonical copy of the provider-neutral rules, commands
 (abilities), hooks, subagent roles, runner, deploy library and documentation generators that every MindAttic repo and
 every agent CLI (Claude Code, OpenAI Codex, Kimi Code, Google Antigravity/agy) uses. It is for the owner and for every
@@ -117,7 +119,7 @@ story into tasks when the queue reaches it.
 
 ### E6. One coherent source — MAT-T332 — MS-20 (priority 900)
 Agency and the mirror are identical, the docs match behaviour, retired tooling is gone.
-#### F6.1 Mirror reconciliation — MAT-T334 — MS-20 (990)
+#### F6.1 Mirror matches Agency — MAT-T334 — MS-20 (990)
 Given `sync-workspace-copy.ps1 -Check`, then it reports no drift.
 - MAT-T217 — port mirror-only edits back into Agency.
 - MAT-T340 — copy the BIBLE, RELEASE and SPEC templates into Agency.
@@ -129,9 +131,9 @@ ones that run.
 - MAT-T134 — document `TempRetentionHours`.
 - MAT-T137 — hand-start runs `orchestrator claim` before `tickets ticket working`.
 - MAT-T342 — rewrite `docs/overview.md` for Agency and list every script.
-#### F6.3 Retire Azure tooling — MAT-T336 — MS-20 (970)
+#### F6.3 No Azure tooling remains — MAT-T336 — MS-20 (970)
 - MAT-T253 — delete `/kickstart` everywhere.
-#### F6.4 Workspace root cleanup — MAT-T337 — MS-20 (960)
+#### F6.4 Workspace root holds only live repos — MAT-T337 — MS-20 (960)
 - MAT-T11 — delete the retired `codex-standard/` README.htm engine.
 - MAT-T49 — drop archived and misnamed repos from `docs/workspace-repos.json`.
 #### F6.5 Complete product on paper — MAT-T360 — MS-20 (900)
@@ -143,11 +145,11 @@ Given two agents commit at once in one checkout, then neither commit takes the o
 - MAT-T135 — serialize commits per repo with a pre-/post-commit lock.
 - MAT-T158 — the commit gate override can name dotfiles.
 - MAT-T133 — `/allocate` lands with fetch + merge, never `--autostash`.
-#### F7.2 Hook and command fixes — MAT-T339 — MS-20 (880)
+#### F7.2 Hooks and commands behave as documented — MAT-T339 — MS-20 (880)
 - MAT-T131 — `/crossrepo on` means all.
 - MAT-T164 — the `[Billing]` line warns when a login folder is signed in as another email.
 
-### E8. Unify app deploys on R: — MAT-T256 — MS-20 (priority 700)
+### E8. Every app deploys one way to R: — MAT-T256 — MS-20 (priority 700)
 Every app-kind repo deploys through `deploy-lib.ps1` and the run menu to `R:\MindAttic\Apps\<repo>\{Debug,Release}`.
 #### F8.1 Shared deploy library and run menu — MAT-T446 — built
 - **S8.1.1 One run menu per app** — MAT-T447 — built (cd2ae0a, b590b0f).
@@ -161,11 +163,11 @@ Each story holds the per-repo tasks filed in those repos; each repo schedules it
 - **S8.2.4 Unreal packages** — MAT-T292 — MS-20.
 - **S8.2.5 RusNet and IdiotProof overrides** — MAT-T293 — MS-20.
 - **S8.2.6 Mod repos that are apps** — MAT-T318 — MS-20.
-#### F8.3 C: deploy cleanup — MAT-T261 — MS-20 (780)
+#### F8.3 No C: deploys remain — MAT-T261 — MS-20 (780)
 Per repo, once its R: deploy is verified, its old `C:\Apps` folder goes; per-repo tasks live in those repos.
 - MAT-T294 — remove `C:\Apps\MindAttic` once empty.
 
-### E9. Hetzner hosting for public web apps — MAT-T221 — MS-94 (priority 600)
+### E9. Public web hosted on Hetzner — MAT-T221 — MS-94 (priority 600)
 Web apps that need a public host run on the one Hetzner server `mindattic-01`; Gadfly runs there today by hand
 (`docs/ops/hetzner-deploy-pipeline.md`, 287d0f6).
 #### F9.1 GitHub deploy pipeline — MAT-T236 — MS-94 (690)
@@ -200,6 +202,8 @@ Web apps that need a public host run on the one Hetzner server `mindattic-01`; G
 - Generated files (`shared/commands/`, catalogs) are never hand-edited.
 
 ## 6. Interfaces and dependencies
+**Platform repos used, by concern:** the plan: MindAttic.Tickets; agent execution: MindAttic.Orchestrator; credentials: MindAttic.Vault; public web hosting: the Hetzner server (this repo, MS-94); docs site: MindAttic.Docs and the wiki.
+
 - **Uses:** the `tickets` CLI (MindAttic.Tickets), `orchestrator` (MindAttic.Orchestrator, pacing, claims,
   allocation), `gh`, `git`, MindAttic.Psst, MindAttic.Launcher (roster restart).
 - **Used by:** every MindAttic repo (pointers, commit hooks, run menu, brochure workflow, templates), every CLI's
@@ -216,3 +220,4 @@ After 1.2 the standard is finished; it changes only when a real rule changes.
 | Date | Change to scope | Ticket |
 |---|---|---|
 | 2026-11-30 | Specification written from AGENTS.md, BIBLE, RELEASE, docs, commit log and the ticket history. Hetzner hosting moved from out of scope to planned milestone MS-94, since Gadfly now runs on `mindattic-01`; cross-CLI parity is MS-95. | MAT-T366 |
+| 2026-11-30 | MAT-T462 source-to-sea pass: 7 renamed (E8 Every app deploys one way to R:, E9 Public web hosted on Hetzner, features no longer named as chores); 0 buckets dissolved; 2 requires added (Hetzner pipeline MAT-T236 waits on the R: rollout MAT-T260, MS-95 waits on the MS-94 polish MAT-T458); 0 platform re-points | MAT-T464 |
