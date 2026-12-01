@@ -43,6 +43,9 @@ foreach ($c in ($open | Where-Object { $_.level -in 'feature', 'epic' })) {
     $missing += [pscustomobject]@{ id = $c.id; level = $c.level; name = $(if ($c.name) { $c.name } else { $c.summary }); parts = $parts }
 }
 if (-not $missing.Count) { Write-Host "$Repo`: every open feature and epic with two or more parts has its membrane."; return }
+# PowerShell 5.1 turns a native command's stderr warning into a terminating error under 'Stop'; the tickets
+# CLI warns on stderr (a summary that reads alike), which aborted -Apply half way through a membrane's links.
+$ErrorActionPreference = 'Continue'
 foreach ($m in $missing) {
     $openParts = @($m.parts | Where-Object status -eq 'open')
     Write-Host ("{0} {1} '{2}': {3} parts ({4} open), no membrane" -f $m.level, $m.id, $m.name, $m.parts.Count, $openParts.Count)
