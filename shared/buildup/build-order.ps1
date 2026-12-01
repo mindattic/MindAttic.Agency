@@ -24,7 +24,7 @@ $ErrorActionPreference = 'Stop'
 if (-not $OutDir) { $OutDir = Join-Path $WorkspaceRoot 'docs\buildup' }
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 
-$SourcePattern = '\.(cs|xaml|axaml|razor|cshtml|ps1|psm1|py|js|mjs|ts|tsx|jsx|vue|svelte|css|scss|html|cpp|cc|c|h|hpp|kt|kts|java|swift|go|rs|lua|gd|shader|hlsl|uss|uxml|sql|props|targets)$'
+$SourcePattern = '\.(cs|xaml|axaml|razor|cshtml|ps1|psm1|py|js|mjs|ts|tsx|jsx|vue|svelte|css|scss|html|htm|cpp|cc|c|h|hpp|kt|kts|java|swift|go|rs|lua|gd|shader|hlsl|uss|uxml|sql|props|targets)$'
 $VendorPattern = '(^|/)(ThirdParty|Plugins|vendor|node_modules|Packages|Library|External|Assets/(Plugins|ThirdParty|Store|AssetStore|TextMesh Pro))/|\.min\.(js|css)$|(^|/)(wwwroot/lib|dist|build|bin|obj)/'
 # Owner, 2026-11-30: these come last. Order among them is by measured complexity.
 $Pinned = @('^Prose($|\.)', '^Gadfly($|\.)', '^GridGame\.', '^SpaceGod\.')
