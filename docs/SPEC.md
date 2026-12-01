@@ -220,4 +220,4 @@ After 1.2 the standard is finished; it changes only when a real rule changes.
 | Date | Change to scope | Ticket |
 |---|---|---|
 | 2026-11-30 | Specification written from AGENTS.md, BIBLE, RELEASE, docs, commit log and the ticket history. Hetzner hosting moved from out of scope to planned milestone MS-94, since Gadfly now runs on `mindattic-01`; cross-CLI parity is MS-95. | MAT-T366 |
-| 2026-11-30 | MAT-T462 source-to-sea pass: 7 renamed (E8 Every app deploys one way to R:, E9 Public web hosted on Hetzner, features no longer named as chores); 0 buckets dissolved; 2 requires added (Hetzner pipeline MAT-T236 waits on the R: rollout MAT-T260, MS-95 waits on the MS-94 polish MAT-T458); 0 platform re-points | MAT-T464 |
+| 2026-11-30 | MAT-T462 single-source pass: 7 renamed (E8 Every app deploys one way to R:, E9 Public web hosted on Hetzner, features no longer named as chores); 0 buckets dissolved; 2 requires added (Hetzner pipeline MAT-T236 waits on the R: rollout MAT-T260, MS-95 waits on the MS-94 polish MAT-T458); 0 platform re-points | MAT-T464 |
