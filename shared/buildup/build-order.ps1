@@ -88,5 +88,5 @@ $md = New-Object System.Text.StringBuilder
 foreach ($r in $ordered) {
     [void]$md.AppendLine("| $($r.place) | $($r.repo) | $($r.kind) | $($r.files) | $($r.kloc) | $($r.leaves) | $($r.containers) | $($r.membranes) | $($r.score) |")
 }
-[IO.File]::WriteAllText((Join-Path $OutDir 'BUILD_ORDER.md'), $md.ToString(), (New-Object System.Text.UTF8Encoding($false)))
+[IO.File]::WriteAllText((Join-Path $OutDir 'BUILD_ORDER.md'), $md.ToString().Replace("`r`n", "`n"), (New-Object System.Text.UTF8Encoding($false)))
 Write-Host "Build order: $(@($ordered | Where-Object place).Count) repos -> $OutDir\BUILD_ORDER.md"

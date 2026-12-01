@@ -52,7 +52,8 @@ foreach ($line in (git -C $dir log --name-only --format='@@%H%x09%s' 2>$null)) {
         $parts = $line.Substring(2).Split("`t", 2)
         $hash = $parts[0]; $subject = if ($parts.Count -gt 1) { $parts[1] } else { '' }
         $cur = @([regex]::Matches($subject, '\b[A-Z][A-Z0-9]*(\.[A-Z0-9]+)*-T\d+\b') | ForEach-Object { $_.Value })
-        foreach ($k in $refCommit.Keys) { if ($hash.StartsWith($k)) { $cur += $refCommit[$k] } }
+        # A ticket's ref names a commit only when the subject names no ticket; mark it so a subject match wins.
+        if (-not $cur.Count) { foreach ($k in $refCommit.Keys) { if ($hash.StartsWith($k)) { $cur += 'ref:' + $refCommit[$k] } } }
         continue
     }
     if (-not $line) { continue }
@@ -87,8 +88,11 @@ $rows = foreach ($f in (git -C $dir ls-files 2>$null)) {
         [pscustomobject]@{ path = $f; status = $st; ticket = $a.ticket; how = 'assigned'; candidates = '' }
         continue
     }
-    $ids = if ($fileTickets.ContainsKey($f)) { @($fileTickets[$f]) } else { @() }
-    $seated = @($ids | Where-Object { Test-Seated $byId[$_] })
+    $raw = if ($fileTickets.ContainsKey($f)) { @($fileTickets[$f]) } else { @() }
+    $ids = @($raw | ForEach-Object { $_ -replace '^ref:', '' } | Select-Object -Unique)
+    # Subject matches first; a ref-only match (often a large first commit) counts only when nothing else does.
+    $seated = @($raw | Where-Object { $_ -notlike 'ref:*' -and (Test-Seated $byId[$_]) })
+    if (-not $seated.Count) { $seated = @($raw | Where-Object { $_ -like 'ref:*' } | ForEach-Object { $_.Substring(4) } | Where-Object { Test-Seated $byId[$_] } | Select-Object -Unique) }
     if ($seated.Count) {
         # Prefer the deepest (story/task) ticket.
         $pick = ($seated | Sort-Object { switch ($byId[$_].level) { 'task' { 0 } 'story' { 1 } 'feature' { 2 } default { 3 } } } | Select-Object -First 1)
@@ -129,6 +133,6 @@ foreach ($r in ($rows | Sort-Object @{ e = { switch ($_.status) { 'unaccounted' 
     [void]$md.AppendLine("| ``$($r.path)`` | $($r.status) | $($r.ticket) | $($r.how) | $($r.candidates) |")
 }
 New-Item -ItemType Directory -Force -Path (Split-Path $ledger) | Out-Null
-[IO.File]::WriteAllText($ledger, $md.ToString(), (New-Object System.Text.UTF8Encoding($false)))
+[IO.File]::WriteAllText($ledger, $md.ToString().Replace("`r`n", "`n"), (New-Object System.Text.UTF8Encoding($false)))
 if (-not $Json) { Write-Host "$Repo code ledger: $acc of $n source files accounted ($pct%) -> docs\CODE_LEDGER.md" }
 if ($Check -and $acc -lt $n) { exit 1 }
