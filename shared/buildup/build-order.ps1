@@ -26,8 +26,9 @@ New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 
 $SourcePattern = '\.(cs|xaml|axaml|razor|cshtml|ps1|psm1|py|js|mjs|ts|tsx|jsx|vue|svelte|css|scss|html|htm|cpp|cc|c|h|hpp|kt|kts|java|swift|go|rs|lua|gd|shader|hlsl|uss|uxml|sql|props|targets|reds)$|(^|/)(pre-commit|commit-msg|pre-push|post-commit|post-merge)$'
 $VendorPattern = '(^|/)(ThirdParty|Plugins|vendor|node_modules|Packages|Library|External|Assets/(Plugins|ThirdParty|Store|AssetStore|TextMesh Pro))/|\.min\.(js|css)$|(^|/)(wwwroot/lib|dist|build|bin|obj)/'
-# A game's install layout is the product, not vendor, though it sits under bin/ and plugins/ (build-up R16).
-$ProductPattern = '(^|/)bin/x64/plugins/cyber_engine_tweaks/mods/'
+# A game's install layout is the product, not vendor, though it sits under bin/ and plugins/ (build-up R16), and so is
+# a MindAttic-named Unreal plugin under Plugins/ (R20).
+$ProductPattern = '(^|/)bin/x64/plugins/cyber_engine_tweaks/mods/|(^|/)Plugins/MindAttic[^/]*/'
 # Owner, 2026-11-30: these come last. Order among them is by measured complexity.
 $Pinned = @('^Prose($|\.)', '^Gadfly($|\.)', '^GridGame\.', '^SpaceGod\.')
 
