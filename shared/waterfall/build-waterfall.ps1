@@ -2,7 +2,7 @@
 <#
 .SYNOPSIS
     Writes the workspace waterfall: every open leaf ticket in every repo, layered into build waves by the
-    cross-repo `requires` graph, plus the source-to-sea tree it rolls up into (MAT-T462).
+    cross-repo `requires` graph, plus the tree it rolls up into (MAT-T462).
 
 .DESCRIPTION
     Wave 0 is every open leaf (a ticket with no open part-of children) none of whose prerequisites is still open.
@@ -101,11 +101,11 @@ $now = (Get-Date).ToString('yyyy-MM-dd HH:mm')
 
 # ---- WATERFALL.md -------------------------------------------------------------------------------------------------
 $md = New-Object System.Text.StringBuilder
-[void]$md.AppendLine('# The waterfall: every open story and task, source to sea')
+[void]$md.AppendLine('# The waterfall: every open story and task, from the single source')
 [void]$md.AppendLine('')
 [void]$md.AppendLine("> Generated $now by ``MindAttic.Agency/shared/waterfall/build-waterfall.ps1`` from the ticket database (MAT-T462).")
 [void]$md.AppendLine('> Do not edit: change the tickets and rerun. The source is `docs/ECOSYSTEM.md`; the method is')
-[void]$md.AppendLine('> `mindattic-agent-standard/docs/source-to-sea.md`. Wave 0 can start now; each later wave starts when the waves')
+[void]$md.AppendLine('> `mindattic-agent-standard/docs/single-source.md`. Wave 0 can start now; each later wave starts when the waves')
 [void]$md.AppendLine('> before it finish. Inside a wave everything runs in parallel; higher priority first.')
 [void]$md.AppendLine('')
 $repos = @($rows | Select-Object -ExpandProperty repo -Unique | Sort-Object)
@@ -134,7 +134,7 @@ foreach ($g in ($rows | Group-Object wave | Sort-Object { [int]$_.Name })) {
     }
 }
 [void]$md.AppendLine('')
-[void]$md.AppendLine('## Part 2: the river (each repo''s tree, top down, with each leaf''s wave)')
+[void]$md.AppendLine('## Part 2: the trees (each repo''s tree, top down, with each leaf''s wave)')
 $tops = @($open | Where-Object { -not ($_.parent -and $openIds.ContainsKey($_.parent)) })
 function Write-Node([string]$id, [int]$depth) {
     $t = $byId[$id]; $pad = '  ' * $depth

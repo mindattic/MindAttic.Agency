@@ -1,7 +1,7 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-    Lints every open epic and feature against the source-to-sea abstraction rubric (MAT-T462) and reports the pass rate.
+    Lints every open epic and feature against the single-source abstraction rubric (MAT-T462) and reports the pass rate.
 
 .DESCRIPTION
     Checks, per open epic or feature (name and summary):
@@ -56,7 +56,7 @@ $md = New-Object System.Text.StringBuilder
 [void]$md.AppendLine("# Hierarchy lint$(if ($Label) { " ($Label)" })")
 [void]$md.AppendLine('')
 [void]$md.AppendLine("> Generated $stamp by ``MindAttic.Agency/shared/waterfall/lint-hierarchy.ps1`` against the rubric in")
-[void]$md.AppendLine('> `mindattic-agent-standard/docs/source-to-sea.md`.')
+[void]$md.AppendLine('> `mindattic-agent-standard/docs/single-source.md`.')
 [void]$md.AppendLine('')
 [void]$md.AppendLine("**$pass of $($rows.Count) open epics and features pass ($rate%).** Flags: code $($summary.code), bucket $($summary.bucket), verb $($summary.verb); single-feature epics to re-check: $($summary.singleFeatureEpics).")
 [void]$md.AppendLine('')
