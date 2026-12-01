@@ -24,8 +24,10 @@ $ErrorActionPreference = 'Stop'
 if (-not $OutDir) { $OutDir = Join-Path $WorkspaceRoot 'docs\buildup' }
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 
-$SourcePattern = '\.(cs|xaml|axaml|razor|cshtml|ps1|psm1|py|js|mjs|ts|tsx|jsx|vue|svelte|css|scss|html|htm|cpp|cc|c|h|hpp|kt|kts|java|swift|go|rs|lua|gd|shader|hlsl|uss|uxml|sql|props|targets)$'
+$SourcePattern = '\.(cs|xaml|axaml|razor|cshtml|ps1|psm1|py|js|mjs|ts|tsx|jsx|vue|svelte|css|scss|html|htm|cpp|cc|c|h|hpp|kt|kts|java|swift|go|rs|lua|gd|shader|hlsl|uss|uxml|sql|props|targets|reds)$|(^|/)(pre-commit|commit-msg|pre-push|post-commit|post-merge)$'
 $VendorPattern = '(^|/)(ThirdParty|Plugins|vendor|node_modules|Packages|Library|External|Assets/(Plugins|ThirdParty|Store|AssetStore|TextMesh Pro))/|\.min\.(js|css)$|(^|/)(wwwroot/lib|dist|build|bin|obj)/'
+# A game's install layout is the product, not vendor, though it sits under bin/ and plugins/ (build-up R16).
+$ProductPattern = '(^|/)bin/x64/plugins/cyber_engine_tweaks/mods/'
 # Owner, 2026-11-30: these come last. Order among them is by measured complexity.
 $Pinned = @('^Prose($|\.)', '^Gadfly($|\.)', '^GridGame\.', '^SpaceGod\.')
 
@@ -52,7 +54,7 @@ $rows = foreach ($name in $repos.Keys) {
     $loc = 0; $files = 0
     if (Test-Path (Join-Path $dir '.git')) {
         foreach ($f in (git -C $dir ls-files 2>$null)) {
-            if ($f -notmatch $SourcePattern -or $f -match $VendorPattern) { continue }
+            if ($f -notmatch $SourcePattern -or ($f -match $VendorPattern -and $f -notmatch $ProductPattern)) { continue }
             $p = Join-Path $dir $f
             if (Test-Path -LiteralPath $p -PathType Leaf) { $files++; $loc += [IO.File]::ReadAllLines($p).Count }
         }
