@@ -227,11 +227,18 @@ architecture first, then the stories between stories, proposals reviewed); **com
 `docs/CODE_LEDGER.md`; every source file accounted for by a story in the tree; code nothing accounts for is debt, filed
 as a `debt` story to abstract and rebuild, or a removal task); **membranes** (`tickets membranes <repo> --apply`; every
 container with two or more parts gets one `membrane` story that requires its siblings and joins them, so features join
-stories and epics join features); **build** (open leaves in waves, membranes last); **record** (one row in
+stories and epics join features); **build** (order by prerequisites, not by priority, MAT-T486: a leaf with no open
+`requires` is built as soon as it's combed; open leaves in waves, membranes last); **record** (one row in
 `docs/buildup/RESULTS.md`, including any refinement to the method). `tickets plan check <repo>` says what the plan
 still lacks (acceptance, a why, parts, membranes, ledger) and exits 1 until nothing is; `tickets ticket why <ID> "..."`
 records a story's why. The scripts in `shared/buildup/` forward to these commands.
 
+- **Build (MAT-T486): leaves in separate CLIs, assembly in closely related CLIs.** Build every prerequisite-free leaf
+  in its own CLI; once a container's parts are all closed, assemble its membrane in a CLI closely related to those
+  parts, not a fresh CLI with no context. A CLI works only the tickets the coordinator scoped to it with `tickets
+  scope <agent> <IDs>`, never the general queue by priority. A leaf closes with `tickets ticket close <ID> --ref
+  <hash> --handoff "..."`; an assembly CLI runs `tickets assemble <membrane>` to gather its parts' handoffs instead of
+  rediscovering them.
 - The plan for all future development, filtered down from the dissertation: [`docs/MASTER_PLAN.md`](../docs/MASTER_PLAN.md) at the workspace root (linked from `docs/ECOSYSTEM.md`).
 
 ## Ticket intake: what may join the queue without the user
