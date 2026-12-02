@@ -31,7 +31,7 @@ param(
     [int]$WaitMs = 5000,
     [string[]]$Window,
     [string[]]$Process,
-    [int[]]$Monitor,
+    [string[]]$Monitor,
     [switch]$Self,
     [string[]]$File,
     [switch]$NoShow
@@ -39,6 +39,18 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $Viewer = 'R:\MindAttic\Apps\MindAttic.Media.Viewer\Release\MindAttic.Media.Viewer.exe'
+
+# A caller outside PowerShell's own parser (cmd.exe, another process invoking powershell.exe -File)
+# can't split "-Url a,b" into an array, so every list param also accepts one comma-joined string.
+function Expand-PreviewArgs([string[]]$Values) {
+    @($Values | Where-Object { $_ } | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
+}
+$Url = Expand-PreviewArgs $Url
+$Viewport = Expand-PreviewArgs $Viewport
+$Window = Expand-PreviewArgs $Window
+$Process = Expand-PreviewArgs $Process
+$Monitor = @(Expand-PreviewArgs $Monitor | ForEach-Object { [int]$_ })
+$File = Expand-PreviewArgs $File
 
 function ConvertTo-PreviewSlug([string]$Text, [int]$Max = 40) {
     $slug = ($Text.ToLowerInvariant() -replace '[^a-z0-9]+', '-').Trim('-')
@@ -103,26 +115,30 @@ function Add-PreviewWeb([string]$PageUrl, [string]$UrlTag) {
     $edge = Find-PreviewEdge
     if (-not $edge) { throw 'msedge.exe not found' }
     $edgeProfile = Join-Path $env:LOCALAPPDATA 'MindAttic\Preview\EdgeProfile'
+    New-Item -ItemType Directory -Force -Path $edgeProfile | Out-Null
     $portFile = Join-Path $edgeProfile 'DevToolsActivePort'
     $edgeArgs = @('--headless=new', '--hide-scrollbars', '--no-first-run', '--remote-debugging-port=0',
         "--user-data-dir=`"$edgeProfile`"")
     if ($FakeMedia) { $edgeArgs += '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream' }
     $lock = New-Object Threading.Mutex($false, 'Global\MindAttic.Preview.Edge')
-    try { [void]$lock.WaitOne(300000) } catch [Threading.AbandonedMutexException] { }
+    $acquired = $false
+    try { $acquired = $lock.WaitOne(300000) } catch [Threading.AbandonedMutexException] { $acquired = $true }
+    if (-not $acquired) { throw 'Timed out waiting for the shared Edge profile lock (Global\MindAttic.Preview.Edge)' }
     $ws = New-Object Net.WebSockets.ClientWebSocket
-    $none = [Threading.CancellationToken]::None
+    $cdpTimeoutMs = 30000
+    function New-PreviewCdpToken { (New-Object Threading.CancellationTokenSource -ArgumentList $cdpTimeoutMs).Token }
     $script:cdpId = 0
     function Invoke-PreviewCdp([string]$Method, [hashtable]$Params = @{}, [switch]$NoReply) {
         $script:cdpId++
         $json = @{ id = $script:cdpId; method = $Method; params = $Params } | ConvertTo-Json -Compress -Depth 5
         $bytes = [Text.Encoding]::UTF8.GetBytes($json)
-        $ws.SendAsync((New-Object ArraySegment[byte] -ArgumentList (, $bytes)), 'Text', $true, $none).Wait()
+        $ws.SendAsync((New-Object ArraySegment[byte] -ArgumentList (, $bytes)), 'Text', $true, (New-PreviewCdpToken)).Wait()
         if ($NoReply) { return }
         $buffer = New-Object byte[] 65536
         while ($true) {
             $ms = New-Object IO.MemoryStream
             do {
-                $r = $ws.ReceiveAsync((New-Object ArraySegment[byte] -ArgumentList (, $buffer)), $none).Result
+                $r = $ws.ReceiveAsync((New-Object ArraySegment[byte] -ArgumentList (, $buffer)), (New-PreviewCdpToken)).Result
                 $ms.Write($buffer, 0, $r.Count)
             } until ($r.EndOfMessage)
             $text = [Text.Encoding]::UTF8.GetString($ms.ToArray())
@@ -142,12 +158,15 @@ function Add-PreviewWeb([string]$PageUrl, [string]$UrlTag) {
             while (-not (Test-Path -LiteralPath $portFile) -and -not $p.HasExited -and (Get-Date) -lt $deadline) {
                 Start-Sleep -Milliseconds 200
             }
-            if (-not (Test-Path -LiteralPath $portFile)) { Start-Sleep -Seconds 2 }
+            if (-not (Test-Path -LiteralPath $portFile)) {
+                if (-not $p.HasExited) { & { $ErrorActionPreference = 'Continue'; & taskkill.exe /PID $p.Id /T /F *> $null } }
+                Start-Sleep -Seconds 2
+            }
         }
         $port = Get-Content -LiteralPath $portFile -TotalCount 1
         $targets = Invoke-RestMethod "http://127.0.0.1:$port/json/list"
         $page = $targets | Where-Object { $_.type -eq 'page' } | Select-Object -First 1
-        $ws.ConnectAsync([Uri]$page.webSocketDebuggerUrl, $none).Wait()
+        $ws.ConnectAsync([Uri]$page.webSocketDebuggerUrl, (New-PreviewCdpToken)).Wait()
         [void](Invoke-PreviewCdp 'Emulation.setFocusEmulationEnabled' @{ enabled = $true })
         foreach ($vp in $Viewport) {
             if ($vp -notmatch '^(\d+)x(\d+)$') { throw "Viewport must be WIDTHxHEIGHT: $vp" }
@@ -156,7 +175,8 @@ function Add-PreviewWeb([string]$PageUrl, [string]$UrlTag) {
             [void](Invoke-PreviewCdp 'Emulation.setDeviceMetricsOverride' @{ width = $w; height = $h
                 deviceScaleFactor = $(if ($mobile) { 3 } else { 1 }); mobile = $mobile })
             [void](Invoke-PreviewCdp 'Emulation.setTouchEmulationEnabled' @{ enabled = $mobile; maxTouchPoints = 5 })
-            [void](Invoke-PreviewCdp 'Page.navigate' @{ url = $PageUrl })
+            $nav = Invoke-PreviewCdp 'Page.navigate' @{ url = $PageUrl }
+            if ($nav -match '"errorText":"([^"]+)"') { throw "Page.navigate failed for ${PageUrl}: $($Matches[1])" }
             Start-Sleep -Milliseconds $WaitMs
             $shot = Invoke-PreviewCdp 'Page.captureScreenshot' @{ format = 'png'; optimizeForSpeed = $true
                 captureBeyondViewport = $false; fromSurface = $true }
@@ -178,7 +198,8 @@ function Add-PreviewWeb([string]$PageUrl, [string]$UrlTag) {
                 Start-Sleep -Milliseconds 500
             }
         }
-        $lock.ReleaseMutex(); $lock.Dispose()
+        if ($acquired) { $lock.ReleaseMutex() }
+        $lock.Dispose()
         foreach ($s in $shots) { Add-PreviewItem $s[0] $s[1] $s[2] }
     }
 }
