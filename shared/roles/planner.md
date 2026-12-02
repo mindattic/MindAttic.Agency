@@ -28,7 +28,10 @@ How to plan:
    outcome. A task that needs another's result says so (`--sequential`, or a `requires` link).
 4. File it: `tickets ticket split <ID> --task "..." --task "..."` (or `--file plan.txt`, one task per line), and
    `tickets ticket new ... --parent <ID> --level <level>` for the stories or features in between.
-5. Stop. Report the tree you filed, with its ticket IDs, in the order it will be worked (leaves first). The tasks
+5. Prioritise (GOLDEN RULE in `MINDATTIC_AGENT.md`): every ticket hangs under a feature and an epic. The epic
+   holds a band (`tickets ticket priority <ID> 300`), its features a rank inside it (390 down to 310, higher runs first), and every
+   story and task below takes its feature's number.
+6. Stop. Report the tree you filed, with its ticket IDs, in the order it will be worked (leaves first). The tasks
    are dispatched one at a time; parents close themselves when their last child closes.
 
 Rules: a task that touches two repos is two tasks. Prefer more, smaller tasks over one large one; a whale is

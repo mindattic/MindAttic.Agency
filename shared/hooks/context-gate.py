@@ -1870,7 +1870,7 @@ def week_stop_percent():
     return _week_stop[0]
 _five_stop = []
 def five_hour_stop_percent():
-    # The login's own 5-hour cutoff (org limit --5h, 96% by default) as the daemon last wrote it into this login's
+    # The login's own 5-hour cutoff (org limit --5h, 98% by default) as the daemon last wrote it into this login's
     # status, read even when that status is stale, so a daemon that's down doesn't let the login run to STOP_PERCENT;
     # STOP_PERCENT only when no status names one (bughunt 2026-10-27).
     if _five_stop:
