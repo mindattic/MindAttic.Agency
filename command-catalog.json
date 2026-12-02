@@ -1,7 +1,7 @@
 ﻿{
     "standard":  "MindAttic Agent Standard",
     "protocolVersion":  "1.0",
-    "generatedAt":  "2026-11-24T18:45:23.2645388Z",
+    "generatedAt":  "2026-12-02T01:22:44.0969690Z",
     "items":  [
                   {
                       "scope":  "project",
@@ -9,6 +9,13 @@
                       "kind":  "instructions",
                       "name":  "CLAUDE",
                       "path":  "Android.Emulator.Suite\\CLAUDE.md"
+                  },
+                  {
+                      "scope":  "project",
+                      "project":  "AssetForge",
+                      "kind":  "instructions",
+                      "name":  "CLAUDE",
+                      "path":  "AssetForge\\CLAUDE.md"
                   },
                   {
                       "scope":  "project",
@@ -65,6 +72,13 @@
                       "kind":  "instructions",
                       "name":  "CLAUDE",
                       "path":  "Dissertation.ElenchusAtScale\\CLAUDE.md"
+                  },
+                  {
+                      "scope":  "project",
+                      "project":  "Dissertation.NestedHierarchyAbstraction",
+                      "kind":  "instructions",
+                      "name":  "CLAUDE",
+                      "path":  "Dissertation.NestedHierarchyAbstraction\\CLAUDE.md"
                   },
                   {
                       "scope":  "project",
@@ -317,6 +331,13 @@
                       "kind":  "hook",
                       "name":  "quickload-on-do",
                       "path":  "KdpPublish\\.claude\\hooks\\quickload-on-do.ps1"
+                  },
+                  {
+                      "scope":  "project",
+                      "project":  "KnowYourMech",
+                      "kind":  "command",
+                      "name":  "deploy",
+                      "path":  "KnowYourMech\\.claude\\commands\\deploy.md"
                   },
                   {
                       "scope":  "project",
@@ -625,13 +646,6 @@
                       "kind":  "instructions",
                       "name":  "CLAUDE",
                       "path":  "OpenCredentials\\CLAUDE.md"
-                  },
-                  {
-                      "scope":  "project",
-                      "project":  "ProcessLogger",
-                      "kind":  "hook",
-                      "name":  "quickload-on-do",
-                      "path":  "ProcessLogger\\.claude\\hooks\\quickload-on-do.ps1"
                   },
                   {
                       "scope":  "project",
@@ -1164,6 +1178,20 @@
                       "kind":  "instructions",
                       "name":  "CLAUDE",
                       "path":  "Unreal.SpaceGod\\CLAUDE.md"
+                  },
+                  {
+                      "scope":  "project",
+                      "project":  "SyntheticExchangeTheory",
+                      "kind":  "hook",
+                      "name":  "quickload-on-do",
+                      "path":  "Dissertations\\SyntheticExchangeTheory\\.claude\\hooks\\quickload-on-do.ps1"
+                  },
+                  {
+                      "scope":  "project",
+                      "project":  "SyntheticExchangeTheory",
+                      "kind":  "instructions",
+                      "name":  "CLAUDE",
+                      "path":  "Dissertations\\SyntheticExchangeTheory\\CLAUDE.md"
                   },
                   {
                       "scope":  "project",
