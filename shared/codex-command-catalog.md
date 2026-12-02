@@ -341,7 +341,7 @@ records nothing, so never start it on your own.
 
 If the arguments are empty or "off": reply with one short line confirming this window is back to its own repo only.
 
-Otherwise reply with one short line confirming this window may now also edit and close tickets in the repos named ("all" means any repo), then carry on with whatever was asked.
+Otherwise reply with one short line confirming this window may now also edit and close tickets in the repos named ("all" or "on" means any repo; "on" is never a repo name), then carry on with whatever was asked.
 
 ## /deploy
 
