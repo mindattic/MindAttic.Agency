@@ -1575,19 +1575,6 @@
                       "scope":  "global",
                       "project":  "global",
                       "kind":  "command",
-                      "name":  "kickstart",
-                      "path":  "C:\\Users\\ryand\\.claude\\commands\\kickstart.md",
-                      "portableSource":  "MindAttic.Agency\\shared\\abilities\\kickstart.md",
-                      "renderedFor":  [
-                                          "claude",
-                                          "codex (shared/codex-command-catalog.md)",
-                                          "kimi"
-                                      ]
-                  },
-                  {
-                      "scope":  "global",
-                      "project":  "global",
-                      "kind":  "command",
                       "name":  "launcher",
                       "path":  "C:\\Users\\ryand\\.claude\\commands\\launcher.md",
                       "portableSource":  "MindAttic.Agency\\shared\\abilities\\launcher.md",
@@ -2048,19 +2035,6 @@
 
                                       ],
                           "source":  "MindAttic.Agency\\shared\\abilities\\flush.md",
-                          "claudeOnly":  false,
-                          "renderedFor":  [
-                                              "claude",
-                                              "codex (shared/codex-command-catalog.md)",
-                                              "kimi"
-                                          ]
-                      },
-                      {
-                          "name":  "kickstart",
-                          "aliases":  [
-
-                                      ],
-                          "source":  "MindAttic.Agency\\shared\\abilities\\kickstart.md",
                           "claudeOnly":  false,
                           "renderedFor":  [
                                               "claude",
