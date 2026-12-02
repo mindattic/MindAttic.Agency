@@ -450,6 +450,8 @@ def close_guard(command, sid, agent, me_actor, actors):
         mine = me_actor.get("ticket")
         if mine == tid:
             continue
+        if row is not None:
+            continue   # the ticket database has a definitive claim (or none, e.g. cleared): defer to it over any guess
         others = [a for k, a in actors.items() if k != actor_key(sid, agent) and a.get("ticket") == tid
                   and int(a.get("strength") or 0) >= LIKELY and actor_live(a)]
         if others and mine and int(me_actor.get("strength") or 0) >= LIKELY:
@@ -560,11 +562,11 @@ def handle(data, provider="claude", event_arg=None):
             for f in STATE_DIR.glob(f"actor-{safe(sid)}--*.json"):
                 x = read_json(f)
                 if isinstance(x, dict):
-                    x["ended"] = now()
+                    x["ended"], x["ticket"], x["strength"] = now(), None, 0
                     write_json(f, x)
         else:
             a = load_actor(sid, agent)
-            a["ended"] = now()
+            a["ended"], a["ticket"], a["strength"] = now(), None, 0
             write_json(actor_path(sid, agent), a)
         sweep()
         return None
