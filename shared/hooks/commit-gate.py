@@ -328,7 +328,15 @@ def override_paths():
     v = (os.environ.get("MINDATTIC_SHARED_OK") or "").strip()
     if v.lower() in ("1", "all", "true", "yes", "*"):
         return "all"
-    return {p.strip().replace("\\", "/").lstrip("./") for p in v.split(",") if p.strip()}
+    out = set()
+    for p in v.split(","):
+        p = p.strip().replace("\\", "/")
+        if not p:
+            continue
+        while p.startswith("./"):
+            p = p[2:]
+        out.add(p)
+    return out
 
 # ---- reading a shell command ---------------------------------------------------------------------------------------
 
