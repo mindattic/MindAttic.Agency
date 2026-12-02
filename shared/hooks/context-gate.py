@@ -2227,7 +2227,36 @@ def plan_name(oauth):
     # The plan the config names (organizationType "claude_team": Claude Team); None when it names none.
     kind = oauth.get("organizationType") if isinstance(oauth.get("organizationType"), str) else ""
     return "Claude " + " ".join(w.capitalize() for w in kind[len("claude_"):].split("_") if w) if kind.startswith("claude_") and len(kind) > len("claude_") else None
+def account_folder_mismatch():
+    # (folder_email, actual_email) when this CLI's CLAUDE_CONFIG_DIR is a per-login folder under
+    # ~/.claude-accounts/<email> but a /login left it signed in as a different email -- e.g. one that picked up
+    # another login's shared browser session (M.ORCH-T1881): Amy's folder held Ryan's OAuth, and every Amy CLI
+    # billed his seat with no warning. None when this isn't a per-login folder, or there's nothing to compare.
+    try:
+        if not PROFILE_DIR:
+            return None
+        if PROFILE_DIR.resolve().parent != (Path.home() / ".claude-accounts").resolve():
+            return None
+        folder_email = PROFILE_DIR.name
+        oauth = claude_config().get("oauthAccount")
+        actual_email = oauth.get("emailAddress") if isinstance(oauth, dict) and isinstance(oauth.get("emailAddress"), str) else None
+        if not folder_email or not actual_email or actual_email.strip().lower() == folder_email.strip().lower():
+            return None
+        return folder_email, actual_email
+    except Exception:
+        return None
 def billing_check(cwd=None):
+    # (auth, line, warn) for a CLI starting, with the folder-mismatch warning above layered over it.
+    auth, line, warn = _billing_check(cwd)
+    mismatch = account_folder_mismatch()
+    if mismatch:
+        folder_email, actual_email = mismatch
+        line = ("[Billing] WARNING: this CLI's login folder is ~/.claude-accounts/" + folder_email + ", but it's signed in as " +
+                actual_email + " -- it bills " + actual_email + "'s seat, not " + folder_email + "'s (M.ORCH-T1881). Run "
+                "'orchestrator login --account " + folder_email + "' to sign this folder back into its own login.")
+        warn = True
+    return auth, line, warn
+def _billing_check(cwd=None):
     # (auth, line, warn) for a CLI starting: one [Billing] line naming what it bills. A claude.ai login sets an approved
     # ANTHROPIC_API_KEY aside first; a CLI already running on it is warned to close and reopen. With the billing switch
     # on the API key (M.ORCH-T436) the key is what was chosen: it's left approved, and a CLI on the login is warned
