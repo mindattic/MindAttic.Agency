@@ -326,6 +326,10 @@ The system drive filled to 1.2 MB free on 2026-11-05. Agents had left 27.6 GB of
   floor. Below it, the orchestrator deletes stale agent-owned temp itself. Before writing anything big,
   check free space and clean your own scratch first if you're near the floor. Never delete user files or
   another live session's outputs; report them instead.
+- **Age also prunes it: `orchestrator settings --temp-retention-hours <H>`** (default 48, `0` off,
+  M.ORCH-T1466) deletes a `%TEMP%\claude` session folder once it's older than `<H>` hours, whatever the
+  free space. A running session keeps its folder; only aged, quiet scratchpad entries go. Don't rely on
+  this instead of cleaning up yourself — delete what you made when the task ends regardless.
 
 ## Commits: one ticket, one task, nothing else
 
