@@ -191,6 +191,49 @@ Every repo's main line is `main` (Automata, MindAttic.Authentication, IdeaCms (t
 repo were renamed from `master` on 2026-10-16; four archived repos, MindAttic.Bob among them, are read-only and stay as they are). Rebase onto and push to `origin/main`; never push
 `master` anywhere: it would only recreate a stray branch, and the pace gate refuses it.
 
+## Every repo has a release charter (MAT-T319)
+
+Each active repo keeps `docs/RELEASE.md` (template `templates/RELEASE.md`) and one active milestone. New tickets are
+filed under that charter's epics and features; anything outside them, or on its Out of scope list, is filed
+`proposed` for the owner. Automation-filed fixes use `tickets ticket new --source auto` and wait for approval. See the
+golden rule in `MINDATTIC_AGENT.md`.
+
+## Every repo has a complete product spec (MAT-T360)
+
+Each active repo keeps `docs/SPEC.md` (template `templates/SPEC.md`): the whole finished product in waterfall form,
+every epic, feature and story with acceptance lines, marked built or with the milestone that delivers it, plus a
+**Never in the product** list. The ticket tree mirrors it one to one: built stories are closed with evidence; every
+unbuilt story sits in a release sequence of milestones (active, then planned, the last being the finished product),
+approved, prioritised in build order, each milestone ending with a polish-and-release feature. A genuinely new idea goes
+into the spec in the same commit as its `proposed` ticket; an idea on the Never list is closed wont-do. When a ticket is
+superseded, already done by another ticket or no longer wanted, close it: wont-do is the safe default. See the golden
+rule in `MINDATTIC_AGENT.md`.
+
+## Single source (MAT-T462)
+
+`docs/ECOSYSTEM.md` at the workspace root is the source: the vision and which repo owns each platform concern
+(credentials: Vault; LLM calls: Legion; the plan: Tickets; and so on). Every repo's SPEC traces to it. Plans follow the
+abstraction rubric in `docs/single-source.md` (epics = outcomes, features = capabilities, stories = behaviours, tasks =
+code; no level names the one below; no bucket epics; a product needing a platform concern `requires` the owner repo's
+story). Work is built bottom-up in waves from the cross-repo `requires` graph; `shared/waterfall/build-waterfall.ps1`
+writes the waterfall to `docs/waterfall/`.
+
+## Build up (MAT-T484)
+
+Repos are built one at a time, simplest first, in the order of `docs/buildup/BUILD_ORDER.md` (Prose, Gadfly, GridGame
+and SpaceGod last; `tickets order` writes it); a leaf another repo `requires` is pulled forward. Each repo goes through
+these steps (`docs/build-up.md`): **reason** (`tickets reason <ID>` and `tickets gaps <ID>` on each open container:
+architecture first, then the stories between stories, proposals reviewed); **comb** (`tickets ledger <repo>` ->
+`docs/CODE_LEDGER.md`; every source file accounted for by a story in the tree; code nothing accounts for is debt, filed
+as a `debt` story to abstract and rebuild, or a removal task); **membranes** (`tickets membranes <repo> --apply`; every
+container with two or more parts gets one `membrane` story that requires its siblings and joins them, so features join
+stories and epics join features); **build** (open leaves in waves, membranes last); **record** (one row in
+`docs/buildup/RESULTS.md`, including any refinement to the method). `tickets plan check <repo>` says what the plan
+still lacks (acceptance, a why, parts, membranes, ledger) and exits 1 until nothing is; `tickets ticket why <ID> "..."`
+records a story's why. The scripts in `shared/buildup/` forward to these commands.
+
+- The plan for all future development, filtered down from the dissertation: [`docs/MASTER_PLAN.md`](../docs/MASTER_PLAN.md) at the workspace root (linked from `docs/ECOSYSTEM.md`).
+
 ## Ticket intake: what may join the queue without the user
 
 - Bugs (something that's broken or wrong): file them straight away as `open` tickets with
@@ -330,6 +373,15 @@ The system drive filled to 1.2 MB free on 2026-11-05. Agents had left 27.6 GB of
   M.ORCH-T1466) deletes a `%TEMP%\claude` session folder once it's older than `<H>` hours, whatever the
   free space. A running session keeps its folder; only aged, quiet scratchpad entries go. Don't rely on
   this instead of cleaning up yourself — delete what you made when the task ends regardless.
+
+## Commit hooks never block a commit that holds no code (MAT-T462)
+
+A repo's own pre-commit hook that verifies code (a solution build, a live key check, a lint) skips a commit whose
+staged files are all under `docs/`, Markdown or `.githooks/`: such a commit can't break what the hook guards, and
+blocking it strands specs and charters behind an unrelated failure (ThinkTank TT-T165, Vault M.VALT-T218, Legion
+M.LEGN-T143). The pattern, in `sh`:
+`code_changes=$(git diff --cached --name-only --diff-filter=ACMRD | grep -v -E '^docs/|^\.githooks/|\.md$' || true)`,
+then `[ -z "$code_changes" ] && exit 0` before the check.
 
 ## Commits: one ticket, one task, nothing else
 
