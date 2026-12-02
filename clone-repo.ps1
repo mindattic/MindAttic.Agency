@@ -63,8 +63,16 @@ Write-Output "tagged $fullName with: $($topics -join ', ')"
 # E) - record the repo in the workspace manifest (docs\workspace-repos.json) with its Kind, so
 # tooling (publish-app.ps1 -All, the deploy rollout) never re-derives kind by heuristic. Kind is
 # -Kind when given, else the repo's existing entry, else derived from what is on disk.
+# MAT-T49: an archived GitHub repo never belongs in the manifest - the Launcher can't show it
+# (its wip-topic filter can't match an archived repo either), so skip recording/updating it and
+# say so, rather than leaving a dead entry for the next sweep to find.
+$isArchived = $false
+$archivedCheck = gh api "repos/$fullName" --jq '.archived' 2>$null
+if ($LASTEXITCODE -eq 0 -and $archivedCheck -eq 'true') { $isArchived = $true }
 $manifest = Join-Path $WorkspaceRoot 'docs\workspace-repos.json'
-if (Test-Path -LiteralPath $manifest) {
+if ($isArchived) {
+  Write-Output "$fullName is archived on GitHub - skipping docs\workspace-repos.json."
+} elseif (Test-Path -LiteralPath $manifest) {
   if (-not $Kind) {
     if (Test-Path -LiteralPath (Join-Path $target 'ProjectSettings\ProjectVersion.txt')) { $Kind = 'unity' }
     elseif (Get-ChildItem -LiteralPath $target -Filter *.uproject -ErrorAction SilentlyContinue) { $Kind = 'unreal' }
