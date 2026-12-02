@@ -331,11 +331,10 @@ def override_paths():
     out = set()
     for p in v.split(","):
         p = p.strip().replace("\\", "/")
-        if not p:
-            continue
         while p.startswith("./"):
             p = p[2:]
-        out.add(p)
+        if p:
+            out.add(p)
     return out
 
 # ---- reading a shell command ---------------------------------------------------------------------------------------
