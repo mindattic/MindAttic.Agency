@@ -1,0 +1,31 @@
+#!/bin/sh
+# MindAttic commit lock (MAT-T135): two agents committing at once in one shared checkout share
+# .git/COMMIT_EDITMSG, so a commit can land with another commit's message and ticket ID (seen three
+# times on 2026-11-16 in MindAttic.Orchestrator: 7b8cfe16, c9a7eb12, 211167cd; -F doesn't avoid it,
+# and the daemon's own sync commits race too). This takes a per-repo lock before the commit is built;
+# shared/hooks/post-commit releases it once the commit lands.
+#
+# If a later hook (commit-msg, or another pre-commit a repo adds on top) refuses the commit, git never
+# runs post-commit, so the lock would otherwise leak forever. Rather than try to catch every such exit
+# path, the lock carries its own owner PID and timestamp and simply goes stale: a waiter older than
+# MINDATTIC_COMMIT_LOCK_STALE seconds (default 120) breaks it and takes over.
+lockdir="$(git rev-parse --git-dir)/mindattic-commit.lock"
+stale="${MINDATTIC_COMMIT_LOCK_STALE:-120}"
+poll="${MINDATTIC_COMMIT_LOCK_POLL:-1}"
+
+while :; do
+  if mkdir "$lockdir" 2>/dev/null; then
+    printf '%s %s\n' "$$" "$(date +%s)" > "$lockdir/owner" 2>/dev/null
+    exit 0
+  fi
+  ts=$(awk '{print $2}' "$lockdir/owner" 2>/dev/null)
+  case "$ts" in
+    ''|*[!0-9]*) ts=0 ;;
+  esac
+  now=$(date +%s)
+  if [ $((now - ts)) -ge "$stale" ]; then
+    rm -rf "$lockdir" 2>/dev/null
+    continue
+  fi
+  sleep "$poll"
+done

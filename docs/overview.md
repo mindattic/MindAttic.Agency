@@ -20,7 +20,7 @@ All are PowerShell, run from the workspace's `mindattic-agent-standard/` mirror 
 | --- | --- |
 | `install.ps1` | Writes the thin `AGENTS.md` and `.agent/commands/*.md` pointers into every sibling repo of the workspace, mirroring the global command folder. |
 | `install-hooks.ps1` | Points Claude's `settings.json`, Codex's `hooks.json`, Kimi's `config.toml` and agy's `hooks.json` at the one copy of the gate hooks in `shared/hooks/`. |
-| `install-commit-hooks.ps1` | Installs a `commit-msg` shim in every repo that runs `shared/hooks/commit-msg` (ticket-ID check plus the commit gate). |
+| `install-commit-hooks.ps1` | Installs `commit-msg` (ticket-ID check plus the commit gate), `pre-commit` and `post-commit` shims in every repo; the latter two take and release a per-repo commit lock (MAT-T135) so two agents committing at once never share `.git/COMMIT_EDITMSG`. |
 | `share-scripts.ps1` | Points the machine's global Claude settings at the shared statusline and quickload hook, removes identical per-repo copies, installs the rendered commands into `~/.claude/commands/`, and runs the mirror `-Check`. |
 | `render-abilities.ps1` | Renders `shared/abilities/*.md` into each CLI's native form: `shared/commands/` for Claude, skills for Codex, Kimi and agy, and `shared/codex-command-catalog.md`. |
 | `export-catalog.ps1` | Writes `command-catalog.json`, the inventory of every global and per-project command, skill and pointer across the workspace and CLIs. |
@@ -41,7 +41,7 @@ All are PowerShell, run from the workspace's `mindattic-agent-standard/` mirror 
 | --- | --- |
 | `shared/abilities/` | The source of every portable command, one Markdown file each; edit here, then run `render-abilities.ps1`. |
 | `shared/commands/` | Claude's rendered commands (a render target, never hand-edited), plus `member/` templates for the per-member commands. |
-| `shared/hooks/` | The gate hooks every CLI runs: test gate, commit gate, `commit-msg`, pace, context and rate-limit gates, prompt logging and the quickload-on-do hook. |
+| `shared/hooks/` | The gate hooks every CLI runs: test gate, commit gate, `commit-msg`, the `pre-commit`/`post-commit` commit lock, pace, context and rate-limit gates, prompt logging and the quickload-on-do hook. |
 | `shared/roles/` | Subagent role definitions (implementer, planner, reviewer, architect and the rest). |
 | `shared/templates/` | `run.ps1`, the per-repo launcher template that calls `Invoke-AppRun` in `deploy-lib.ps1`. |
 | `shared/config/` | Global settings read by the agents, such as `idle-status.json` (the idle status interval). |

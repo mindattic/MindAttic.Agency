@@ -1,0 +1,7 @@
+#!/bin/sh
+# MindAttic commit lock (MAT-T135): releases the per-repo lock shared/hooks/pre-commit took before this
+# commit was built. Safe to clear unconditionally: the lock itself is what serializes commits in this
+# repo, so by the time this runs no other commit can be holding a lock it only just acquired.
+lockdir="$(git rev-parse --git-dir)/mindattic-commit.lock"
+rm -rf "$lockdir" 2>/dev/null
+exit 0
