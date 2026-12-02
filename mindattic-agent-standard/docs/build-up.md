@@ -87,10 +87,24 @@ a user takes through them) and proves the container's own acceptance end to end.
 
 ### 2.3 Build: lowest leaves first
 
-Work the repo's open leaves in waves (`MindAttic.Agency/shared/waterfall/build-waterfall.ps1`: wave 0 first; within a
-wave, the queue order). One subagent per leaf task, one commit per ticket, build-only verification, the standard rules
-for commits. Debt stories are leaves like any other. Membranes come last in their container because of their
-`requires` links; nothing else orders them.
+Order by prerequisites, not by priority (MAT-T486): a leaf with no open `requires` is built as soon as it is combed;
+a leaf that `requires` another waits for it. Work the repo's open leaves in waves
+(`MindAttic.Agency/shared/waterfall/build-waterfall.ps1`: wave 0 first; within a wave, the queue order). One
+subagent per leaf task, one commit per ticket, build-only verification, the standard rules for commits. Debt
+stories are leaves like any other. Membranes come last in their container because of their `requires` links;
+nothing else orders them.
+
+- **Leaves in separate CLIs, assembly in closely related CLIs.** Build every prerequisite-free leaf in its own CLI,
+  so it concentrates only on the ticket it holds. Once a container's parts are all closed, assemble its membrane in
+  a CLI closely related to those parts (the same repo, ideally one that already built one of them), not a fresh CLI
+  with no context, until every building block is in place.
+- **Scoped, never the queue by priority.** A CLI works only the tickets the coordinator bound to it with
+  `tickets scope <agent> <IDs>` (`tickets ticket queue --agent <you>` then shows only those). It never pulls the
+  next ticket off the general queue by priority and never runs `/allocate`.
+- **Context carries through close-note handoffs.** A leaf closes with
+  `tickets ticket close <ID> --ref <hash> --handoff "..."`: what was built, its interfaces, where it lives, and what
+  the tier above needs to know. An assembly CLI runs `tickets assemble <membrane>` to gather its parts' handoffs as
+  its context instead of rediscovering them.
 
 Owner-only leaves (buy, sign, play, approve, deploy where only the owner holds the keys) are listed in the repo's row
 of the results and left open.
