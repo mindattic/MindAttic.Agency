@@ -26,10 +26,14 @@ foreach ($repo in $repos) {
   } else { Join-Path $repo.FullName '.git\hooks' }
 
   foreach ($hook in $hookNames) {
-    $shared = Join-Path $WorkspaceRoot "mindattic-agent-standard\shared\hooks\$($hook.Name)"
-    $sharedSh = $shared -replace '\\','/'
+    # The shim finds the workspace when it runs, from the repo's own .git (a linked worktree's common dir is the main
+    # checkout's): the repo is a child of the workspace, or the workspace root repo itself. No absolute path, so a
+    # tracked .githooks copy works on every machine whatever folder setup chose (MAT-T547).
     $marker = $hook.Marker
-    $shim = "#!/bin/sh`n$marker`nexec sh `"$sharedSh`" `"`$@`"`n"
+    $shim = "#!/bin/sh`n$marker`n" +
+      "d=`"`$(cd `"`$(git rev-parse --git-common-dir)/..`" && pwd)`"`n" +
+      "[ -f `"`$d/mindattic-agent-standard/shared/hooks/$($hook.Name)`" ] || d=`"`$(dirname `"`$d`")`"`n" +
+      "exec sh `"`$d/mindattic-agent-standard/shared/hooks/$($hook.Name)`" `"`$@`"`n"
     $target = Join-Path $hooksDir $hook.Name
 
     if ((Test-Path -LiteralPath $target) -and -not ((Get-Content -LiteralPath $target -Raw) -match [regex]::Escape($marker))) {
