@@ -15,8 +15,14 @@
 #       another live agent of this session works that ticket and this one works another; MINDATTIC_FORCE_CLOSE=1 in
 #       the command overrides (only when the user said to close it).
 #     - in a mesh (%APPDATA%\MindAttic\Mesh\database.json, M.ORCH-T2585) also refuses that close while another machine,
-#       or another CLI on this one, holds the ticket's mesh_claims row (`orchestrator may-close`); unreachable, it
-#       allows the close and logs a warning to mesh-close.log in its state dir.
+#       or another CLI on this one, holds the ticket's mesh_claims row (`orchestrator may-close`).
+#     - mesh fencing (M.ORCH-T2632): the first time a session sees its claim's generation it records it (its own claim);
+#       a close, commit or push of that ticket later refuses when the mesh's generation moved on (the lease lapsed and
+#       was granted again). A mesh-claimed ticket whose check times out or can't reach the shared database is refused
+#       (fails closed); MINDATTIC_MESH_OVERRIDE=1 in the command lets it through. Other tickets keep failing open with a
+#       warning in mesh-close.log. `orchestrator claim <ID>` / `next --claim` from the session drops its record.
+#     - refuses a `git push` whose unpushed commits carry a `Mesh-Claim:` trailer at a generation that is no longer
+#       current, or that another machine now holds.
 #     - warns (never refuses) before an edit to a file another live ticket has uncommitted changes in.
 #     - leaves a marker naming the agent behind each `git commit` so the git hook below knows who is committing.
 #
@@ -28,13 +34,15 @@
 #       your paths (`git commit -m "..." -- <paths>`).
 #     - warns on a bare commit while other agents are live in the checkout, and on a committed file that still has
 #       unstaged hunks another agent touched (a mis-splice waiting to happen).
+#     - for an open mesh-claimed ticket, refuses a stale generation (as above) and stamps `Mesh-Claim: <ID> gen <n>`
+#       into the commit's trailers.
 #     - on success, clears the tracking of the committed paths.
 #
 # Overrides: MINDATTIC_SHARED_OK=<path>[,<path>...] or =all on the git commit lets those paths through (genuinely shared
 # files); shared/hooks/commit-gate-shared.json and a repo's .agent/commit-gate-shared.json list paths that always pass
 # (docs/USER_STORIES.md, the ticket and orchestrator databases). MINDATTIC_COMMIT_GATE=off turns the whole gate off.
 #
-# Fails open: any error allows the call or the commit. With no other live agent in the checkout nothing is ever
+# Fails open: any error allows the call or the commit (except the mesh fencing above, for mesh-claimed tickets). With no other live agent in the checkout nothing is ever
 # refused, so a solo user is never blocked.
 # Usage: python commit-gate.py [claude|codex|kimi|agy [event]]   (hook JSON on stdin)
 #        python commit-gate.py git-commit-msg <msgfile>             (from the commit-msg hook; exit 3 = refuse)
@@ -51,7 +59,7 @@ LIVE_SECS = float(os.environ.get("MINDATTIC_COMMIT_GATE_LIVE_SECS") or 3 * 3600)
 MARKER_SECS = 600            # a git commit's "who is committing" marker is good this long
 KEEP_SECS = 3 * 24 * 3600    # state untouched this long is swept
 LOG_MAX = 2 * 1024 * 1024    # a repo's touch log is compacted past this
-MESH_CHECK_SECS = float(os.environ.get("MINDATTIC_MESH_CHECK_SECS") or 15)  # `orchestrator may-close` past this fails open
+MESH_CHECK_SECS = float(os.environ.get("MINDATTIC_MESH_CHECK_SECS") or 15)  # `orchestrator may-close` past this: unreachable
 REFUSE_EXIT = 3             # commit-msg refuses only on this code; a crash (1) or anything else lets the commit through
 
 ID = r"[A-Z][A-Z0-9]*(?:\.[A-Z0-9][A-Z0-9]*)*-T[0-9]+"
@@ -368,6 +376,10 @@ GUESS_RX = re.compile(TICKETS_CMD + r"(?:show|note)\s+(" + ID + r")", re.I)
 GIT_COMMIT_RX = re.compile(r"(?:^|[\s&\"'(])git(?:\.exe)?[\"']?(?:\s+(?:-C\s+(?:\"[^\"]*\"|'[^']*'|\S+)|-c\s+\S+|--\S+))*\s+commit\b", re.I)
 SUBJECT_ID_RX = re.compile(r"\((" + ID + r")\)")
 FORCE_CLOSE_RX = re.compile(r"MINDATTIC_FORCE_CLOSE\s*=\s*['\"]?(?:1|true|yes)\b", re.I)
+MESH_OVERRIDE_RX = re.compile(r"MINDATTIC_MESH_OVERRIDE\s*=\s*['\"]?(?:1|true|yes)\b", re.I)
+GIT_PUSH_RX = re.compile(r"(?:^|[\s&\"'(])git(?:\.exe)?[\"']?(?:\s+(?:-C\s+(?:\"[^\"]*\"|'[^']*'|\S+)|-c\s+\S+|--\S+))*\s+push\b", re.I)
+CLAIM_CMD_RX = re.compile(r"(?:^|[\s&\"'(/\\])orchestrator(?:\.exe)?[\"']?\s+(?:claim\s+(" + ID + r")|next\b[^;&|\n]*--claim)", re.I)
+MESH_TRAILER = "Mesh-Claim"
 
 def dirs_named(command, cwd):
     """The folders a command works in: cwd, each `cd <dir>`, each `git -C <dir>`, each `Set-Location <dir>`."""
@@ -445,22 +457,154 @@ def mesh_warn(text):
     except Exception:
         pass
 
-def mesh_refusal(tid, sid):
-    """Why the mesh refuses this session's close of tid (another machine, or another CLI here, holds its claim), else None.
-    Outside a mesh nothing is asked; unreachable or no orchestrator, the close is allowed with a logged warning."""
+def mesh_ask(tid, sid):
+    """Asks `orchestrator may-close` about tid for this session: (state, generation, epoch, text). state is "none" outside
+    a mesh, "ok" (generation None when the mesh never claimed it, or an older orchestrator that doesn't print one), "held"
+    (another machine, or another CLI here, holds the claim; text says who), "down" (timed out or the shared database is
+    unreachable) or "error" (no orchestrator, or it failed some other way)."""
     if not mesh_configured():
-        return None
+        return "none", None, None, ""
     args = ["orchestrator", "may-close", tid] + (["--session", sid] if sid else [])
     try:
         r = subprocess.run(args, capture_output=True, text=True, timeout=MESH_CHECK_SECS)
+    except subprocess.TimeoutExpired:
+        return "down", None, None, f"no answer within {MESH_CHECK_SECS:g} s"
     except Exception as e:
-        mesh_warn(f"{tid}: mesh close check couldn't run ({e}); close allowed")
-        return None
+        return "error", None, None, str(e)
     out = (r.stdout or "").strip()
+    g = re.search(r"\bgeneration (\d+)", out)
+    e = re.search(r"\bepoch (\d+)", out)
+    gen, epoch = (int(g.group(1)) if g else None), (int(e.group(1)) if e else None)
     if r.returncode == 2:
-        return out or f"{tid} is claimed elsewhere in the mesh"
+        return "held", gen, epoch, out or f"{tid} is claimed elsewhere in the mesh"
+    if r.returncode == 3:
+        return "down", None, None, out or "the shared mesh database is unreachable"
     if r.returncode != 0:
-        mesh_warn(f"{tid}: mesh close check exited {r.returncode} ({out or (r.stderr or '').strip()}); close allowed")
+        return "error", None, None, f"exited {r.returncode} ({out or (r.stderr or '').strip()})"
+    return "ok", gen, epoch, out
+
+def own_claims_path(sid):
+    return STATE_DIR / f"mesh-gen-{safe(sid)}.json"
+
+def own_claim(sid, tid):
+    """The generation (and epoch) this session first saw its claim on tid at: {"gen": n, "epoch": e}, or None."""
+    if not sid:
+        return None
+    c = (read_json(own_claims_path(sid), {}) or {}).get(tid)
+    return c if isinstance(c, dict) and isinstance(c.get("gen"), int) else None
+
+def keep_own_claim(sid, tid, gen, epoch):
+    p = own_claims_path(sid)
+    with locked(p):
+        claims = read_json(p, {}) or {}
+        claims[tid] = {"gen": gen, "epoch": epoch, "at": now()}
+        write_json(p, claims)
+
+def drop_own_claims(sid, tid=None):
+    p = own_claims_path(sid)
+    with locked(p):
+        claims = read_json(p, {}) or {}
+        if tid:
+            claims.pop(tid, None)
+        else:
+            claims = {}
+        write_json(p, claims)
+
+def mesh_claimed(tid, sid):
+    """Whether tid counts as mesh-claimed when the mesh can't be asked: this session recorded a generation for it, or the
+    ticket database holds a claim on it (in a mesh every local claim is claimed on the mesh too)."""
+    if own_claim(sid, tid):
+        return True
+    row = ticket_row(tid)
+    return bool(row and row[0] == "open" and (row[1] or row[2]))
+
+def mesh_override(command=""):
+    return bool(MESH_OVERRIDE_RX.search(command or "")) or \
+        (os.environ.get("MINDATTIC_MESH_OVERRIDE") or "").lower() in ("1", "true", "yes")
+
+OVERRIDE_HOW = ("If the owner says to go ahead anyway, rerun with MINDATTIC_MESH_OVERRIDE=1 in front of the command "
+                "(Bash: MINDATTIC_MESH_OVERRIDE=1 <command>; PowerShell: $env:MINDATTIC_MESH_OVERRIDE=1; <command>).")
+
+def down_refusal(tid, what, detail):
+    return (f"COMMIT GATE (M.ORCH-T2632): {what} refused. {tid} is mesh-claimed and the mesh check got no answer "
+            f"({detail}), so the gate fails closed: a lease this machine can't renew may already be another machine's. "
+            "Retry once the shared database answers. " + OVERRIDE_HOW)
+
+def stale_refusal(tid, what, mine, gen):
+    return (f"COMMIT GATE (M.ORCH-T2632): {what} refused. This claim on {tid} is generation {mine}, but the mesh's claim is "
+            f"now generation {gen}: the lease lapsed and was granted again, so this work is stale and may clash with work "
+            f"done since. Pull, check what changed, and claim it again (orchestrator claim {tid}) before going on. "
+            + OVERRIDE_HOW)
+
+def gen_text(gen, epoch):
+    return f"{gen}" + (f" epoch {epoch}" if epoch is not None else "")
+
+def mesh_fence(tid, sid, what, by_session=True):
+    """Checks a close or commit of tid by session sid against the mesh claim (M.ORCH-T2585, M.ORCH-T2632).
+    Returns (refusal, held_text, stamp): refusal when the claim is stale or the check fails closed, held_text when another
+    machine (or, by_session, another CLI here) holds it, stamp = (generation, epoch) for a mesh-claimed ticket this session
+    may go on with. The generation compared is this session's own record of its claim, taken the first time it saw it."""
+    state, gen, epoch, text = mesh_ask(tid, sid if by_session else None)
+    if state == "held":
+        return None, text, None
+    if state == "down":
+        if mesh_claimed(tid, sid):
+            return down_refusal(tid, what, text), None, None
+        mesh_warn(f"{tid}: mesh check got no answer ({text}); not mesh-claimed here, {what} allowed")
+        return None, None, None
+    if state == "error":
+        mesh_warn(f"{tid}: mesh check couldn't run ({text}); {what} allowed")
+        return None, None, None
+    if state != "ok" or gen is None:
+        return None, None, None
+    mine = own_claim(sid, tid)
+    if mine is not None:
+        moved = mine["gen"] != gen or (mine.get("epoch") is not None and epoch is not None and mine["epoch"] != epoch)
+        if moved:
+            return stale_refusal(tid, what, gen_text(mine["gen"], mine.get("epoch")), gen_text(gen, epoch)), None, None
+    elif sid and not re.search(r"\breleased\b", text):
+        keep_own_claim(sid, tid, gen, epoch)
+    return None, None, (gen, epoch)
+
+def unpushed_trailers(root):
+    """{ticket: {(generation, epoch)}} from the Mesh-Claim trailers of the commits a push would send."""
+    out = {}
+    for base in ("@{upstream}", "origin/main", "origin/master"):
+        try:
+            text = git(root, "log", f"--format=%(trailers:key={MESH_TRAILER},valueonly)", f"{base}..HEAD", timeout=5)
+        except Exception:
+            continue
+        for line in text.splitlines():
+            m = re.match(r"\s*(" + ID + r")\s+gen\s+(\d+)(?:\s+epoch\s+(\d+))?", line)
+            if m:
+                out.setdefault(m.group(1).upper(), set()).add((int(m.group(2)), int(m.group(3)) if m.group(3) else None))
+        return out
+    return out
+
+def push_guard(command, repos):
+    """Why a `git push` is refused: one of the commits it sends is stamped with a mesh claim that has since moved on (another
+    machine holds it, or its generation changed), or the mesh can't be asked about one. Closed tickets aren't checked."""
+    if not GIT_PUSH_RX.search(strip_bodies(command)) or mesh_override(command) or not mesh_configured():
+        return None
+    for root in repos:
+        for tid, stamps in list(unpushed_trailers(root).items())[:6]:
+            row = ticket_row(tid)
+            if row is not None and row[0] != "open":
+                continue
+            state, gen, epoch, text = mesh_ask(tid, None)
+            if state == "held":
+                return (f"COMMIT GATE (M.ORCH-T2632): push refused. A commit in it is stamped with this machine's claim on "
+                        f"{tid}, but {text}. Don't push that work; the holder carries the ticket now. " + OVERRIDE_HOW)
+            if state == "down":
+                return down_refusal(tid, "push", text)
+            if state == "error":
+                mesh_warn(f"{tid}: mesh push check couldn't run ({text}); push allowed")
+                continue
+            if gen is None:
+                continue
+            for g, e in stamps:
+                if g != gen or (e is not None and epoch is not None and e != epoch):
+                    return stale_refusal(tid, "push", gen_text(g, e), gen_text(gen, epoch))
     return None
 
 def close_guard(command, sid, agent, me_actor, actors):
@@ -482,7 +626,9 @@ def close_guard(command, sid, agent, me_actor, actors):
                     "own ticket instead. If the user told you to close this one anyway, rerun the command with "
                     "MINDATTIC_FORCE_CLOSE=1 in front of it (Bash: MINDATTIC_FORCE_CLOSE=1 tickets ticket close ...; "
                     "PowerShell: $env:MINDATTIC_FORCE_CLOSE=1; tickets ticket close ...).")
-        held = mesh_refusal(tid, sid)
+        refusal, held, _ = (None, None, None) if mesh_override(command) else mesh_fence(tid, sid, "close")
+        if refusal:
+            return refusal
         if held:
             return (f"COMMIT GATE (M.ORCH-T2585): {held}. Closing it here would end that work out from under it; commit or "
                     "drop your work instead. If the user told you to close this one anyway, rerun the command with "
@@ -673,7 +819,13 @@ def handle(data, provider="claude", event_arg=None):
         learn_ticket(a, m.group(1).upper(), SURE)
     for m in GUESS_RX.finditer(strip_bodies(command)):
         learn_ticket(a, m.group(1).upper(), GUESS)
+    for m in CLAIM_CMD_RX.finditer(strip_bodies(command)):
+        drop_own_claims(sid, m.group(1).upper() if m.group(1) else None)   # a fresh claim: its generation is learned anew
     repos = repos_named(command, cwd)
+    reason = push_guard(command, repos)
+    if reason:
+        save_actor(a)
+        return deny(provider, event, reason)
     if GIT_COMMIT_RX.search(strip_bodies(command)):
         sm = SUBJECT_ID_RX.search(command)
         tid = sm.group(1).upper() if sm else None
@@ -769,6 +921,22 @@ def commit_msg(msgfile):
                 "(Bash: MINDATTIC_SHARED_OK=docs/x.json git commit ...; PowerShell: $env:MINDATTIC_SHARED_OK='docs/x.json'; git commit ...).", ""]
         sys.stderr.write("\n".join(msg) + "\n")
         return REFUSE_EXIT
+
+    if ticket and ticket_open(ticket) and not mesh_override():
+        refusal, held, stamp = mesh_fence(ticket, sid, "commit", by_session=False)
+        if held:
+            refusal = (f"COMMIT GATE (M.ORCH-T2632): commit refused. {held}. Its holder carries the ticket now; this work "
+                       "would land beside theirs. Drop it, or hand it to the holder. " + OVERRIDE_HOW)
+        if refusal:
+            sys.stderr.write("\n" + refusal + "\n\n")
+            return REFUSE_EXIT
+        if stamp:
+            try:
+                subprocess.run(["git", "-C", str(root), "interpret-trailers", "--in-place", "--if-exists", "replace",
+                                "--trailer", f"{MESH_TRAILER}: {ticket} gen {gen_text(*stamp)}", str(Path(msgfile).resolve())],
+                               capture_output=True, timeout=5)
+            except Exception:
+                pass
 
     warn = []
     if soft:

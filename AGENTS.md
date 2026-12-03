@@ -452,6 +452,11 @@ manual `git commit`):
   to get past a refusal you don't understand.
 - **It fails open.** Any error allows the call or the commit. With no other live agent in the checkout it refuses
   nothing, so a solo user is never blocked. Its state lives in `~/.claude/session-context/commit-gate/`.
+- **Mesh fencing (M.ORCH-T2632).** In a mesh it stamps `Mesh-Claim: <ID> gen <n>` into the trailers of a commit for a
+  mesh-claimed ticket, and refuses a commit, push or close whose claim generation moved on since this session first saw
+  it (the lease lapsed and was granted again) or that another machine now holds. For a mesh-claimed ticket a mesh check
+  that times out or can't reach the shared database fails closed; `MINDATTIC_MESH_OVERRIDE=1` in front of the command
+  lets the owner through. Details: MindAttic.Orchestrator `docs/MESH_ARCHITECTURE.md`.
 
 Never copy a command's body into a provider-specific or per-project folder. A client-specific
 alias (e.g. a non-Claude provider's own command file) must invoke the shared global command or the
