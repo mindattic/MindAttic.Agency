@@ -147,7 +147,11 @@ Given two agents commit at once in one checkout, then neither commit takes the o
 - MAT-T133 — `/allocate` lands with fetch + merge, never `--autostash`.
 #### F7.2 Hooks and commands behave as documented — MAT-T339 — MS-20 (880)
 - MAT-T131 — `/crossrepo on` means all.
-- MAT-T164 — the `[Billing]` line warns when a login folder is signed in as another email.
+- MAT-T164 — the `[Billing]` line warns when a login folder is signed in as another email: a per-CLI
+  login folder under `~/.claude-accounts/<email>` whose `~/.claude.json` names a different
+  `oauthAccount.emailAddress` (a shared-browser `/login` landed on the wrong seat, M.ORCH-T1881) gets
+  a loud `[Billing] WARNING` naming both emails and `orchestrator login --account <folder email>` as
+  the fix, in place of the normal line, whenever the seat actually billed is the subscription itself.
 
 ### E8. Every app deploys one way to R: — MAT-T256 — MS-20 (priority 700)
 Every app-kind repo deploys through `deploy-lib.ps1` and the run menu to `R:\MindAttic\Apps\<repo>\{Debug,Release}`.
