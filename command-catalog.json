@@ -1,7 +1,7 @@
 ﻿{
     "standard":  "MindAttic Agent Standard",
     "protocolVersion":  "1.0",
-    "generatedAt":  "2026-12-02T01:22:44.0969690Z",
+    "generatedAt":  "2026-12-03T15:30:11.5110580Z",
     "items":  [
                   {
                       "scope":  "project",
@@ -37,6 +37,41 @@
                       "kind":  "skill",
                       "name":  "verify-automata-ui",
                       "path":  "Automata\\.claude\\skills\\verify-automata-ui\\SKILL.md"
+                  },
+                  {
+                      "scope":  "project",
+                      "project":  "Convergence.Game",
+                      "kind":  "command",
+                      "name":  "deploy",
+                      "path":  "Convergence.Game\\.claude\\commands\\deploy.md"
+                  },
+                  {
+                      "scope":  "project",
+                      "project":  "Convergence.Game",
+                      "kind":  "skill",
+                      "name":  "run",
+                      "path":  "Convergence.Game\\.claude\\skills\\run\\SKILL.md"
+                  },
+                  {
+                      "scope":  "project",
+                      "project":  "Convergence.Game",
+                      "kind":  "hook",
+                      "name":  "quickload-on-do",
+                      "path":  "Convergence.Game\\.claude\\hooks\\quickload-on-do.ps1"
+                  },
+                  {
+                      "scope":  "project",
+                      "project":  "Convergence.Game",
+                      "kind":  "instructions",
+                      "name":  "CLAUDE",
+                      "path":  "Convergence.Game\\CLAUDE.md"
+                  },
+                  {
+                      "scope":  "project",
+                      "project":  "Convergence.Studio",
+                      "kind":  "instructions",
+                      "name":  "CLAUDE",
+                      "path":  "Convergence.Studio\\CLAUDE.md"
                   },
                   {
                       "scope":  "project",
@@ -100,41 +135,6 @@
                       "kind":  "instructions",
                       "name":  "CLAUDE",
                       "path":  "Gadfly\\CLAUDE.md"
-                  },
-                  {
-                      "scope":  "project",
-                      "project":  "GridGame.Studio",
-                      "kind":  "instructions",
-                      "name":  "CLAUDE",
-                      "path":  "GridGame.Studio\\CLAUDE.md"
-                  },
-                  {
-                      "scope":  "project",
-                      "project":  "GridGame.Unity",
-                      "kind":  "command",
-                      "name":  "deploy",
-                      "path":  "GridGame.Unity\\.claude\\commands\\deploy.md"
-                  },
-                  {
-                      "scope":  "project",
-                      "project":  "GridGame.Unity",
-                      "kind":  "skill",
-                      "name":  "run",
-                      "path":  "GridGame.Unity\\.claude\\skills\\run\\SKILL.md"
-                  },
-                  {
-                      "scope":  "project",
-                      "project":  "GridGame.Unity",
-                      "kind":  "hook",
-                      "name":  "quickload-on-do",
-                      "path":  "GridGame.Unity\\.claude\\hooks\\quickload-on-do.ps1"
-                  },
-                  {
-                      "scope":  "project",
-                      "project":  "GridGame.Unity",
-                      "kind":  "instructions",
-                      "name":  "CLAUDE",
-                      "path":  "GridGame.Unity\\CLAUDE.md"
                   },
                   {
                       "scope":  "project",
@@ -838,45 +838,10 @@
                   },
                   {
                       "scope":  "project",
-                      "project":  "SpaceGod.Unity.CSharp",
-                      "kind":  "hook",
-                      "name":  "instant-commands",
-                      "path":  "SpaceGod.Unity.CSharp\\.claude\\hooks\\instant-commands.ps1"
-                  },
-                  {
-                      "scope":  "project",
-                      "project":  "SpaceGod.Unity.CSharp",
-                      "kind":  "hook",
-                      "name":  "quickload-on-do",
-                      "path":  "SpaceGod.Unity.CSharp\\.claude\\hooks\\quickload-on-do.ps1"
-                  },
-                  {
-                      "scope":  "project",
-                      "project":  "SpaceGod.Unity.CSharp",
+                      "project":  "SpaceGod.Game",
                       "kind":  "instructions",
                       "name":  "CLAUDE",
-                      "path":  "SpaceGod.Unity.CSharp\\CLAUDE.md"
-                  },
-                  {
-                      "scope":  "project",
-                      "project":  "SpaceGod.Unreal",
-                      "kind":  "instructions",
-                      "name":  "CLAUDE",
-                      "path":  "SpaceGod.Unreal\\CLAUDE.md"
-                  },
-                  {
-                      "scope":  "project",
-                      "project":  "SpaceGod.Unreal.Cpp",
-                      "kind":  "instructions",
-                      "name":  "CLAUDE",
-                      "path":  "SpaceGod.Unreal.Cpp\\CLAUDE.md"
-                  },
-                  {
-                      "scope":  "project",
-                      "project":  "SpaceGod.Unreal.CSharp",
-                      "kind":  "instructions",
-                      "name":  "CLAUDE",
-                      "path":  "SpaceGod.Unreal.CSharp\\CLAUDE.md"
+                      "path":  "SpaceGod.Game\\CLAUDE.md"
                   },
                   {
                       "scope":  "project",
@@ -1122,34 +1087,6 @@
                       "kind":  "instructions",
                       "name":  "CLAUDE",
                       "path":  "Unity.Shared\\CLAUDE.md"
-                  },
-                  {
-                      "scope":  "project",
-                      "project":  "Unity.SpaceGod",
-                      "kind":  "hook",
-                      "name":  "instant-commands",
-                      "path":  "Unity.SpaceGod\\.claude\\hooks\\instant-commands.ps1"
-                  },
-                  {
-                      "scope":  "project",
-                      "project":  "Unity.SpaceGod",
-                      "kind":  "hook",
-                      "name":  "quickload-on-do",
-                      "path":  "Unity.SpaceGod\\.claude\\hooks\\quickload-on-do.ps1"
-                  },
-                  {
-                      "scope":  "project",
-                      "project":  "Unity.SpaceGod",
-                      "kind":  "instructions",
-                      "name":  "CLAUDE",
-                      "path":  "Unity.SpaceGod\\CLAUDE.md"
-                  },
-                  {
-                      "scope":  "project",
-                      "project":  "UnityRonin",
-                      "kind":  "instructions",
-                      "name":  "CLAUDE",
-                      "path":  "UnityRonin\\CLAUDE.md"
                   },
                   {
                       "scope":  "project",
@@ -1603,6 +1540,13 @@
                       "scope":  "global",
                       "project":  "global",
                       "kind":  "command",
+                      "name":  "kickstart",
+                      "path":  "C:\\Users\\ryand\\.claude\\commands\\kickstart.md"
+                  },
+                  {
+                      "scope":  "global",
+                      "project":  "global",
+                      "kind":  "command",
                       "name":  "launcher",
                       "path":  "C:\\Users\\ryand\\.claude\\commands\\launcher.md",
                       "portableSource":  "MindAttic.Agency\\shared\\abilities\\launcher.md",
@@ -1696,7 +1640,13 @@
                       "project":  "global",
                       "kind":  "command",
                       "name":  "preview",
-                      "path":  "C:\\Users\\ryand\\.claude\\commands\\preview.md"
+                      "path":  "C:\\Users\\ryand\\.claude\\commands\\preview.md",
+                      "portableSource":  "MindAttic.Agency\\shared\\abilities\\preview.md",
+                      "renderedFor":  [
+                                          "claude",
+                                          "codex (shared/codex-command-catalog.md)",
+                                          "kimi"
+                                      ]
                   },
                   {
                       "scope":  "global",
@@ -2139,6 +2089,19 @@
 
                                       ],
                           "source":  "MindAttic.Agency\\shared\\abilities\\poll.md",
+                          "claudeOnly":  false,
+                          "renderedFor":  [
+                                              "claude",
+                                              "codex (shared/codex-command-catalog.md)",
+                                              "kimi"
+                                          ]
+                      },
+                      {
+                          "name":  "preview",
+                          "aliases":  [
+
+                                      ],
+                          "source":  "MindAttic.Agency\\shared\\abilities\\preview.md",
                           "claudeOnly":  false,
                           "renderedFor":  [
                                               "claude",

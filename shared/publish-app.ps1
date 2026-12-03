@@ -46,9 +46,10 @@ $ErrorActionPreference = 'Stop'
 if (-not $AppsRoot) { $AppsRoot = $DeployLibAppsRoot }
 $config = if ($Mode -eq 'release') { 'Release' } else { 'Debug' }
 
-# -All never publishes these: workspace-repos.json kinds with nothing to run, and the archived SpaceGod race repos.
+# -All never publishes these: workspace-repos.json kinds with nothing to run, and archived repos (the other SpaceGod
+# race repos were deleted, MAT-T548).
 $skipKinds = 'library', 'site', 'hardware'
-$archived = 'SpaceGod.Unreal.Cpp', 'SpaceGod.Unreal.CSharp', 'SpaceGod.Unity.CSharp', 'Unreal.SpaceGod'
+$archived = 'Unreal.SpaceGod'
 
 function Get-RepoRoot([string]$name) {
     if (-not $name) { $top = git rev-parse --show-toplevel 2>$null; if (-not $top) { throw 'Not in a git repo; pass -Repo.' }; return (Resolve-Path $top).Path }
