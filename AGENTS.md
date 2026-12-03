@@ -233,7 +233,7 @@ writes the waterfall to `docs/waterfall/`.
 
 ## Build up (MAT-T484)
 
-Repos are built one at a time, simplest first, in the order of `docs/buildup/BUILD_ORDER.md` (Prose, Gadfly, GridGame
+Repos are built one at a time, simplest first, in the order of `docs/buildup/BUILD_ORDER.md` (Prose, Gadfly, Convergence
 and SpaceGod last; `tickets order` writes it); a leaf another repo `requires` is pulled forward. Each repo goes through
 these steps (`docs/build-up.md`): **reason** (`tickets reason <ID>` and `tickets gaps <ID>` on each open container:
 architecture first, then the stories between stories, proposals reviewed); **comb** (`tickets ledger <repo>` ->
