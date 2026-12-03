@@ -14,6 +14,9 @@
 #     - refuses `tickets ticket close <ID>` from a session that doesn't hold the ticket's claim (ticket_work), or while
 #       another live agent of this session works that ticket and this one works another; MINDATTIC_FORCE_CLOSE=1 in
 #       the command overrides (only when the user said to close it).
+#     - in a mesh (%APPDATA%\MindAttic\Mesh\database.json, M.ORCH-T2585) also refuses that close while another machine,
+#       or another CLI on this one, holds the ticket's mesh_claims row (`orchestrator may-close`); unreachable, it
+#       allows the close and logs a warning to mesh-close.log in its state dir.
 #     - warns (never refuses) before an edit to a file another live ticket has uncommitted changes in.
 #     - leaves a marker naming the agent behind each `git commit` so the git hook below knows who is committing.
 #
@@ -48,7 +51,8 @@ LIVE_SECS = float(os.environ.get("MINDATTIC_COMMIT_GATE_LIVE_SECS") or 3 * 3600)
 MARKER_SECS = 600            # a git commit's "who is committing" marker is good this long
 KEEP_SECS = 3 * 24 * 3600    # state untouched this long is swept
 LOG_MAX = 2 * 1024 * 1024    # a repo's touch log is compacted past this
-REFUSE_EXIT = 3              # commit-msg refuses only on this code; a crash (1) or anything else lets the commit through
+MESH_CHECK_SECS = float(os.environ.get("MINDATTIC_MESH_CHECK_SECS") or 15)  # `orchestrator may-close` past this fails open
+REFUSE_EXIT = 3             # commit-msg refuses only on this code; a crash (1) or anything else lets the commit through
 
 ID = r"[A-Z][A-Z0-9]*(?:\.[A-Z0-9][A-Z0-9]*)*-T[0-9]+"
 ID_RX = re.compile(r"\b(" + ID + r")\b")
@@ -428,6 +432,37 @@ def foreign_live(root, path, me, my_ticket, actors, t=None):
             out.append((a, None))
     return out
 
+def mesh_configured():
+    appdata = os.environ.get("APPDATA")
+    return bool(os.environ.get("MINDATTIC_MESH_SQLSERVER")
+                or (appdata and (Path(appdata) / "MindAttic" / "Mesh" / "database.json").is_file()))
+
+def mesh_warn(text):
+    try:
+        STATE_DIR.mkdir(parents=True, exist_ok=True)
+        with open(STATE_DIR / "mesh-close.log", "a", encoding="utf-8") as f:
+            f.write(time.strftime("%Y-%m-%dT%H:%M:%S") + " " + text + "\n")
+    except Exception:
+        pass
+
+def mesh_refusal(tid, sid):
+    """Why the mesh refuses this session's close of tid (another machine, or another CLI here, holds its claim), else None.
+    Outside a mesh nothing is asked; unreachable or no orchestrator, the close is allowed with a logged warning."""
+    if not mesh_configured():
+        return None
+    args = ["orchestrator", "may-close", tid] + (["--session", sid] if sid else [])
+    try:
+        r = subprocess.run(args, capture_output=True, text=True, timeout=MESH_CHECK_SECS)
+    except Exception as e:
+        mesh_warn(f"{tid}: mesh close check couldn't run ({e}); close allowed")
+        return None
+    out = (r.stdout or "").strip()
+    if r.returncode == 2:
+        return out or f"{tid} is claimed elsewhere in the mesh"
+    if r.returncode != 0:
+        mesh_warn(f"{tid}: mesh close check exited {r.returncode} ({out or (r.stderr or '').strip()}); close allowed")
+    return None
+
 def close_guard(command, sid, agent, me_actor, actors):
     if FORCE_CLOSE_RX.search(command):
         return None
@@ -447,6 +482,11 @@ def close_guard(command, sid, agent, me_actor, actors):
                     "own ticket instead. If the user told you to close this one anyway, rerun the command with "
                     "MINDATTIC_FORCE_CLOSE=1 in front of it (Bash: MINDATTIC_FORCE_CLOSE=1 tickets ticket close ...; "
                     "PowerShell: $env:MINDATTIC_FORCE_CLOSE=1; tickets ticket close ...).")
+        held = mesh_refusal(tid, sid)
+        if held:
+            return (f"COMMIT GATE (M.ORCH-T2585): {held}. Closing it here would end that work out from under it; commit or "
+                    "drop your work instead. If the user told you to close this one anyway, rerun the command with "
+                    "MINDATTIC_FORCE_CLOSE=1 in front of it.")
         mine = me_actor.get("ticket")
         if mine == tid:
             continue
