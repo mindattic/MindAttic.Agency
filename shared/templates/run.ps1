@@ -6,7 +6,7 @@
 .DESCRIPTION
     Copied from MindAttic.Agency\shared\templates\run.ps1 (Write-RunPs1 in deploy-lib.ps1). run.bat beside it
     (Write-RunBat) opens the same menu on a double-click. Everything else lives in deploy-lib.ps1's Invoke-AppRun:
-      1) Redeploy     build Release and deploy it to <Temp folder>\Apps\<repo> (what /release does)
+      1) Redeploy     build Release and deploy it to <Release folder>\<repo> (what /release does)
       2) Run Debug    from the repo: .NET builds Debug and runs it from bin in this console (extra arguments pass
                       through); Unity/Unreal open the project in the editor. Debug is never deployed.
       3) Run Release  the deployed copy, started the way a double-click would start it
