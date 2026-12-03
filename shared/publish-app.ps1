@@ -37,9 +37,10 @@ param(
     [ValidateSet('dev', 'release')][string]$Mode = 'dev',
     [switch]$All,
     [switch]$DryRun,
-    [string]$Root = 'D:\Projects\MindAttic',
+    [string]$Root = '',
     [string]$AppsRoot
 )
+if (-not $Root) { . (Join-Path $PSScriptRoot 'paths.ps1'); $Root = Get-MindAtticWorkspace }
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'deploy-lib.ps1')
 if (-not $AppsRoot) { $AppsRoot = $DeployLibAppsRoot }

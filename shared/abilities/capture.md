@@ -18,7 +18,7 @@ In order:
 1. `capture` on PATH (only present if `MindAttic.Media.Capture\tools\install.ps1 -AddToPath` was used).
 2. `%LOCALAPPDATA%\MindAttic\Capture\bin\capture.exe` (the normal installed location).
 3. Neither exists: the repo hasn't been deployed here yet. Run
-   `powershell -File D:\Projects\MindAttic\MindAttic.Media.Capture\run.ps1 -Redeploy` once (installs `capture.exe` and
+   `powershell -File <workspace root>\MindAttic.Media.Capture\run.ps1 -Redeploy` (the workspace root: `%MINDATTIC_WORKSPACE%`, e.g. `D:\Projects\MindAttic`) once (installs `capture.exe` and
    `capture-tray.exe`), then retry step 1-2. If that repo isn't checked out either, say so and stop - don't
    build an ad hoc copy.
 
@@ -28,7 +28,7 @@ In order:
 capture shot --self --clipboard
 ```
 
-Image format defaults to PNG. No `--out` override: let it land in the normal `R:\MindAttic\Media\Capture\<app>\...`
+Image format defaults to PNG. No `--out` override: let it land in the normal `<Temp folder>\MindAttic\Media\Capture\<app>\...` (the Temp folder: `%MINDATTIC_TEMP%`, e.g. `R:\`)
 tree (or the `%USERPROFILE%\Videos\MindAttic` fallback) like every other capture.
 
 ## 3. Report

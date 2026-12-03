@@ -7,9 +7,10 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$WorkspaceRoot = 'D:\Projects\MindAttic',
+    [string]$WorkspaceRoot = '',
     [string]$OutDir
 )
+if (-not $WorkspaceRoot) { . (Join-Path $PSScriptRoot '..\paths.ps1'); $WorkspaceRoot = Get-MindAtticWorkspace }
 $cliArgs = @('order', '--root', $WorkspaceRoot)
 if ($OutDir) { $cliArgs += @('--out', $OutDir) }
 tickets @cliArgs

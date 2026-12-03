@@ -100,7 +100,8 @@ if ($isArchived) {
 # picks the new repo up. A 'host ...'/'commit ...'/etc. CLI instance is a live agent tab and is
 # left alone; only a bare no-argument invocation (the interactive menu) is restarted.
 if (-not $NoRestartLauncher) {
-  $exe = 'R:\MindAttic\Apps\MindAttic.Launcher\Release\MindAttic.Launcher.exe'
+  . (Join-Path $PSScriptRoot 'shared\paths.ps1')
+  $exe = Join-Path (Get-MindAtticApps) 'MindAttic.Launcher\Release\MindAttic.Launcher.exe'
   $menus = @(Get-CimInstance Win32_Process -Filter "Name='MindAttic.Launcher.exe'" | Where-Object {
     # Strip exactly the exe token (quoted or not) in one pass. Two chained -replace calls here
     # would strip the exe AND the first argument when the exe path was quoted, so a bare one-word

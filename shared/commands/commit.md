@@ -9,7 +9,7 @@ Run these in parallel first:
 have pending edits in the same repos, so the working tree is not "your changes". The files this
 session changed are the ones its own file-edit/write actions (and its own commands) touched; go by
 that, not by `git status`.
-- From the **General session** (cwd is the workspace root `D:\Projects\MindAttic`, not inside a
+- From the **General session** (cwd is the workspace root, e.g. `D:\Projects\MindAttic`, not inside a
   repo), there's no single repo: list every repo this session wrote to, and run the steps below
   once per repo with `git -C <repo>`, each with its own ticket and commit.
 - Stage by explicit path (`git add -- <paths>`) only files this session changed. A file only

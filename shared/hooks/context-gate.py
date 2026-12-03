@@ -5,6 +5,11 @@
 import json, os, re, sys, time
 from datetime import datetime, timezone
 from pathlib import Path
+try:
+    from mindattic_paths import workspace_root, apps_root
+except Exception:  # a copy run without its sibling module keeps today's paths
+    def workspace_root(): return Path(r"D:\Projects\MindAttic")
+    def apps_root(): return Path(r"R:\MindAttic\Apps")
 
 DIR = Path.home() / ".claude" / "session-context"
 PERCENT = 80
@@ -30,7 +35,7 @@ ORCH_DIR = Path(os.environ.get("APPDATA", "")) / "MindAttic" / "MindAttic.Orches
 def orchestrator_db():
     if os.environ.get("MINDATTIC_ORCHESTRATOR_DB"):
         return os.environ["MINDATTIC_ORCHESTRATOR_DB"]
-    repo = Path(r"D:\Projects\MindAttic") / "MindAttic.Orchestrator"
+    repo = workspace_root() / "MindAttic.Orchestrator"
     if repo.is_dir():
         return str(repo / "data" / "orchestrator.db")
     return str(ORCH_DIR / "orchestrator.db")
@@ -576,7 +581,7 @@ def orchestrator_roots():
     s = orch_settings()
     return (s.get("WorkspaceRoot") or None, s.get("WorktreeRoot") or None)
 _ws_root, _wt_root = orchestrator_roots()
-WS = Path(_ws_root or "D:/Projects/MindAttic")
+WS = Path(_ws_root) if _ws_root else workspace_root()
 WT = Path(_wt_root) if _wt_root else WS.parent / (WS.name + ".worktrees")
 # The ticket database the orchestrator and the tickets CLI open (M.ORCH-T398): MINDATTIC_TICKETS_DB when set (or
 # MINDATTIC_WORKFLOW_DB, its name before the rename), else MindAttic.Tickets\data\Tickets.db, in the MindAttic.Workflow
@@ -1410,7 +1415,7 @@ def next_hands_out(repos, pid):
     # machine, past the old 6s, so the cheap count always stood and nagged).
     try:
         import shutil, subprocess
-        exe = os.environ.get("MINDATTIC_ORCHESTRATOR") or shutil.which("orchestrator") or r"R:\MindAttic\Apps\MindAttic.Orchestrator\Release\Cli\orchestrator.exe"
+        exe = os.environ.get("MINDATTIC_ORCHESTRATOR") or shutil.which("orchestrator") or str(apps_root() / "MindAttic.Orchestrator" / "Release" / "Cli" / "orchestrator.exe")
         if not Path(exe).exists():
             return None
         env = dict(os.environ)
@@ -2235,7 +2240,7 @@ def account_folder_mismatch():
     try:
         if not PROFILE_DIR:
             return None
-        if PROFILE_DIR.resolve().parent != (Path.home() / ".claude-accounts").resolve():
+        if PROFILE_DIR.parent.resolve() != (Path.home() / ".claude-accounts").resolve():
             return None
         folder_email = PROFILE_DIR.name
         oauth = claude_config().get("oauthAccount")
@@ -2246,14 +2251,17 @@ def account_folder_mismatch():
     except Exception:
         return None
 def billing_check(cwd=None):
-    # (auth, line, warn) for a CLI starting, with the folder-mismatch warning above layered over it.
+    # (auth, line, warn) for a CLI starting, with the folder-mismatch warning above layered over it. Only layered
+    # when auth is "subscription": that's the one case _billing_check's line actually names the oauth seat (the
+    # claude.ai login itself, or CLAUDE_CODE_OAUTH_TOKEN paced as the config's account per billing()'s own doc) --
+    # an API key, cloud provider, gateway, helper or profile bills something else, so the seat isn't what's at stake.
     auth, line, warn = _billing_check(cwd)
-    mismatch = account_folder_mismatch()
+    mismatch = account_folder_mismatch() if auth == "subscription" else None
     if mismatch:
         folder_email, actual_email = mismatch
         line = ("[Billing] WARNING: this CLI's login folder is ~/.claude-accounts/" + folder_email + ", but it's signed in as " +
                 actual_email + " -- it bills " + actual_email + "'s seat, not " + folder_email + "'s (M.ORCH-T1881). Run "
-                "'orchestrator login --account " + folder_email + "' to sign this folder back into its own login.")
+                "'orchestrator login --account " + folder_email + "' to sign this folder back into its own login.\n" + line)
         warn = True
     return auth, line, warn
 def _billing_check(cwd=None):

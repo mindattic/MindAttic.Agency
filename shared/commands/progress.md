@@ -9,7 +9,7 @@ Show subagent progress. The shared runner does the work; this ability only invok
 1. Run, passing through any arguments the user gave (`$ARGUMENTS`):
 
    ```powershell
-   powershell -NoProfile -File D:\Projects\MindAttic\mindattic-agent-standard\agent-progress.ps1 $ARGUMENTS
+   powershell -NoProfile -File <workspace root>\mindattic-agent-standard\agent-progress.ps1 $ARGUMENTS
    ```
 
 2. Show its report to the user as-is, in a code block so the bars line up. It covers every

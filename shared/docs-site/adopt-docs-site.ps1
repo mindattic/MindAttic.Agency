@@ -23,10 +23,11 @@ param(
     [Parameter(Mandatory = $true)][string]$Repo,
     [switch]$Api,
     [string]$RunsOn = 'ubuntu-latest',
-    [string]$Workspace = 'D:\Projects\MindAttic',
+    [string]$Workspace = '',
     [string]$Owner = 'mindattic',
     [switch]$SkipGitHub
 )
+if (-not $Workspace) { . (Join-Path $PSScriptRoot '..\paths.ps1'); $Workspace = Get-MindAtticWorkspace }
 
 $ErrorActionPreference = 'Stop'
 $root = if (Test-Path -LiteralPath $Repo) { (Resolve-Path -LiteralPath $Repo).Path } else { Join-Path $Workspace $Repo }

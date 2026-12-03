@@ -10,9 +10,10 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$Repo,
-    [string]$WorkspaceRoot = 'D:\Projects\MindAttic',
+    [string]$WorkspaceRoot = '',
     [switch]$Apply
 )
+if (-not $WorkspaceRoot) { . (Join-Path $PSScriptRoot '..\paths.ps1'); $WorkspaceRoot = Get-MindAtticWorkspace }
 $cliArgs = @('membranes', $Repo, '--root', $WorkspaceRoot)
 if ($Apply) { $cliArgs += '--apply' }
 tickets @cliArgs

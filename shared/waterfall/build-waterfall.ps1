@@ -18,9 +18,10 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$WorkspaceRoot = 'D:\Projects\MindAttic',
+    [string]$WorkspaceRoot = '',
     [string]$OutDir
 )
+if (-not $WorkspaceRoot) { . (Join-Path $PSScriptRoot '..\paths.ps1'); $WorkspaceRoot = Get-MindAtticWorkspace }
 $ErrorActionPreference = 'Stop'
 if (-not $OutDir) { $OutDir = Join-Path $WorkspaceRoot 'docs\waterfall' }
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null

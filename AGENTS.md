@@ -162,7 +162,8 @@ the same way, from the same two files at its repo root:
   `Invoke-AppRun` in `shared/deploy-lib.ps1`. All the logic lives in deploy-lib.ps1, never in the repo.
 - **`run.bat`** comes from `Write-RunBat`. A double-click opens the menu, arguments pass through, and the window
   pauses on a failure.
-- **The menu**: `1` Redeploy (build Debug and Release into `R:\MindAttic\Apps\<repo>\Debug` and `\Release`),
+- **The menu**: `1` Redeploy (build Debug and Release into `<Temp folder>\MindAttic\Apps\<repo>\Debug` and
+  `\Release`; the Temp folder is chosen at setup, e.g. `R:\`, and resolved by `shared/paths.ps1`),
   `2` Run Debug, `3` Run Release. Picks combine. **Deploy & Run** is `13` (or `-Redeploy -RunRelease`): redeploy,
   then run the installed Release copy. **Run** is `3` (or `-RunRelease`): start the installed copy without building.
   `-DryRun` prints what would be built and launched.
@@ -172,13 +173,25 @@ the same way, from the same two files at its repo root:
 - **Adopt it** with `. MindAttic.Agency\shared\deploy-lib.ps1; Write-RunPs1 -Repo <repo>; Write-RunBat -Repo <repo>`
   (`-Force` replaces a hand-rolled `run.ps1`). Fill in the override block, check it with `.\run.ps1 -Redeploy
   -DryRun`, then repoint every caller of the old install path (`C:\Apps\<App>`, a scheduler job, a shortcut, another
-  app's exe path) at `R:\MindAttic\Apps\<repo>\Release`. One commit per repo, with that repo's ticket.
+  app's exe path) at `<Temp folder>\MindAttic\Apps\<repo>\Release`. One commit per repo, with that repo's ticket.
 - **Who needs one**: every repo `Get-Plan` finds something to build in. Libraries whose only exes are demos,
   verifiers or test-vector generators don't, and neither do mods (they ship through `/publish`) or websites that
   deploy elsewhere.
 
 The rollout is tracked under MAT-T72 (Deploy & Run / Run) and MAT-T256 (deploys on R:), one task per repo or
 group of like repos.
+
+## Workspace root and Temp folder are chosen at setup (MAT-T540)
+
+Setup (M.ORCH-T2620) picks two full folder paths per machine: the workspace root (e.g. `D:\Projects\MindAttic\`,
+`C:\Projects\MindAttic\` on a laptop) and the Temp folder (e.g. `R:\`). Scripts never hardcode them; they ask the
+resolver, `shared/paths.ps1` (`Get-MindAtticWorkspace`, `Get-MindAtticTemp`, `Get-MindAtticApps`) or, for the hooks,
+`shared/hooks/mindattic_paths.py` (`workspace_root()`, `temp_root()`, `apps_root()`). First match wins: the user
+environment variable `MINDATTIC_WORKSPACE` / `MINDATTIC_TEMP`, then `Workspace` / `TempFolder` in
+`%LOCALAPPDATA%\MindAttic\Setup\setup.json`, then (workspace only) the folder above this script that holds
+`mindattic-agent-standard\shared`, then today's defaults `D:\Projects\MindAttic` and `R:\`. Deployed apps live in
+`<Temp folder>\MindAttic\Apps`. In prose, say "the workspace root" or "the Temp folder" and give a rig path only as an
+example.
 
 ## Branches
 

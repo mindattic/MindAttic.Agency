@@ -5,6 +5,11 @@
 import json, os, sys, time
 from datetime import datetime
 from pathlib import Path
+try:
+    from mindattic_paths import workspace_root, apps_root
+except Exception:  # a copy run without its sibling module keeps today's paths
+    def workspace_root(): return Path(r"D:\Projects\MindAttic")
+    def apps_root(): return Path(r"R:\MindAttic\Apps")
 
 def cli_pid():
     try:
@@ -609,7 +614,7 @@ ORCH_DIR = Path(os.environ.get("APPDATA", "")) / "MindAttic" / "MindAttic.Orches
 def orchestrator_db():
     if os.environ.get("MINDATTIC_ORCHESTRATOR_DB"):
         return os.environ["MINDATTIC_ORCHESTRATOR_DB"]
-    repo = Path(r"D:\Projects\MindAttic") / "MindAttic.Orchestrator"
+    repo = workspace_root() / "MindAttic.Orchestrator"
     if repo.is_dir():
         return str(repo / "data" / "orchestrator.db")
     return str(ORCH_DIR / "orchestrator.db")
@@ -1155,7 +1160,7 @@ def orchestrator_roots():
     s = orch_settings()
     return (s.get("WorkspaceRoot") or None, s.get("WorktreeRoot") or None)
 _ws_root, _wt_root = orchestrator_roots()
-WS = Path(_ws_root or "D:/Projects/MindAttic")
+WS = Path(_ws_root) if _ws_root else workspace_root()
 WT = Path(_wt_root) if _wt_root else WS.parent / (WS.name + ".worktrees")
 # The ticket database the orchestrator and the tickets CLI open (M.ORCH-T398): MINDATTIC_TICKETS_DB when set (or
 # MINDATTIC_WORKFLOW_DB, its name before the rename), else MindAttic.Tickets\data\Tickets.db, in the MindAttic.Workflow
@@ -1673,7 +1678,7 @@ def root_search(c, powershell):
 if tool in ("Bash", "PowerShell") and root_search(cmd, tool == "PowerShell"):
     print(json.dumps(dict(hookSpecificOutput=dict(hookEventName="PreToolUse", permissionDecision="deny",
         permissionDecisionReason="Searching a whole drive or the filesystem root is blocked: it never finishes and leaks handles until "
-        "Windows freezes. Search the specific folder instead (a repo under D:\\Projects\\MindAttic, or a known install folder), "
+        "Windows freezes. Search the specific folder instead (a repo under " + str(workspace_root()) + ", or a known install folder), "
         "or use the Glob/Grep tools with a path."))))
     raise SystemExit(0)
 

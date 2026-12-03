@@ -20,7 +20,7 @@ menu: both open a numbered menu and wait for a keypress. Do not second-guess wha
 `MindAttic.Agency\shared\deploy-lib.ps1` and calls `Invoke-AppRun`; MAT-T278). Call it with a switch:
 
 - `/deploy` alone: `powershell -NoProfile -ExecutionPolicy Bypass -File run.ps1 -Redeploy`. It builds
-  and deploys both Debug and Release to `R:\MindAttic\Apps\<repo>\{Debug,Release}`.
+  and deploys both Debug and Release to `<Temp folder>\MindAttic\Apps\<repo>\{Debug,Release}` (the Temp folder: `%MINDATTIC_TEMP%`, e.g. `R:\`).
 - When the user asks to run it too, add `-RunDebug` (the dev/test copy) and/or `-RunRelease` (the
   standalone copy a player double-clicks). They combine with `-Redeploy`, which always goes first;
   asked only to run (no deploy), pass just `-RunDebug` or `-RunRelease`. Anything after the switches

@@ -17,7 +17,7 @@ slice, and nothing re-runs it automatically afterwards.
 - The repo is `$ARGUMENTS` if given (a folder under the workspace root), else the repo the current
   directory is in. In the workspace root with no argument, ask which repo.
 - Test what's on `origin/main`, not someone's half-done working tree: fetch, then use (or create) a
-  clean detached worktree at `D:\Projects\MindAttic.worktrees\<Repo>\verify-main` checked out at
+  clean detached worktree at `<workspace root>.worktrees\<Repo>\verify-main` (e.g. `D:\Projects\MindAttic.worktrees\...`) checked out at
   `origin/main`. Never test in, reset or touch the main checkout.
 
 ## 2. Detect the suite

@@ -5,7 +5,7 @@ argument-hint: "[check | hooks | overlays | explorer]"
 claude-only: false
 claude-allowed-tools: PowerShell, Bash
 ---
-Read `D:\Projects\MindAttic\Unstuck\commands\unstuck.md` and follow its instructions exactly,
+Read `<workspace root>\Unstuck\commands\unstuck.md` (the workspace root: `%MINDATTIC_WORKSPACE%`, e.g. `D:\Projects\MindAttic`) and follow its instructions exactly,
 substituting `$ARGUMENTS` for its argument placeholder. The canonical body lives in the Unstuck
 repo, versioned alongside the recovery script and the UnstuckTaskbar tray app that also invokes it;
 this ability is only the provider-neutral pointer to it, so it is never duplicated here.

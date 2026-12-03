@@ -9,7 +9,7 @@
 
     Apps deploy to <AppsRoot>\<repo>\Debug (framework-dependent, the dev/test copy) and
     <AppsRoot>\<repo>\Release (standalone, the copy a player double-clicks). AppsRoot defaults to
-    R:\MindAttic\Apps ($DeployLibAppsRoot).
+    <Temp folder>\MindAttic\Apps ($DeployLibAppsRoot; R:\MindAttic\Apps on this rig, see paths.ps1).
 
     Functions (moved from publish-app.ps1 unchanged, MAT-T275):
       Get-Plan <repo>            How a repo is built, first match wins:
@@ -91,12 +91,14 @@
       2. walking up from the run.ps1's folder, at each ancestor: MindAttic.Agency\shared\deploy-lib.ps1 (canonical,
          current with main), then mindattic-agent-standard\shared\deploy-lib.ps1 (the workspace-root mirror, which
          lags until sync-workspace-copy.ps1 runs)
-      3. the same two under D:\Projects\MindAttic, for repos in another workspace root
+      3. the same two under the workspace root (MINDATTIC_WORKSPACE, else setup.json, else D:\Projects\MindAttic),
+         for repos in another workspace root
     Agency comes first because the mirror can be behind main; the mirror is the fallback for a workspace that has
     no Agency checkout. No hard-coded path in the repo, so it works from any depth (tools\run.ps1 too).
 #>
 
-$DeployLibAppsRoot = 'R:\MindAttic\Apps'
+. (Join-Path $PSScriptRoot 'paths.ps1')
+$DeployLibAppsRoot = Get-MindAtticApps
 
 function Get-UnityProject([string]$repo) {
     foreach ($d in @($repo) + @(Get-ChildItem $repo -Directory -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName })) {
@@ -157,7 +159,7 @@ function Get-DeployTarget {
         [Parameter(Mandatory)][ValidateSet('Debug', 'Release')][string]$Config,
         [string]$AppsRoot = $DeployLibAppsRoot
     )
-    if (-not $AppsRoot) { $AppsRoot = 'R:\MindAttic\Apps' }
+    if (-not $AppsRoot) { $AppsRoot = Get-MindAtticApps }
     return (Join-Path (Join-Path $AppsRoot $RepoName) $Config)
 }
 
@@ -584,7 +586,7 @@ function Invoke-AppRun {
     }
     $Repo = (Resolve-Path -LiteralPath $Repo).Path
     if (-not $RepoName) { $RepoName = Split-Path -Leaf $Repo }
-    if (-not $AppsRoot) { $AppsRoot = 'R:\MindAttic\Apps' }
+    if (-not $AppsRoot) { $AppsRoot = Get-MindAtticApps }
     $ov = Get-AppRunOverride -Repo $Repo -Override $Override
     $plan = if ($ov.Plan) { [hashtable]$ov.Plan } else { Get-Plan $Repo }
     $configs = if ($ov.Configs) { @($ov.Configs) } else { @('Debug', 'Release') }

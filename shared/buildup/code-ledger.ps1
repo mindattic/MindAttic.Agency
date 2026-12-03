@@ -10,11 +10,12 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$Repo,
-    [string]$WorkspaceRoot = 'D:\Projects\MindAttic',
+    [string]$WorkspaceRoot = '',
     [switch]$Json,
     [switch]$Check,
     [string]$Out
 )
+if (-not $WorkspaceRoot) { . (Join-Path $PSScriptRoot '..\paths.ps1'); $WorkspaceRoot = Get-MindAtticWorkspace }
 $cliArgs = @('ledger', $Repo, '--root', $WorkspaceRoot)
 if ($Json) { $cliArgs += '--json' }
 if ($Check) { $cliArgs += '--check' }

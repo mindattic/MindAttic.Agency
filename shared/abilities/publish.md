@@ -9,8 +9,8 @@ claude-allowed-tools: Read, Bash, PowerShell
 
 Every app has two deployed copies on this machine:
 
-- `R:\MindAttic\Apps\<repo>\Release`: the one definitive release candidate, the copy to film running on its own.
-- `R:\MindAttic\Apps\<repo>\Debug`: the working copy.
+- `<Temp folder>\MindAttic\Apps\<repo>\Release` (the Temp folder: `%MINDATTIC_TEMP%`, e.g. `R:\`): the one definitive release candidate, the copy to film running on its own.
+- `<Temp folder>\MindAttic\Apps\<repo>\Debug`: the working copy.
 
 Route by the arguments:
 

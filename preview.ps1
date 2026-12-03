@@ -5,8 +5,8 @@
 
 .DESCRIPTION
     A preview set is one folder of numbered media plus preview.json (schema mindattic.preview/1):
-      R:\MindAttic\Media\Preview\{Repo}\{yyyy-MM-ddTHH.mm.ss}_{Ticket}_{slug}\NNN_{tag}.{ext}
-    (%USERPROFILE%\Pictures\MindAttic\Preview when R: is missing). NNN is 1 + the highest prefix already there.
+      <Temp folder>\MindAttic\Media\Preview\{Repo}\{yyyy-MM-ddTHH.mm.ss}_{Ticket}_{slug}\NNN_{tag}.{ext}
+    (%USERPROFILE%\Pictures\MindAttic\Preview when the Temp folder is missing). NNN is 1 + the highest prefix already there.
 
       -Url        headless Edge screenshots at each -Viewport (default 1440x900 desktop and 390x844 phone; a
                   width under 768 is emulated as a phone at 3x). Driven over the DevTools protocol, because
@@ -38,7 +38,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$Viewer = 'R:\MindAttic\Apps\MindAttic.Media.Viewer\Release\MindAttic.Media.Viewer.exe'
+. (Join-Path $PSScriptRoot 'shared\paths.ps1')
+$Viewer = Join-Path (Get-MindAtticApps) 'MindAttic.Media.Viewer\Release\MindAttic.Media.Viewer.exe'
 
 # A caller outside PowerShell's own parser (cmd.exe, another process invoking powershell.exe -File)
 # can't split "-Url a,b" into an array, so every list param also accepts one comma-joined string.
@@ -75,9 +76,11 @@ if ($Set) {
     if (-not $Title) { throw '-Title is required for a new set' }
     if (-not $Repo) {
         $here = (Get-Location).Path
-        $Repo = if ($here -match '^D:\\Projects\\MindAttic\\([^\\]+)') { $Matches[1] } else { Split-Path $here -Leaf }
+        $ws = [regex]::Escape((Get-MindAtticWorkspace).TrimEnd('\') + '\')
+        $Repo = if ($here -match "^$ws([^\\]+)") { $Matches[1] } else { Split-Path $here -Leaf }
     }
-    $root = if (Test-Path 'R:\') { 'R:\MindAttic\Media\Preview' } else { Join-Path $env:USERPROFILE 'Pictures\MindAttic\Preview' }
+    $tmp = Get-MindAtticTemp
+    $root = if (Test-Path -LiteralPath $tmp) { Join-Path $tmp 'MindAttic\Media\Preview' } else { Join-Path $env:USERPROFILE 'Pictures\MindAttic\Preview' }
     $name = (@((Get-Date -Format 'yyyy-MM-ddTHH.mm.ss'), $Ticket, (ConvertTo-PreviewSlug $Title)) | Where-Object { $_ }) -join '_'
     $Set = Join-Path $root "$Repo\$name"
     New-Item -ItemType Directory -Force -Path $Set | Out-Null
@@ -211,7 +214,7 @@ function Find-PreviewCapture {
 }
 function Add-PreviewShot([string[]]$Target, [string]$Tag) {
     $capture = Find-PreviewCapture
-    if (-not $capture) { throw 'capture.exe not found: run D:\Projects\MindAttic\MindAttic.Media.Capture\run.ps1 -Redeploy once' }
+    if (-not $capture) { throw "capture.exe not found: run $(Join-Path (Get-MindAtticWorkspace) 'MindAttic.Media.Capture\run.ps1') -Redeploy once" }
     $raw = Join-Path $Set '.raw'
     $log = & { $ErrorActionPreference = 'Continue'; & $capture shot @Target --format png --out $raw 2>&1 } |
         ForEach-Object { "$_" } | Out-String

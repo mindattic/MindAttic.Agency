@@ -20,7 +20,7 @@ typing `/preview ...` gets the same thing on demand.
 One script does it all, and needs only Edge, PowerShell 5.1 and (for windows and screens) `capture.exe`:
 
 ```
-powershell -NoProfile -ExecutionPolicy Bypass -File D:\Projects\MindAttic\mindattic-agent-standard\preview.ps1 `
+powershell -NoProfile -ExecutionPolicy Bypass -File <workspace root>\mindattic-agent-standard\preview.ps1 `
   -Title "Exam caption follows the voice" -Ticket GAD-T725 -Repo Gadfly `
   -Url https://localhost:5001/practice
 ```
@@ -42,7 +42,7 @@ reported and skipped; the rest still lands.
 
 ## What it makes
 
-`R:\MindAttic\Media\Preview\{Repo}\{yyyy-MM-ddTHH.mm.ss}_{Ticket}_{slug}\` (or `%USERPROFILE%\Pictures\MindAttic\Preview\...`
+`<Temp folder>\MindAttic\Media\Preview\{Repo}\{yyyy-MM-ddTHH.mm.ss}_{Ticket}_{slug}\` (the Temp folder: `%MINDATTIC_TEMP%`, e.g. `R:\`) (or `%USERPROFILE%\Pictures\MindAttic\Preview\...`
 when R: is missing), holding `NNN_{tag}.{ext}` files (NNN = 1 + the highest number already there) and
 `preview.json`:
 
@@ -53,7 +53,7 @@ when R: is missing), holding `NNN_{tag}.{ext}` files (NNN = 1 + the highest numb
                "source": { "type": "web", "url": "...", "viewport": "1440x900", "mobile": false } } ] }
 ```
 
-Then it shows the set: `R:\MindAttic\Apps\MindAttic.Media.Viewer\Release\MindAttic.Media.Viewer.exe <set>` when that is deployed;
+Then it shows the set: `<Temp folder>\MindAttic\Apps\MindAttic.Media.Viewer\Release\MindAttic.Media.Viewer.exe <set>` when that is deployed;
 otherwise the first image opens in its default app (Microsoft Photos, where the arrow keys walk the rest of the
 folder); a set with no image opens its first file (video or audio player).
 
@@ -72,6 +72,6 @@ Always give the owner, in your final message:
   page takes about 20 s per viewport.
 - `capture.exe` is looked up as in `/capture`: `capture` on PATH, then
   `%LOCALAPPDATA%\MindAttic\Capture\bin\capture.exe`; if neither exists, run
-  `powershell -File D:\Projects\MindAttic\MindAttic.Media.Capture\run.ps1 -Redeploy` once. `-Self` fails in a subagent or a
+  `powershell -File <workspace root>\MindAttic.Media.Capture\run.ps1 -Redeploy` (the workspace root: `%MINDATTIC_WORKSPACE%`, e.g. `D:\Projects\MindAttic`) once. `-Self` fails in a subagent or a
   windowless host; name the window instead.
 - Sets are never deleted by this command.

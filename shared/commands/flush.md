@@ -10,7 +10,7 @@ Code subagents it's hosting right now. That stack is the wanted workload, never 
 flush starts by setting it aside. Don't assume the answer - measure, rule things in or out with
 numbers, and show what you found after each step. Use PowerShell.
 
-The scripts live in `D:\Projects\MindAttic\mindattic-agent-standard\shared\flush\` (source:
+The scripts live in `<workspace root>\mindattic-agent-standard\shared\flush\` (the workspace root: `%MINDATTIC_WORKSPACE%`, e.g. `D:\Projects\MindAttic`) (source:
 `MindAttic.Agency\shared\flush\`). Their CSVs go to `%LOCALAPPDATA%\MindAttic\Flush\`.
 
 ## 1. Parse the target
@@ -31,7 +31,7 @@ Rules for every target:
 
 ## 2. RAM flush
 
-Run `& "D:\Projects\MindAttic\mindattic-agent-standard\shared\flush\flush-ram.ps1"` (read-only). It
+Run `& "<workspace root>\mindattic-agent-standard\shared\flush\flush-ram.ps1"` (read-only). It
 reports, in order:
 
 - **Totals**: installed vs usable RAM (the gap is hardware-reserved, not reclaimable), in use/free,
@@ -129,7 +129,7 @@ Only files older than a source's `minAgeHours` (24 by default) count, so work in
 keeps its files. Empty folders (the random-named leftovers of builds and tests) go too once they are older than
 that age, nested ones first; a root-level `Cache` folder such as `R:\Cache` is never touched.
 
-1. Measure: `& "D:\Projects\MindAttic\mindattic-agent-standard\shared\flush\flush-disk.ps1"`. It
+1. Measure: `& "<workspace root>\mindattic-agent-standard\shared\flush\flush-disk.ps1"`. It
    changes nothing, and prints:
    - the per-source table (Reclaim, Recent, Kept GB, and which sources need admin to measure);
    - totals by group, for the default groups and for everything;
@@ -145,7 +145,7 @@ that age, nested ones first; a root-level `Cache` folder such as `R:\Cache` is n
    deletes and can't be undone, so the yes is required.
 4. Apply: `flush-disk.ps1 -Apply -Groups temp,dumps,...`. Locked files are skipped; emptied folders
    are removed. Admin-only sources are skipped in a normal window: give the Administrator block
-   (`cd D:\Projects\MindAttic\mindattic-agent-standard\shared\flush` then
+   (`cd <workspace root>\mindattic-agent-standard\shared\flush` then
    `.\flush-disk.ps1 -Apply -Groups dumps,updates,logs -NoDiscover`) and say to send back the
    "Deleted ... GB freed" and free-space lines.
 5. Report GB freed per drive and anything skipped.

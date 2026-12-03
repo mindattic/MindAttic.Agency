@@ -19,7 +19,7 @@ typed.
 Walk up from the current directory until you find a folder containing
 `mindattic-agent-standard\prose-agent.ps1` as an immediate child (that's the MindAttic workspace
 root). In an orchestrator worktree (outside the workspace), use
-`D:\Projects\MindAttic\mindattic-agent-standard\prose-agent.ps1`. If you can't find it, tell the
+`<workspace root>\mindattic-agent-standard\prose-agent.ps1` (the workspace root: `%MINDATTIC_WORKSPACE%`, e.g. `D:\Projects\MindAttic`). If you can't find it, tell the
 user this repo isn't under a MindAttic workspace and stop.
 
 ## Every open CLI - `/quickload all` (M.ORCH-T2070)
