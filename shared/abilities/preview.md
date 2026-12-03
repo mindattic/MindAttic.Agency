@@ -54,7 +54,7 @@ when R: is missing), holding `NNN_{tag}.{ext}` files (NNN = 1 + the highest numb
                "source": { "type": "web", "url": "...", "viewport": "1440x900", "mobile": false } } ] }
 ```
 
-Then it shows the set: `<Temp folder>\MindAttic\Apps\MindAttic.Media.Viewer\Release\MindAttic.Media.Viewer.exe <set>` when that is deployed;
+Then it shows the set: `<Temp folder>\Apps\MindAttic.Media.Viewer\MindAttic.Media.Viewer.exe <set>` when that is deployed;
 otherwise the first image opens in its default app (Microsoft Photos, where the arrow keys walk the rest of the
 folder); a set with no image opens its first file (video or audio player).
 

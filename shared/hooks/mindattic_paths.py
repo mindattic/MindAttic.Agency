@@ -1,8 +1,8 @@
 """The machine's workspace root and Temp folder, chosen at setup (M.ORCH-T2620, MAT-T540).
 
-First match wins: the user environment variable (MINDATTIC_WORKSPACE, MINDATTIC_TEMP), then
-%LOCALAPPDATA%\\MindAttic\\Setup\\setup.json ({Workspace, TempFolder}), then (workspace only) walking up from
-this file to the folder that holds mindattic-agent-standard\\shared, then today's default (D:\\Projects\\MindAttic, R:\\).
+First match wins: the user environment variable (MINDATTIC_WORKSPACE, MINDATTIC_TEMP, MINDATTIC_RELEASE), then
+%LOCALAPPDATA%\\MindAttic\\Setup\\setup.json ({Workspace, TempFolder, ReleaseFolder}), then (workspace only) walking up from
+this file to the folder that holds mindattic-agent-standard\\shared, then today's default (D:\\Projects\\MindAttic, R:\\, <Temp folder>\\Apps).
 """
 import json, os
 from pathlib import Path
@@ -41,5 +41,9 @@ def temp_root():
 
 
 def apps_root():
-    """Where deployed apps live: <Temp folder>\\MindAttic\\Apps (R:\\MindAttic\\Apps today)."""
-    return temp_root() / "MindAttic" / "Apps"
+    """The Release folder, where deployed apps live (MAT-T550): one flat Release build per app. Default <Temp folder>\\Apps."""
+    v = os.environ.get("MINDATTIC_RELEASE") or _setup_value("ReleaseFolder")
+    return _path(v) if v else temp_root() / "Apps"
+
+
+release_root = apps_root

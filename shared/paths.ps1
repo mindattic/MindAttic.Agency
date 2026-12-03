@@ -3,12 +3,12 @@
     Resolves the machine's workspace root and Temp folder, chosen at setup (M.ORCH-T2620, MAT-T540).
 
 .DESCRIPTION
-    Dot-source this file, then call Get-MindAtticWorkspace / Get-MindAtticTemp / Get-MindAtticApps.
+    Dot-source this file, then call Get-MindAtticWorkspace / Get-MindAtticTemp / Get-MindAtticRelease (alias Get-MindAtticApps).
     First match wins:
-      1. the user environment variable (MINDATTIC_WORKSPACE, MINDATTIC_TEMP)
-      2. %LOCALAPPDATA%\MindAttic\Setup\setup.json ({ Workspace, TempFolder })
+      1. the user environment variable (MINDATTIC_WORKSPACE, MINDATTIC_TEMP, MINDATTIC_RELEASE)
+      2. %LOCALAPPDATA%\MindAttic\Setup\setup.json ({ Workspace, TempFolder, ReleaseFolder })
       3. the workspace only: walking up from this file to the folder that holds mindattic-agent-standard\shared
-      4. today's default: D:\Projects\MindAttic, R:\
+      4. today's default: D:\Projects\MindAttic, R:\, and <Temp folder>\Apps for the Release folder
     Paths come back without a trailing backslash, except a drive root (R:\).
 #>
 
@@ -46,5 +46,12 @@ function Get-MindAtticTemp {
     return 'R:\'
 }
 
-# Where deployed apps live: <Temp folder>\MindAttic\Apps (R:\MindAttic\Apps today).
-function Get-MindAtticApps { return (Join-Path (Get-MindAtticTemp) 'MindAttic\Apps') }
+# The Release folder, where deployed apps live (MAT-T550): one flat Release build per app, <Release folder>\<repo>.
+# Defaults to <Temp folder>\Apps (R:\Apps today). Get-MindAtticApps is the older name, kept for every existing caller.
+function Get-MindAtticRelease {
+    if ($env:MINDATTIC_RELEASE) { return ConvertTo-MindAtticPath $env:MINDATTIC_RELEASE }
+    $v = Get-MindAtticSetupValue 'ReleaseFolder'
+    if ($v) { return ConvertTo-MindAtticPath $v }
+    return (Join-Path (Get-MindAtticTemp) 'Apps')
+}
+function Get-MindAtticApps { return Get-MindAtticRelease }

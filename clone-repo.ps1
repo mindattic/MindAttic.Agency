@@ -61,7 +61,7 @@ if ($LASTEXITCODE -ne 0) { throw "gh api -X PUT repos/$fullName/topics failed (e
 Write-Output "tagged $fullName with: $($topics -join ', ')"
 
 # E) - record the repo in the workspace manifest (docs\workspace-repos.json) with its Kind, so
-# tooling (publish-app.ps1 -All, the deploy rollout) never re-derives kind by heuristic. Kind is
+# tooling (release-app.ps1 -All, the deploy rollout) never re-derives kind by heuristic. Kind is
 # -Kind when given, else the repo's existing entry, else derived from what is on disk.
 # MAT-T49: an archived GitHub repo never belongs in the manifest - the Launcher can't show it
 # (its wip-topic filter can't match an archived repo either), so skip recording/updating it and
@@ -101,7 +101,7 @@ if ($isArchived) {
 # left alone; only a bare no-argument invocation (the interactive menu) is restarted.
 if (-not $NoRestartLauncher) {
   . (Join-Path $PSScriptRoot 'shared\paths.ps1')
-  $exe = Join-Path (Get-MindAtticApps) 'MindAttic.Launcher\Release\MindAttic.Launcher.exe'
+  $exe = Join-Path (Get-MindAtticApps) 'MindAttic.Launcher\MindAttic.Launcher.exe'
   $menus = @(Get-CimInstance Win32_Process -Filter "Name='MindAttic.Launcher.exe'" | Where-Object {
     # Strip exactly the exe token (quoted or not) in one pass. Two chained -replace calls here
     # would strip the exe AND the first argument when the exe path was quoted, so a bare one-word

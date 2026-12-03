@@ -29,7 +29,7 @@ changes. It is also the home of org-wide tickets for the workspace root.
 - Repo onboarding: `clone-repo.ps1`, `install.ps1`, `sync-workspace-copy.ps1`.
 - Subagent roles (`shared/roles/`) and utility commands (`/allocate`, `/deploy`, `/publish`, `/flush`, `/poll`,
   `/research`, `/psst`, member commands).
-- The shared app deploy: `deploy-lib.ps1`, the run menu template, `publish-app.ps1`.
+- The shared app deploy: `deploy-lib.ps1`, the run menu template, `release-app.ps1` (/release).
 - Docs surfaces: brochure generator, README pointer, docs-site pipeline.
 - Ops runbooks shared across repos (`docs/ops/`), including the Hetzner host for public web apps.
 
@@ -154,7 +154,7 @@ Given two agents commit at once in one checkout, then neither commit takes the o
   the fix, in place of the normal line, whenever the seat actually billed is the subscription itself.
 
 ### E8. Every app deploys one way to R: — MAT-T256 — MS-20 (priority 700)
-Every app-kind repo deploys through `deploy-lib.ps1` and the run menu to `R:\MindAttic\Apps\<repo>\{Debug,Release}`.
+Every app-kind repo deploys through `deploy-lib.ps1` and the run menu to `<Temp folder>\Apps\<repo>` (R:\Apps\<repo>), one flat Release build per app; Debug runs from the repo (MAT-T550).
 #### F8.1 Shared deploy library and run menu — MAT-T446 — built
 - **S8.1.1 One run menu per app** — MAT-T447 — built (cd2ae0a, b590b0f).
 - **S8.1.2 Debug and Release land on R:** — MAT-T448 — built (5003055, e15f055).

@@ -1,4 +1,4 @@
-// Injected by mindattic-agent-standard/shared/publish-app.ps1 (BuildApk) and deploy-lib.ps1's Publish-Unity
+// Injected by mindattic-agent-standard/shared/release-app.ps1 (BuildApk) and deploy-lib.ps1's Publish-Unity
 // (BuildWindows, or BuildApk with -Target Android) for one batch build, then deleted. BuildApk builds an Android APK
 // (ARM64, plus x86_64 under IL2CPP so the Android Emulator runs it natively) and writes <apk>.json with the app's
 // identity for play.json. Every player setting it touches is put back before the editor exits.

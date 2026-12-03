@@ -57,7 +57,7 @@ and its uniqueness rules. `type` is the kind of thing being aliased; only `hando
 Walk up from the current directory until you find a folder containing
 `mindattic-agent-standard\prose-agent.ps1` as an immediate child (that folder is the MindAttic
 workspace root). In an orchestrator worktree (outside the workspace), use
-`D:\Projects\MindAttic\mindattic-agent-standard\prose-agent.ps1`. If you can't find it, tell the
+`<workspace root>\mindattic-agent-standard\prose-agent.ps1` (the workspace root: `%MINDATTIC_WORKSPACE%`, e.g. `D:\Projects\MindAttic`). If you can't find it, tell the
 user this repo isn't under a MindAttic workspace and stop.
 
 ## 2. Parse `$ARGUMENTS`
@@ -234,7 +234,7 @@ In order:
 1. `capture` on PATH (only present if `MindAttic.Media.Capture\tools\install.ps1 -AddToPath` was used).
 2. `%LOCALAPPDATA%\MindAttic\Capture\bin\capture.exe` (the normal installed location).
 3. Neither exists: the repo hasn't been deployed here yet. Run
-   `powershell -File D:\Projects\MindAttic\MindAttic.Media.Capture\run.ps1 -Redeploy` once (installs `capture.exe` and
+   `powershell -File <workspace root>\MindAttic.Media.Capture\run.ps1 -Redeploy` (the workspace root: `%MINDATTIC_WORKSPACE%`, e.g. `D:\Projects\MindAttic`) once (installs `capture.exe` and
    `capture-tray.exe`), then retry step 1-2. If that repo isn't checked out either, say so and stop - don't
    build an ad hoc copy.
 
@@ -244,7 +244,7 @@ In order:
 capture shot --self --clipboard
 ```
 
-Image format defaults to PNG. No `--out` override: let it land in the normal `R:\MindAttic\Media\Capture\<app>\...`
+Image format defaults to PNG. No `--out` override: let it land in the normal `<Temp folder>\MindAttic\Media\Capture\<app>\...` (the Temp folder: `%MINDATTIC_TEMP%`, e.g. `R:\`)
 tree (or the `%USERPROFILE%\Videos\MindAttic` fallback) like every other capture.
 
 ## 3. Report
@@ -268,7 +268,7 @@ Run these in parallel first:
 have pending edits in the same repos, so the working tree is not "your changes". The files this
 session changed are the ones its own file-edit/write actions (and its own commands) touched; go by
 that, not by `git status`.
-- From the **General session** (cwd is the workspace root `D:\Projects\MindAttic`, not inside a
+- From the **General session** (cwd is the workspace root, e.g. `D:\Projects\MindAttic`, not inside a
   repo), there's no single repo: list every repo this session wrote to, and run the steps below
   once per repo with `git -C <repo>`, each with its own ticket and commit.
 - Stage by explicit path (`git add -- <paths>`) only files this session changed. A file only
@@ -345,58 +345,11 @@ Otherwise reply with one short line confirming this window may now also edit and
 
 ## /deploy
 
-Deploy the current project using whatever deploy mechanism it actually has.
+Retired (MAT-T550) - use /release to build and deploy an app locally, /publish to put a website or mod online.
 
-Global MindAttic command. There is no single deploy mechanism across the workspace - this command
-is a router, not a shared implementation: it figures out which mechanism *this* repo actually uses
-and defers to it. Never invent deploy steps that aren't backed by one of the cases below.
-
-## 1. A project-owned `run.ps1`
-
-If the current repo root (or its `tools/` folder) has a `run.ps1`, that is authoritative (it was
-named `deploy.ps1` before 2026-10-27; treat an old `deploy.ps1` the same way). Never run the
-generated `run.bat` launcher, and never run `run.ps1` with no switch on a repo that uses the shared
-menu: both open a numbered menu and wait for a keypress. Do not second-guess what the script does.
-
-**a. It uses the shared run menu** (its `param()` declares `-Redeploy`, or it dot-sources
-`MindAttic.Agency\shared\deploy-lib.ps1` and calls `Invoke-AppRun`; MAT-T278). Call it with a switch:
-
-- `/deploy` alone: `powershell -NoProfile -ExecutionPolicy Bypass -File run.ps1 -Redeploy`. It builds
-  and deploys both Debug and Release to `R:\MindAttic\Apps\<repo>\{Debug,Release}`.
-- When the user asks to run it too, add `-RunDebug` (the dev/test copy) and/or `-RunRelease` (the
-  standalone copy a player double-clicks). They combine with `-Redeploy`, which always goes first;
-  asked only to run (no deploy), pass just `-RunDebug` or `-RunRelease`. Anything after the switches
-  passes through to the app.
-- When the user asks what it would do, add `-DryRun` if the `run.ps1` declares it: it prints each
-  build and launch and does neither. If it doesn't, say so rather than deploying.
-- `$ARGUMENTS` that are already switches (`-Redeploy`, `-RunDebug`, `-RunRelease`, `-DryRun`) pass
-  through as given; words map to them (`debug` -> `-RunDebug`, `release` -> `-RunRelease`,
-  `dry run` -> `-DryRun`).
-
-**b. Not migrated yet** (an older, project-specific `run.ps1`/`deploy.ps1` with no `-Redeploy`).
-Run it non-interactively with PowerShell (passing `$ARGUMENTS` through as its own flags) and report
-its output.
-
-## 2. Routed through MindAttic.Deploy
-
-Else, look for `..\MindAttic.Deploy\projects.json` (walk up to the workspace root first, same as
-`/quicksave`, if `..` isn't it directly). If this repo's name appears in its `projects[]`, `sites[]`
-or `apps[]` arrays, deploy through MindAttic.Deploy's own CLI/npm entry point for that entry - read
-MindAttic.Deploy's README for the current invocation (e.g. `npm run deploy -- --only <slug>`)
-rather than guessing the flag shape, and report its output.
-
-## 3. Neither applies
-
-Tell the user plainly that this repo has no automated deploy configured - name what you checked
-(no `run.ps1`, not listed in MindAttic.Deploy's `projects.json`) - and stop. Do not fabricate a
-deploy path. If the repo's own `AGENTS.md`/`README.md` documents a manual publish step (e.g. "edit
-README.md and push to main" for a README-as-product repo), relay that instead of just saying no.
-
-## Always
-
-- Never force-push, skip hooks, or bypass a failing build to "just get it deployed."
-- Surface whatever the underlying script/CLI prints - don't summarize away a failure.
-- If credentials are missing (FTP, Azure, NuGet feed), say which ones rather than retrying blindly.
+`/deploy` is retired (MAT-T550). Tell the user in one line, then do what they meant: building and deploying this
+repo's app on this machine is `/release` (read and follow `release.md` beside this file, with the same arguments);
+putting a website or a mod online is `/publish` (read and follow `publish.md`).
 
 ## /do
 
@@ -443,7 +396,7 @@ Code subagents it's hosting right now. That stack is the wanted workload, never 
 flush starts by setting it aside. Don't assume the answer - measure, rule things in or out with
 numbers, and show what you found after each step. Use PowerShell.
 
-The scripts live in `D:\Projects\MindAttic\mindattic-agent-standard\shared\flush\` (source:
+The scripts live in `<workspace root>\mindattic-agent-standard\shared\flush\` (the workspace root: `%MINDATTIC_WORKSPACE%`, e.g. `D:\Projects\MindAttic`) (source:
 `MindAttic.Agency\shared\flush\`). Their CSVs go to `%LOCALAPPDATA%\MindAttic\Flush\`.
 
 ## 1. Parse the target
@@ -464,7 +417,7 @@ Rules for every target:
 
 ## 2. RAM flush
 
-Run `& "D:\Projects\MindAttic\mindattic-agent-standard\shared\flush\flush-ram.ps1"` (read-only). It
+Run `& "<workspace root>\mindattic-agent-standard\shared\flush\flush-ram.ps1"` (read-only). It
 reports, in order:
 
 - **Totals**: installed vs usable RAM (the gap is hardware-reserved, not reclaimable), in use/free,
@@ -562,7 +515,7 @@ Only files older than a source's `minAgeHours` (24 by default) count, so work in
 keeps its files. Empty folders (the random-named leftovers of builds and tests) go too once they are older than
 that age, nested ones first; a root-level `Cache` folder such as `R:\Cache` is never touched.
 
-1. Measure: `& "D:\Projects\MindAttic\mindattic-agent-standard\shared\flush\flush-disk.ps1"`. It
+1. Measure: `& "<workspace root>\mindattic-agent-standard\shared\flush\flush-disk.ps1"`. It
    changes nothing, and prints:
    - the per-source table (Reclaim, Recent, Kept GB, and which sources need admin to measure);
    - totals by group, for the default groups and for everything;
@@ -578,7 +531,7 @@ that age, nested ones first; a root-level `Cache` folder such as `R:\Cache` is n
    deletes and can't be undone, so the yes is required.
 4. Apply: `flush-disk.ps1 -Apply -Groups temp,dumps,...`. Locked files are skipped; emptied folders
    are removed. Admin-only sources are skipped in a normal window: give the Administrator block
-   (`cd D:\Projects\MindAttic\mindattic-agent-standard\shared\flush` then
+   (`cd <workspace root>\mindattic-agent-standard\shared\flush` then
    `.\flush-disk.ps1 -Apply -Groups dumps,updates,logs -NoDiscover`) and say to send back the
    "Deleted ... GB freed" and free-space lines.
 5. Report GB freed per drive and anything skipped.
@@ -748,7 +701,7 @@ typing `/preview ...` gets the same thing on demand.
 One script does it all, and needs only Edge, PowerShell 5.1 and (for windows and screens) `capture.exe`:
 
 ```
-powershell -NoProfile -ExecutionPolicy Bypass -File D:\Projects\MindAttic\mindattic-agent-standard\preview.ps1 `
+powershell -NoProfile -ExecutionPolicy Bypass -File <workspace root>\mindattic-agent-standard\preview.ps1 `
   -Title "Exam caption follows the voice" -Ticket GAD-T725 -Repo Gadfly `
   -Url https://localhost:5001/practice
 ```
@@ -770,7 +723,7 @@ reported and skipped; the rest still lands.
 
 ## What it makes
 
-`R:\MindAttic\Media\Preview\{Repo}\{yyyy-MM-ddTHH.mm.ss}_{Ticket}_{slug}\` (or `%USERPROFILE%\Pictures\MindAttic\Preview\...`
+`<Temp folder>\MindAttic\Media\Preview\{Repo}\{yyyy-MM-ddTHH.mm.ss}_{Ticket}_{slug}\` (the Temp folder: `%MINDATTIC_TEMP%`, e.g. `R:\`) (or `%USERPROFILE%\Pictures\MindAttic\Preview\...`
 when R: is missing), holding `NNN_{tag}.{ext}` files (NNN = 1 + the highest number already there) and
 `preview.json`:
 
@@ -781,7 +734,7 @@ when R: is missing), holding `NNN_{tag}.{ext}` files (NNN = 1 + the highest numb
                "source": { "type": "web", "url": "...", "viewport": "1440x900", "mobile": false } } ] }
 ```
 
-Then it shows the set: `R:\MindAttic\Apps\MindAttic.Media.Viewer\Release\MindAttic.Media.Viewer.exe <set>` when that is deployed;
+Then it shows the set: `<Temp folder>\Apps\MindAttic.Media.Viewer\MindAttic.Media.Viewer.exe <set>` when that is deployed;
 otherwise the first image opens in its default app (Microsoft Photos, where the arrow keys walk the rest of the
 folder); a set with no image opens its first file (video or audio player).
 
@@ -800,7 +753,7 @@ Always give the owner, in your final message:
   page takes about 20 s per viewport.
 - `capture.exe` is looked up as in `/capture`: `capture` on PATH, then
   `%LOCALAPPDATA%\MindAttic\Capture\bin\capture.exe`; if neither exists, run
-  `powershell -File D:\Projects\MindAttic\MindAttic.Media.Capture\run.ps1 -Redeploy` once. `-Self` fails in a subagent or a
+  `powershell -File <workspace root>\MindAttic.Media.Capture\run.ps1 -Redeploy` (the workspace root: `%MINDATTIC_WORKSPACE%`, e.g. `D:\Projects\MindAttic`) once. `-Self` fails in a subagent or a
   windowless host; name the window instead.
 - Sets are never deleted by this command.
 
@@ -813,7 +766,7 @@ Show subagent progress. The shared runner does the work; this ability only invok
 1. Run, passing through any arguments the user gave (`$ARGUMENTS`):
 
    ```powershell
-   powershell -NoProfile -File D:\Projects\MindAttic\mindattic-agent-standard\agent-progress.ps1 $ARGUMENTS
+   powershell -NoProfile -File <workspace root>\mindattic-agent-standard\agent-progress.ps1 $ARGUMENTS
    ```
 
 2. Show its report to the user as-is, in a code block so the bars line up. It covers every
@@ -847,7 +800,7 @@ which form they meant when the words settle it; ask only when the time or the ev
 
 ## 1. Find `psst`
 
-`psst` on PATH, else `R:\MindAttic\Apps\MindAttic.Psst\Release\psst.exe`.
+`psst` on PATH, else `<Temp folder>\Apps\MindAttic.Psst\psst.exe` (the Temp folder: `%MINDATTIC_TEMP%`, e.g. `R:\`).
 Neither there: say Psst isn't built here (`dotnet build MindAttic.Psst.slnx -c Release` in its repo) and stop.
 
 ## 2. Pick the form
@@ -905,39 +858,19 @@ with other settings. Email copies go to the `emailTo` mailbox shown by `psst pin
 
 ## /publish
 
-Deploy apps to R:/MindAttic/Apps/<repo>/Debug (/publish, /publish dev, /publish all dev) or /Release (/publish release, /publish all release; Unity games get an .apk plus a play.bat device menu); in a mod repo, bare /publish releases the mod to NexusMods/Thunderstore.
+Put something online - deploy a website (MindAttic.Web and other site repos, through MindAttic.Deploy) or release a mod to NexusMods/Thunderstore. Local app builds are /release.
 
-## App deploys: dev and release (MAT-T202)
+`/publish` puts things online, nothing else (MAT-T550). It never builds or deploys a local app copy: that is
+`/release` (`<Temp folder>\Apps\<repo>`). Route by what the repo is:
 
-Every app has two deployed copies on this machine:
-
-- `R:\MindAttic\Apps\<repo>\Release`: the one definitive release candidate, the copy to film running on its own.
-- `R:\MindAttic\Apps\<repo>\Debug`: the working copy.
-
-Route by the arguments:
-
-| Typed | Runs |
-|---|---|
-| `/publish` (in a repo with no `nexus.json`/`thunderstore.toml`), `/publish dev` | `publish-app.ps1 -Mode dev` |
-| `/publish release` | `publish-app.ps1 -Mode release` |
-| `/publish all dev`, `/publish all` | `publish-app.ps1 -All -Mode dev` |
-| `/publish all release` | `publish-app.ps1 -All -Mode release` |
-
-The script is `mindattic-agent-standard\shared\publish-app.ps1` (run it with
-`powershell -NoProfile -ExecutionPolicy Bypass -File <path> ...`; add `-Repo <name>` when the shell isn't inside the
-repo). It works out how to build the repo: `.agent\publish.json` if the repo has one, else a Unity project, else every
-.NET Exe/WinExe/Web project, else a `run.ps1`/`deploy.ps1` that takes `-Out`. It builds into a staging folder, stops
-anything running from the target, swaps it in, and writes `.publish.json` (mode, commit, time). `-All` walks
-`docs\workspace-repos.json` and skips libraries, mods and docs repos. Report its closing table as printed.
-
-**Unity games** come out as an Android APK (Development build for dev) with `play.json`, `play.ps1` and `play.bat`
-beside it. `play.bat` opens Android.Emulator.Suite's menu: a stats table of the flagship device profiles (iPhone 18
-Pro, 18 Pro Max, 18, iPhone Fold/Duo, Galaxy S26 Ultra, Pixel 11 Pro XL and more; iPhones are emulated on Android at
-their resolution, density, aspect and camera cutout), then Run, Reinstall or Redeploy (rebuild). One Unity build at a
-time; a project open in the Unity Editor must be closed first.
-
-App deploys don't bump versions, write changelogs or cut releases. The rest of this page is the mod flow.
-
+- **A mod repo** (`nexus.json` or `thunderstore.toml` at the root): the mod release flow below.
+- **A website** (listed in `sites[]`, `projects[]` or `apps[]` of `MindAttic.Deploy\projects.json`; walk up to the
+  workspace root to find it): deploy through MindAttic.Deploy's own entry point for that entry. Read
+  MindAttic.Deploy's README for the current invocation (e.g. `npm run deploy -- --only <slug>`) rather than guessing
+  flags, and report its output. A site repo with its own documented deploy script (e.g. GLMZ.Wiki's `deploy.ps1`)
+  uses that.
+- **Neither**: say plainly that this repo has nothing to publish online (name what you checked); if it is an app,
+  point at `/release`. Never fabricate a deploy path.
 ## Mod releases
 
 Global MindAttic command for a repo that ships a mod. A bare `/publish` in a repo with `nexus.json` or
@@ -1168,7 +1101,7 @@ typed.
 Walk up from the current directory until you find a folder containing
 `mindattic-agent-standard\prose-agent.ps1` as an immediate child (that's the MindAttic workspace
 root). In an orchestrator worktree (outside the workspace), use
-`D:\Projects\MindAttic\mindattic-agent-standard\prose-agent.ps1`. If you can't find it, tell the
+`<workspace root>\mindattic-agent-standard\prose-agent.ps1` (the workspace root: `%MINDATTIC_WORKSPACE%`, e.g. `D:\Projects\MindAttic`). If you can't find it, tell the
 user this repo isn't under a MindAttic workspace and stop.
 
 ## Every open CLI - `/quickload all` (M.ORCH-T2070)
@@ -1271,7 +1204,7 @@ login's CLI, in any folder.
 Walk up from the current directory until you find a folder containing
 `mindattic-agent-standard\prose-agent.ps1` as an immediate child (that folder is the MindAttic
 workspace root; the current repo is one of its direct subfolders). In an orchestrator worktree
-(outside the workspace), use `D:\Projects\MindAttic\mindattic-agent-standard\prose-agent.ps1`.
+(outside the workspace), use `<workspace root>\mindattic-agent-standard\prose-agent.ps1` (the workspace root: `%MINDATTIC_WORKSPACE%`, e.g. `D:\Projects\MindAttic`).
 If you can't find it, tell the user this repo isn't under a MindAttic workspace and stop - don't
 guess a path.
 
@@ -1341,7 +1274,7 @@ handoff already restored by `/quickload` is consumed and won't appear. Give one 
 Walk up from the current directory until you find a folder containing
 `mindattic-agent-standard\prose-agent.ps1` as an immediate child (that folder is the MindAttic
 workspace root). In an orchestrator worktree (outside the workspace), use
-`D:\Projects\MindAttic\mindattic-agent-standard\prose-agent.ps1`. If you can't find it, tell the
+`<workspace root>\mindattic-agent-standard\prose-agent.ps1` (the workspace root: `%MINDATTIC_WORKSPACE%`, e.g. `D:\Projects\MindAttic`). If you can't find it, tell the
 user this repo isn't under a MindAttic workspace and stop.
 
 ## 2. Fetch the data
@@ -1400,6 +1333,41 @@ costly; superseded by REMOTE, a RAM-only host with no GPU need.
 One short line after the brochure: `/quickload <code or alias>` restores any of these from any
 login's CLI (e.g. `/quickload SHADOW` or `/quickload silky-frogs`); `/alias handoff <code>
 <name>` gives an unnamed one a nickname.
+
+## /release
+
+Build this repo's Release version and deploy it to <Release folder>\<repo> (R:\Apps\<repo>), the one local copy of each app; "/release all" does every app, "/release dry run" only prints. Putting things online is /publish.
+
+Global MindAttic command: the one local deploy (MAT-T550). Every app has one deployed copy, its Release build, flat
+in `<Release folder>\<repo>\` (chosen at setup: `%MINDATTIC_RELEASE%`, else `ReleaseFolder` in
+`%LOCALAPPDATA%\MindAttic\Setup\setup.json`, else `<Temp folder>\Apps`; `R:\Apps\<repo>\` on this rig). There is
+no Debug copy: Debug runs from the repo (the run menu's `2) Run Debug` builds it and runs it from the repo's `bin`
+folder, or opens a Unity/Unreal project in its editor). Online releases (websites, mods) are `/publish`, not this.
+
+Run `MindAttic.Agency\shared\release-app.ps1` (else `mindattic-agent-standard\shared\release-app.ps1`) with
+`powershell -NoProfile -ExecutionPolicy Bypass -File <path> ...`, mapping the arguments:
+
+| Typed | Runs |
+|---|---|
+| `/release` | `release-app.ps1` (this repo; add `-Repo <name>` when the shell isn't inside it) |
+| `/release all` | `release-app.ps1 -All` (every deployable repo in `docs\workspace-repos.json`) |
+| `/release dry run` | add `-DryRun`: print what would be built and where, build nothing |
+| `/release android` | add `-Android`: a Unity repo's Android APK with `play.bat` (Android.Emulator.Suite's device menu) instead of the Windows player |
+| `/release run` | after a successful release, start it: `run.ps1 -RunRelease` (or `-Redeploy -RunRelease` in one go) |
+
+What it does: a repo whose `run.ps1` uses the shared run menu is deployed by its own `run.ps1 -Redeploy`, so the
+repo's override block applies; anything else goes through `deploy-lib.ps1`'s `Publish-AppConfig`. Either way the
+Release build goes to a staging folder first, then replaces the build files in `<Temp folder>\Apps\<repo>\` while
+the state the app keeps there (`DataProtection-Keys`, `Run`, `Installer`, logs, settings, the repo's `Keep` list)
+is left alone, and `.publish.json` records the commit and time. Report the closing table as printed.
+
+Never run the generated `run.bat`, or `run.ps1` with no switch: both open a numbered menu and wait for a key.
+
+## Always
+
+- Never force-push, skip hooks, or bypass a failing build to "just get it deployed."
+- Surface whatever the script prints; don't summarize away a failure.
+- A repo with nothing to build (a library, a mod, a docs repo) comes back `skipped`: say so, don't invent a build.
 
 ## /research
 
@@ -1485,7 +1453,7 @@ slice, and nothing re-runs it automatically afterwards.
 - The repo is `$ARGUMENTS` if given (a folder under the workspace root), else the repo the current
   directory is in. In the workspace root with no argument, ask which repo.
 - Test what's on `origin/main`, not someone's half-done working tree: fetch, then use (or create) a
-  clean detached worktree at `D:\Projects\MindAttic.worktrees\<Repo>\verify-main` checked out at
+  clean detached worktree at `<workspace root>.worktrees\<Repo>\verify-main` (e.g. `D:\Projects\MindAttic.worktrees\...`) checked out at
   `origin/main`. Never test in, reset or touch the main checkout.
 
 ## 2. Detect the suite
@@ -1550,7 +1518,7 @@ Report the command's own result line to the user, verbatim or near enough.
 
 Recover a Windows desktop that stopped responding to clicks - release stuck input, kill hung/runaway processes, restart a hung Explorer.
 
-Read `D:\Projects\MindAttic\Unstuck\commands\unstuck.md` and follow its instructions exactly,
+Read `<workspace root>\Unstuck\commands\unstuck.md` (the workspace root: `%MINDATTIC_WORKSPACE%`, e.g. `D:\Projects\MindAttic`) and follow its instructions exactly,
 substituting `$ARGUMENTS` for its argument placeholder. The canonical body lives in the Unstuck
 repo, versioned alongside the recovery script and the UnstuckTaskbar tray app that also invokes it;
 this ability is only the provider-neutral pointer to it, so it is never duplicated here.

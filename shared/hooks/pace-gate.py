@@ -9,7 +9,7 @@ try:
     from mindattic_paths import workspace_root, apps_root
 except Exception:  # a copy run without its sibling module keeps today's paths
     def workspace_root(): return Path(r"D:\Projects\MindAttic")
-    def apps_root(): return Path(r"R:\MindAttic\Apps")
+    def apps_root(): return Path(r"R:\Apps")
 
 def cli_pid():
     try:

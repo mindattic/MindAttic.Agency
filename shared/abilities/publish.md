@@ -1,41 +1,21 @@
 ---
 name: publish
-description: Deploy apps to R:/MindAttic/Apps/<repo>/Debug (/publish, /publish dev, /publish all dev) or /Release (/publish release, /publish all release; Unity games get an .apk plus a play.bat device menu); in a mod repo, bare /publish releases the mod to NexusMods/Thunderstore.
-argument-hint: "[all] [dev|release]  |  mod repos: [--local]"
+description: Put something online - deploy a website (MindAttic.Web and other site repos, through MindAttic.Deploy) or release a mod to NexusMods/Thunderstore. Local app builds are /release.
+argument-hint: "[--local] (mod repos)"
 claude-only: false
 claude-allowed-tools: Read, Bash, PowerShell
 ---
-## App deploys: dev and release (MAT-T202)
+`/publish` puts things online, nothing else (MAT-T550). It never builds or deploys a local app copy: that is
+`/release` (`<Temp folder>\Apps\<repo>`). Route by what the repo is:
 
-Every app has two deployed copies on this machine:
-
-- `<Temp folder>\MindAttic\Apps\<repo>\Release` (the Temp folder: `%MINDATTIC_TEMP%`, e.g. `R:\`): the one definitive release candidate, the copy to film running on its own.
-- `<Temp folder>\MindAttic\Apps\<repo>\Debug`: the working copy.
-
-Route by the arguments:
-
-| Typed | Runs |
-|---|---|
-| `/publish` (in a repo with no `nexus.json`/`thunderstore.toml`), `/publish dev` | `publish-app.ps1 -Mode dev` |
-| `/publish release` | `publish-app.ps1 -Mode release` |
-| `/publish all dev`, `/publish all` | `publish-app.ps1 -All -Mode dev` |
-| `/publish all release` | `publish-app.ps1 -All -Mode release` |
-
-The script is `mindattic-agent-standard\shared\publish-app.ps1` (run it with
-`powershell -NoProfile -ExecutionPolicy Bypass -File <path> ...`; add `-Repo <name>` when the shell isn't inside the
-repo). It works out how to build the repo: `.agent\publish.json` if the repo has one, else a Unity project, else every
-.NET Exe/WinExe/Web project, else a `run.ps1`/`deploy.ps1` that takes `-Out`. It builds into a staging folder, stops
-anything running from the target, swaps it in, and writes `.publish.json` (mode, commit, time). `-All` walks
-`docs\workspace-repos.json` and skips libraries, mods and docs repos. Report its closing table as printed.
-
-**Unity games** come out as an Android APK (Development build for dev) with `play.json`, `play.ps1` and `play.bat`
-beside it. `play.bat` opens Android.Emulator.Suite's menu: a stats table of the flagship device profiles (iPhone 18
-Pro, 18 Pro Max, 18, iPhone Fold/Duo, Galaxy S26 Ultra, Pixel 11 Pro XL and more; iPhones are emulated on Android at
-their resolution, density, aspect and camera cutout), then Run, Reinstall or Redeploy (rebuild). One Unity build at a
-time; a project open in the Unity Editor must be closed first.
-
-App deploys don't bump versions, write changelogs or cut releases. The rest of this page is the mod flow.
-
+- **A mod repo** (`nexus.json` or `thunderstore.toml` at the root): the mod release flow below.
+- **A website** (listed in `sites[]`, `projects[]` or `apps[]` of `MindAttic.Deploy\projects.json`; walk up to the
+  workspace root to find it): deploy through MindAttic.Deploy's own entry point for that entry. Read
+  MindAttic.Deploy's README for the current invocation (e.g. `npm run deploy -- --only <slug>`) rather than guessing
+  flags, and report its output. A site repo with its own documented deploy script (e.g. GLMZ.Wiki's `deploy.ps1`)
+  uses that.
+- **Neither**: say plainly that this repo has nothing to publish online (name what you checked); if it is an app,
+  point at `/release`. Never fabricate a deploy path.
 ## Mod releases
 
 Global MindAttic command for a repo that ships a mod. A bare `/publish` in a repo with `nexus.json` or

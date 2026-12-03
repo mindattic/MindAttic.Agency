@@ -1,7 +1,7 @@
 ﻿{
     "standard":  "MindAttic Agent Standard",
     "protocolVersion":  "1.0",
-    "generatedAt":  "2026-12-03T15:30:11.5110580Z",
+    "generatedAt":  "2026-12-03T16:34:11.0429033Z",
     "items":  [
                   {
                       "scope":  "project",
@@ -1763,6 +1763,19 @@
                       "scope":  "global",
                       "project":  "global",
                       "kind":  "command",
+                      "name":  "release",
+                      "path":  "C:\\Users\\ryand\\.claude\\commands\\release.md",
+                      "portableSource":  "MindAttic.Agency\\shared\\abilities\\release.md",
+                      "renderedFor":  [
+                                          "claude",
+                                          "codex (shared/codex-command-catalog.md)",
+                                          "kimi"
+                                      ]
+                  },
+                  {
+                      "scope":  "global",
+                      "project":  "global",
+                      "kind":  "command",
                       "name":  "research",
                       "path":  "C:\\Users\\ryand\\.claude\\commands\\research.md",
                       "portableSource":  "MindAttic.Agency\\shared\\abilities\\research.md",
@@ -2206,6 +2219,19 @@
 
                                       ],
                           "source":  "MindAttic.Agency\\shared\\abilities\\quicksaves.md",
+                          "claudeOnly":  false,
+                          "renderedFor":  [
+                                              "claude",
+                                              "codex (shared/codex-command-catalog.md)",
+                                              "kimi"
+                                          ]
+                      },
+                      {
+                          "name":  "release",
+                          "aliases":  [
+
+                                      ],
+                          "source":  "MindAttic.Agency\\shared\\abilities\\release.md",
                           "claudeOnly":  false,
                           "renderedFor":  [
                                               "claude",

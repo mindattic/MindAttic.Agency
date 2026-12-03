@@ -1,17 +1,27 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-    Shared deploy library: the per-kind pieces of /publish, one copy for publish-app.ps1 and every app repo's run.ps1.
+    Shared deploy library: the per-kind pieces of /release, one copy for release-app.ps1 and every app repo's run.ps1.
 
 .DESCRIPTION
     Dot-source it; it defines functions and one default, and runs nothing:
         . (Join-Path <agent-standard>\shared 'deploy-lib.ps1')
 
-    Apps deploy to <AppsRoot>\<repo>\Debug (framework-dependent, the dev/test copy) and
-    <AppsRoot>\<repo>\Release (standalone, the copy a player double-clicks). AppsRoot defaults to
-    <Temp folder>\MindAttic\Apps ($DeployLibAppsRoot; R:\MindAttic\Apps on this rig, see paths.ps1).
+    Apps deploy one Release build each, flat, to <AppsRoot>\<repo>\ (MAT-T550): the standalone copy a player
+    double-clicks, with no Debug\ or Release\ subfolder. Debug is never deployed; it already lives in the repo's own
+    bin folder (.NET) or runs in the engine's editor (Unity, Unreal), and Run Debug runs it from there. AppsRoot
+    is the Release folder chosen at setup ($DeployLibAppsRoot = Get-MindAtticRelease: MINDATTIC_RELEASE, else
+    ReleaseFolder in setup.json, else <Temp folder>\Apps; R:\Apps on this rig, see paths.ps1). /release
+    (release-app.ps1) and run.ps1's Redeploy are the two ways in; migrate-apps-flat.ps1 moves the old
+    <Temp folder>\MindAttic\Apps\<repo>\Release layout over.
 
-    Functions (moved from publish-app.ps1 unchanged, MAT-T275):
+    A redeploy swaps the build output and keeps everything else in the folder (Install-DeployFolder): the state an
+    app writes beside itself (DataProtection-Keys, the Launcher's Run\ copies, logs, settings) survives. Each deploy
+    records the files it wrote in <AppsRoot>\<repo>\.deploy-manifest.txt; the next deploy deletes only those (when
+    the new build no longer has them) and overwrites the rest. A folder with no manifest yet is merged, never
+    emptied. Paths in the override's Keep list (default $DeployLibKeep) are never deleted or overwritten.
+
+    Functions (moved from publish-app.ps1, now release-app.ps1, MAT-T275):
       Get-Plan <repo>            How a repo is built, first match wins:
                                    1. <repo>\.agent\publish.json  { "kind": "script"|"dotnet"|"unity"|"unreal"|"none", ... }
                                    2. an Unreal project (a .uproject at the root or one level down, e.g. SpaceGod.Unreal\Cpp)
@@ -21,7 +31,9 @@
                                    5. run.ps1 / deploy.ps1 (root or tools\) that takes -Out / -OutDir
                                  Mod repos (nexus.json / thunderstore.toml) and anything else return $null.
       Get-UnityProject, Get-DotnetApps, Get-OutScript   Get-Plan's detectors.
-      Get-DeployTarget           <AppsRoot>\<repo>\<Debug|Release>.
+      Get-DeployTarget           <AppsRoot>\<repo>. -Config is still accepted from older run.ps1 files: Release is
+                                 the same folder, Debug warns that Debug is no longer deployed and returns it too.
+      Install-DeployFolder       Swaps a staged build into the deploy folder, keeping state (see above).
       Publish-Script             Runs a plan of kind 'outscript' (the repo's own script with -Out <folder>) or
                                  'script' (.agent\publish.json's command with {out}/{config}/{mode} filled in).
       Write-PublishSidecar       Writes <target>\.publish.json (repo, mode, configuration, kind, commit, dirty, time).
@@ -45,36 +57,44 @@
       Get-DotnetPublishShape     Reads a csproj and returns its shape (app/web/blazorwasm/library/netfx) and opt-outs.
 
       Publish-Unity              Batch-builds a Unity project (MAT-T270): -Target Windows (default) makes a 64-bit player,
-                                 Debug = Development build, Release = Release build; -Target Android makes an .apk
-                                 (MindAtticPublish.BuildApk, what publish-app.ps1 uses for its play.bat device menu).
+                                 Release = Release build (Debug = Development build, still there for -Out callers);
+                                 -Target Android makes an .apk (MindAtticPublish.BuildApk, what release-app.ps1 -Android uses
+                                 for its play.bat device menu).
       Publish-Unreal             Packages an Unreal repo through its own package hook (Get-UnrealPackageHook, MAT-T271):
-                                 Debug = DebugGame (else Development), Release = Shipping.
+                                 Release = Shipping (Debug = DebugGame, else Development, for -Out callers).
 
-    publish-app.ps1 (/publish) dot-sources this file and only adds the repo loop, staging-then-swap and play menu (MAT-T277).
+    release-app.ps1 (/release) dot-sources this file and only adds the repo loop and play menu (MAT-T277, MAT-T550).
 
-    The run menu every app's run.ps1 / run.bat offers (MAT-T278):
+    The run menu every app's run.ps1 / run.bat offers (MAT-T278, MAT-T550):
       Invoke-AppRun              No switch: a numbered menu
-                                   1) Redeploy     build and deploy both Debug and Release
-                                   2) Run Debug    the dev/test copy; extra arguments pass through to the app
-                                   3) Run Release  the standalone copy a player double-clicks; no dev flags
+                                   1) Redeploy     build Release and deploy it to <AppsRoot>\<repo>
+                                   2) Run Debug    from the repo, not the apps folder (Invoke-AppRunDebug): .NET
+                                                   builds Debug and runs the exe in its bin folder, extra arguments
+                                                   pass through; Unity and Unreal open the project in the editor
+                                   3) Run Release  <AppsRoot>\<repo>\<exe>, the standalone copy; no dev flags
                                  -Redeploy / -RunDebug / -RunRelease do the same without a prompt (Redeploy first
                                  when combined). Deploy & Run is a combination: menu pick 13, or -Redeploy -RunRelease;
                                  Run alone launches the installed copy without building. -DryRun prints what each step
                                  would build or launch, and does neither.
-      Publish-AppConfig          One config of one repo: Get-Plan, build into <target>.staging, stop what runs from
-                                 <target>, swap the folder in, write the sidecar. Unity builds the Windows player here.
+      Publish-AppConfig          The Release build of one repo: Get-Plan, build into <AppsRoot>\<repo>.staging, then
+                                 Install-DeployFolder, the sidecar and PostBuild. Unity builds the Windows player here.
+      Invoke-AppRunDebug         Run Debug, per plan kind (above); other kinds say Run Debug isn't available.
       Find-AppExe                The exe to launch from a deploy folder: the override's exe, else <repo>.exe, else the
                                  .NET project's exe, else the only top-level .exe that isn't a crash handler/helper.
       Get-AppRunOverride         The per-repo override block: <repo>\.agent\run.json, then the run.ps1's own -Override
                                  hashtable on top (its keys win). Keys, all optional:
-                                   Exe          exe file name in both deploy folders (e.g. 'SpaceGod.exe')
-                                   DebugExe, ReleaseExe   per-config exe name, over Exe
+                                   Exe          exe file name, for Run Debug and Run Release (e.g. 'SpaceGod.exe')
+                                   DebugExe, ReleaseExe   per-config exe name, over Exe (DebugExe is looked for in the
+                                                .NET projects' Debug bin folders)
                                    DebugArgs    arguments always passed to Run Debug, before the pass-through ones
                                    ReleaseArgs  arguments for Run Release (keep empty for a true standalone run)
-                                   PreBuild, PostBuild    run before/after each config's build: a scriptblock (called with
-                                                -Config <Debug|Release> -Out <folder>) or a command line for cmd.exe in
+                                   PreBuild, PostBuild    run before/after the Release build: a scriptblock (called with
+                                                -Config Release -Out <folder>) or a command line for cmd.exe in
                                                 the repo, with {config} and {out} filled in
-                                   Configs      which configs Redeploy builds (default Debug and Release)
+                                   Keep         paths, relative to the deploy folder, a redeploy never deletes or
+                                                overwrites (added to $DeployLibKeep)
+                                   Configs      no longer used: Redeploy builds Release only (a list naming Debug
+                                                gets a one-line note)
                                    Plan         a Get-Plan-shaped hashtable to use instead of detection
 
     The standard run.ps1 / run.bat pair (MAT-T279):
@@ -98,7 +118,9 @@
 #>
 
 . (Join-Path $PSScriptRoot 'paths.ps1')
-$DeployLibAppsRoot = Get-MindAtticApps
+$DeployLibAppsRoot = Get-MindAtticRelease
+# State an app keeps inside its deploy folder that a redeploy never deletes or overwrites (Install-DeployFolder).
+$DeployLibKeep = @('DataProtection-Keys', 'Installer', 'Run')
 
 function Get-UnityProject([string]$repo) {
     foreach ($d in @($repo) + @(Get-ChildItem $repo -Directory -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName })) {
@@ -156,11 +178,67 @@ function Get-Plan([string]$repo) {
 function Get-DeployTarget {
     param(
         [Parameter(Mandatory)][string]$RepoName,
-        [Parameter(Mandatory)][ValidateSet('Debug', 'Release')][string]$Config,
+        [ValidateSet('Debug', 'Release')][string]$Config = 'Release',
         [string]$AppsRoot = $DeployLibAppsRoot
     )
     if (-not $AppsRoot) { $AppsRoot = Get-MindAtticApps }
-    return (Join-Path (Join-Path $AppsRoot $RepoName) $Config)
+    if ($Config -eq 'Debug') { Write-Warning "Get-DeployTarget: Debug is no longer deployed (MAT-T550); $RepoName's deploy folder holds its Release build." }
+    return (Join-Path $AppsRoot $RepoName)
+}
+
+function Install-DeployFolder {
+    <#
+    Swaps a staged build into a deploy folder, keeping the state an app writes there (MAT-T550). Files the previous
+    deploy wrote (its .deploy-manifest.txt) that the new build lacks are deleted; the staged files overwrite the rest;
+    anything else in the folder stays. With no manifest yet the folder is merged, nothing deleted. Paths under -Keep
+    are never deleted or overwritten (a build's copy of one lands only where the folder has none yet). Only processes running an exe the swap deletes or overwrites are stopped (an app
+    running from a kept folder, like the Launcher's Run\ copies, keeps running). Writes the new manifest and removes
+    the stage. Returns the target.
+    #>
+    param(
+        [Parameter(Mandatory)][string]$Stage,
+        [Parameter(Mandatory)][string]$Target,
+        [string[]]$Keep = @()
+    )
+    $Keep = @(@($DeployLibKeep) + @($Keep) | Where-Object { $_ } | ForEach-Object { $_.Trim('\', '/').Replace('/', '\') })
+    $manifestName = '.deploy-manifest.txt'
+    $isKept = { param($rel) foreach ($k in $Keep) { if ($rel -eq $k -or $rel.StartsWith("$k\", [StringComparison]::OrdinalIgnoreCase)) { return $true } }; $false }
+    $stageFull = (Resolve-Path -LiteralPath $Stage).Path.TrimEnd('\')
+    $new = @(Get-ChildItem -LiteralPath $stageFull -Recurse -File -Force | ForEach-Object { $_.FullName.Substring($stageFull.Length + 1) } |
+        Where-Object { $_ -ne $manifestName -and -not (& $isKept $_) })
+    $manifest = Join-Path $Target $manifestName
+    $old = if (Test-Path -LiteralPath $manifest) { @(Get-Content -LiteralPath $manifest | Where-Object { $_ }) } else { @() }
+    if ((Test-Path -LiteralPath $Target) -and -not (Test-Path -LiteralPath $manifest)) {
+        Write-Host "  $Target has no $manifestName yet: merging the build in, nothing deleted." -ForegroundColor DarkGray
+    }
+    $newSet = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
+    foreach ($r in $new) { [void]$newSet.Add($r) }
+    $gone = @($old | Where-Object { -not $newSet.Contains($_) -and -not (& $isKept $_) })
+
+    $touched = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
+    foreach ($r in @($new) + @($gone)) { [void]$touched.Add((Join-Path $Target $r)) }
+    Get-Process -ErrorAction SilentlyContinue |
+        Where-Object { try { $_.Path -and $touched.Contains($_.Path) } catch { $false } } |
+        Stop-Process -Force -ErrorAction SilentlyContinue
+
+    foreach ($r in $gone) {
+        $p = Join-Path $Target $r
+        if (Test-Path -LiteralPath $p -PathType Leaf) { Remove-Item -LiteralPath $p -Force }
+        $d = Split-Path -Parent $p
+        while ($d.Length -gt $Target.TrimEnd('\').Length -and (Test-Path -LiteralPath $d) -and -not (Get-ChildItem -LiteralPath $d -Force)) {
+            Remove-Item -LiteralPath $d -Force; $d = Split-Path -Parent $d
+        }
+    }
+    $seed = @(Get-ChildItem -LiteralPath $stageFull -Recurse -File -Force | ForEach-Object { $_.FullName.Substring($stageFull.Length + 1) } |
+        Where-Object { (& $isKept $_) -and -not (Test-Path -LiteralPath (Join-Path $Target $_)) })
+    foreach ($r in @($new) + @($seed)) {
+        $dest = Join-Path $Target $r
+        New-Item -ItemType Directory -Force (Split-Path -Parent $dest) | Out-Null
+        Copy-Item -LiteralPath (Join-Path $stageFull $r) -Destination $dest -Force
+    }
+    Set-Content -LiteralPath $manifest -Value $new -Encoding UTF8
+    Remove-Item -LiteralPath $stageFull -Recurse -Force -ErrorAction SilentlyContinue
+    return $Target
 }
 
 function Publish-Script {
@@ -259,10 +337,10 @@ function Publish-Unity {
         Debug   -> Development build (BuildOptions.Development: profiler, debug console, script debugging)
         Release -> Release build (BuildOptions.None)
     into $Out\<RepoName>.exe. -Target Android runs the existing MindAtticPublish.BuildApk instead ($Out\<RepoName>.apk
-    plus <apk>.json with the app's identity; publish-app.ps1 turns that into play.json).
-    -Config takes Debug, Release or both (the default); with both, or with no -Out, each config lands in its own
-    Get-DeployTarget folder (<AppsRoot>\<RepoName>\<Config>). The caller owns staging/replacement of that folder.
-    Same machinery as publish-app.ps1's Invoke-Unity: refuses while the project is open in the editor, waits for another
+    plus <apk>.json with the app's identity; release-app.ps1 turns that into play.json).
+    -Config defaults to Release; with no -Out it lands in the Get-DeployTarget folder (<AppsRoot>\<RepoName>), and
+    Debug needs an -Out (Debug isn't deployed, MAT-T550). The caller owns staging/replacement of that folder.
+    Same machinery as release-app.ps1's Invoke-UnityApk: refuses while the project is open in the editor, waits for another
     batch Unity, copies shared\unity\MindAtticPublish.cs into Assets\Editor for the build only, and puts every byte of
     ProjectSettings\ and Packages\ back afterwards (switching build target rewrites them). Returns one object per
     config (Config, Out, Path, Log). Throws on failure.
@@ -270,7 +348,7 @@ function Publish-Unity {
     param(
         [Parameter(Mandatory)][string]$Project,
         [string]$RepoName,
-        [ValidateSet('Debug', 'Release')][string[]]$Config = @('Debug', 'Release'),
+        [ValidateSet('Debug', 'Release')][string[]]$Config = @('Release'),
         [string]$Out,
         [ValidateSet('Windows', 'Android')][string]$Target = 'Windows',
         [string]$AppsRoot = $DeployLibAppsRoot,
@@ -281,7 +359,8 @@ function Publish-Unity {
         $top = git -C $Project rev-parse --show-toplevel 2>$null
         $RepoName = if ($top) { Split-Path -Leaf $top } else { Split-Path -Leaf $Project }
     }
-    if ($Out -and @($Config).Count -gt 1) { throw 'Publish-Unity: -Out takes one -Config; leave -Out off to build both into their deploy targets.' }
+    if (@($Config).Count -gt 1) { throw 'Publish-Unity: one -Config at a time (Debug isn''t deployed; give it an -Out).' }
+    if (-not $Out -and $Config -contains 'Debug') { throw 'Publish-Unity: Debug isn''t deployed (MAT-T550); give -Out, or open the project in the Unity Editor.' }
     if (-not $EditorScript) { $EditorScript = Join-Path $PSScriptRoot 'unity\MindAtticPublish.cs' }
     if (-not (Test-Path $EditorScript)) { throw "Publish-Unity: editor script not found ($EditorScript)." }
 
@@ -470,23 +549,26 @@ function Invoke-AppRunStep {
 
 function Publish-AppConfig {
     <#
-    Builds one config of one repo into its deploy folder (MAT-T278): PreBuild, the plan's build into <target>.staging,
-    then running copies from <target> are stopped, the staging folder replaces <target>, the sidecar is written and
-    PostBuild runs against <target>. Unity builds the Windows player (<repo>.exe). Returns the target folder; throws on
-    failure (the old <target> is left alone when the build fails).
+    Builds the Release build of one repo into its deploy folder (MAT-T278, MAT-T550): PreBuild, the plan's build into
+    <target>.staging, then Install-DeployFolder swaps it into <target> (keeping state, the override's Keep list), the
+    sidecar is written and PostBuild runs against <target>. Unity builds the Windows player (<repo>.exe). Returns the
+    target folder; throws on failure (the old <target> is left alone when the build fails). -Config Debug is still
+    accepted from older callers and builds Release, with a warning: Debug isn't deployed.
     #>
     param(
         [Parameter(Mandatory)][string]$Repo,
         [Parameter(Mandatory)][hashtable]$Plan,
-        [Parameter(Mandatory)][ValidateSet('Debug', 'Release')][string]$Config,
+        [ValidateSet('Debug', 'Release')][string]$Config = 'Release',
         [string]$RepoName,
         [string]$AppsRoot = $DeployLibAppsRoot,
         [hashtable]$Override = @{},
         [switch]$DryRun
     )
     if (-not $RepoName) { $RepoName = Split-Path -Leaf $Repo }
-    $mode = if ($Config -eq 'Release') { 'release' } else { 'dev' }
-    $target = Get-DeployTarget -RepoName $RepoName -Config $Config -AppsRoot $AppsRoot
+    if ($Config -eq 'Debug') { Write-Warning "Publish-AppConfig: Debug is no longer deployed (MAT-T550); building $RepoName Release." }
+    $Config = 'Release'
+    $mode = 'release'
+    $target = Get-DeployTarget -RepoName $RepoName -AppsRoot $AppsRoot
     if ($DryRun) {
         Write-Host "  would build $RepoName $Config ($($Plan.Kind)) -> $target" -ForegroundColor Yellow
         return $target
@@ -508,12 +590,7 @@ function Publish-AppConfig {
         Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue
         throw
     }
-    Get-Process -ErrorAction SilentlyContinue |
-        Where-Object { try { $_.Path -and $_.Path.StartsWith($target + '\', [StringComparison]::OrdinalIgnoreCase) } catch { $false } } |
-        Stop-Process -Force -ErrorAction SilentlyContinue
-    if (Test-Path -LiteralPath $target) { Remove-Item -LiteralPath $target -Recurse -Force }
-    New-Item -ItemType Directory -Force (Split-Path -Parent $target) | Out-Null
-    Move-Item -LiteralPath $stage -Destination $target
+    Install-DeployFolder -Stage $stage -Target $target -Keep @($Override.Keep) | Out-Null
     Write-PublishSidecar -Repo $Repo -Target $target -Mode $mode -Config $Config -Kind $Plan.Kind
     Invoke-AppRunStep -Step $Override.PostBuild -Repo $Repo -Config $Config -Out $target -Label 'PostBuild'
     return $target
@@ -558,16 +635,87 @@ function Find-AppExe {
     return $null
 }
 
+function Invoke-AppRunDebug {
+    <#
+    Run Debug (MAT-T550): runs the repo's own Debug build, never a deployed copy.
+        dotnet  dotnet build -c Debug of the plan's projects, then the exe in its bin folder (DebugExe/Exe, else the
+                project's own exe), in this console with DebugArgs and the pass-through -AppArgs; $LASTEXITCODE is
+                the app's exit code
+        unity   the project in the Unity Editor (the editor version in ProjectSettings\ProjectVersion.txt)
+        unreal  the .uproject in the Unreal Editor (its file association)
+    Any other kind says Run Debug isn't available. -DryRun prints what it would do.
+    #>
+    param(
+        [Parameter(Mandatory)][string]$Repo,
+        [string]$RepoName,
+        [hashtable]$Plan,
+        [hashtable]$Override = @{},
+        [string[]]$AppArgs = @(),
+        [switch]$DryRun
+    )
+    if (-not $RepoName) { $RepoName = Split-Path -Leaf $Repo }
+    $kind = if ($Plan) { $Plan.Kind } else { 'none' }
+    switch ($kind) {
+        'dotnet' {
+            $exeName = if ($Override.DebugExe) { $Override.DebugExe } else { $Override.Exe }
+            $runArgs = @(@($Override.DebugArgs) + @($AppArgs) | Where-Object { $_ -ne $null -and $_ -ne '' })
+            if ($DryRun) {
+                Write-Host "  would build Debug: dotnet build -c Debug $(($Plan.Projects | ForEach-Object { Split-Path -Leaf $_ }) -join ', ')" -ForegroundColor Yellow
+                Write-Host "  would run Debug from the project's bin folder: $(if ($exeName) { $exeName } else { "$RepoName.exe" }) $($runArgs -join ' ')" -ForegroundColor Yellow
+                return
+            }
+            $exe = $null
+            foreach ($proj in @($Plan.Projects)) {
+                Write-Host "== Build Debug : $(Split-Path -Leaf $proj)" -ForegroundColor Cyan
+                & dotnet build $proj -c Debug -nologo -v q | Out-Host
+                if ($LASTEXITCODE) { throw "dotnet build $(Split-Path -Leaf $proj) -c Debug failed ($LASTEXITCODE)" }
+                $tp = (& dotnet msbuild $proj -nologo -getProperty:TargetPath -p:Configuration=Debug 2>$null | Select-Object -Last 1)
+                if (-not $exe -and $tp) {
+                    $exe = Find-AppExe -Folder (Split-Path -Parent $tp.Trim()) -RepoName $RepoName -Plan @{ Kind = 'dotnet'; Projects = @($proj) } -Name $exeName
+                }
+            }
+            if (-not $exe) { throw "Invoke-AppRunDebug: no Debug exe of $RepoName found in its projects' bin folders; set DebugExe in the run override." }
+            Write-Host "== Run Debug : $exe $($runArgs -join ' ')" -ForegroundColor Cyan
+            Push-Location -LiteralPath (Split-Path -Parent $exe)
+            try { & $exe @runArgs } finally { Pop-Location }
+        }
+        'unity' {
+            $ver = (Select-String -Path (Join-Path $Plan.Project 'ProjectSettings\ProjectVersion.txt') -Pattern 'm_EditorVersion: (.+)').Matches[0].Groups[1].Value.Trim()
+            $unity = "C:\Program Files\Unity\Hub\Editor\$ver\Editor\Unity.exe"
+            if ($DryRun) { Write-Host "  would open $($Plan.Project) in the Unity $ver Editor" -ForegroundColor Yellow; return }
+            if (-not (Test-Path -LiteralPath $unity)) { throw "Unity $ver isn't installed ($unity)." }
+            $leaf = Split-Path -Leaf $Plan.Project
+            if (Get-Process -Name Unity -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -like "*$leaf*" }) {
+                Write-Host "  $leaf is already open in the Unity Editor; press Play there." -ForegroundColor Yellow; return
+            }
+            Write-Host "== Run Debug : Unity $ver Editor on $($Plan.Project)" -ForegroundColor Cyan
+            Start-Process -FilePath $unity -ArgumentList @('-projectPath', "`"$($Plan.Project)`"")
+        }
+        'unreal' {
+            $uproject = foreach ($d in @($Repo) + @(Get-ChildItem -LiteralPath $Repo -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -notmatch '^\.' } | ForEach-Object { $_.FullName })) {
+                Get-ChildItem -LiteralPath $d -Filter *.uproject -File -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty FullName
+            }
+            $uproject = @($uproject)[0]
+            if (-not $uproject) { throw "Invoke-AppRunDebug: no .uproject in $Repo." }
+            if ($DryRun) { Write-Host "  would open $uproject in the Unreal Editor" -ForegroundColor Yellow; return }
+            Write-Host "== Run Debug : Unreal Editor on $uproject" -ForegroundColor Cyan
+            Start-Process -FilePath $uproject
+        }
+        default { Write-Host "  Run Debug isn't available for $RepoName ($kind): Debug runs from the repo, and only .NET, Unity and Unreal repos have a way to. Use 3) Run Release." -ForegroundColor Yellow }
+    }
+}
+
 function Invoke-AppRun {
     <#
-    The run menu of every app's run.ps1 / run.bat (MAT-T278; see the header for the override keys and a sample run.ps1).
-    With no -Redeploy/-RunDebug/-RunRelease it asks:
-        1) Redeploy     Build and deploy both Debug and Release
-        2) Run Debug    <AppsRoot>\<repo>\Debug: run in this console, extra -AppArgs pass through
-        3) Run Release  <AppsRoot>\<repo>\Release: started on its own, as a double-click would, with no dev flags
+    The run menu of every app's run.ps1 / run.bat (MAT-T278, MAT-T550; see the header for the override keys and a
+    sample run.ps1). With no -Redeploy/-RunDebug/-RunRelease it asks:
+        1) Redeploy     Build Release and deploy it to <AppsRoot>\<repo> (what /release does)
+        2) Run Debug    From the repo (Invoke-AppRunDebug): .NET builds Debug and runs it from bin, extra -AppArgs pass
+                        through; Unity/Unreal open the editor
+        3) Run Release  <AppsRoot>\<repo>\<exe>: started on its own, as a double-click would, with no dev flags
     Switches can be combined, and so can menu picks (13 = Deploy & Run: Redeploy, then Run Release); Redeploy always
     goes first. -DryRun prints the builds and launches without doing them.
-    Throws on a failed build or a missing deploy; after Run Debug, $LASTEXITCODE is the app's exit code.
+    Throws on a failed build or a missing deploy; after a .NET Run Debug, $LASTEXITCODE is the app's exit code.
     #>
     param(
         [string]$Repo,
@@ -589,16 +737,20 @@ function Invoke-AppRun {
     if (-not $AppsRoot) { $AppsRoot = Get-MindAtticApps }
     $ov = Get-AppRunOverride -Repo $Repo -Override $Override
     $plan = if ($ov.Plan) { [hashtable]$ov.Plan } else { Get-Plan $Repo }
-    $configs = if ($ov.Configs) { @($ov.Configs) } else { @('Debug', 'Release') }
+    if ($ov.Configs -and @($ov.Configs | Where-Object { $_ -ne 'Release' })) {
+        Write-Host "  Note: the override's Configs ($(@($ov.Configs) -join ', ')) is ignored; Redeploy builds Release only (MAT-T550)." -ForegroundColor DarkGray
+    }
+    $target = Get-DeployTarget -RepoName $RepoName -AppsRoot $AppsRoot
     $AppArgs = @($AppArgs | Where-Object { $_ -ne $null -and $_ -ne '' })
 
     if (-not ($Redeploy -or $RunDebug -or $RunRelease)) {
         $kind = if ($plan) { $plan.Kind } else { 'nothing to build' }
+        $debugWhere = switch ($kind) { 'dotnet' { 'build Debug and run it from the repo''s bin folder' } 'unity' { 'open the project in the Unity Editor' } 'unreal' { 'open the project in the Unreal Editor' } default { 'not available for this repo' } }
         Write-Host ''
         Write-Host "  $RepoName  ($kind)" -ForegroundColor Cyan
-        Write-Host '  1) Redeploy     Build and deploy both Debug and Release'
-        Write-Host "  2) Run Debug    $(Get-DeployTarget -RepoName $RepoName -Config Debug -AppsRoot $AppsRoot)"
-        Write-Host "  3) Run Release  $(Get-DeployTarget -RepoName $RepoName -Config Release -AppsRoot $AppsRoot)"
+        Write-Host "  1) Redeploy     Build Release and deploy it to $target"
+        Write-Host "  2) Run Debug    $debugWhere"
+        Write-Host "  3) Run Release  $target"
         Write-Host '  Q) Quit'
         Write-Host '  Combine picks to deploy and run in one go: 13 = Redeploy, then Run Release.' -ForegroundColor DarkGray
         while ($true) {
@@ -616,33 +768,29 @@ function Invoke-AppRun {
 
     if ($Redeploy) {
         if (-not $plan) { throw "Invoke-AppRun: $RepoName has nothing to build (no Get-Plan match; set Plan in the run override)." }
-        foreach ($cfg in $configs) {
-            Publish-AppConfig -Repo $Repo -Plan $plan -Config $cfg -RepoName $RepoName -AppsRoot $AppsRoot -Override $ov -DryRun:$DryRun | Out-Null
-        }
+        Publish-AppConfig -Repo $Repo -Plan $plan -Config Release -RepoName $RepoName -AppsRoot $AppsRoot -Override $ov -DryRun:$DryRun | Out-Null
     }
 
-    foreach ($cfg in @($(if ($RunDebug) { 'Debug' }), $(if ($RunRelease) { 'Release' })) | Where-Object { $_ }) {
-        $target = Get-DeployTarget -RepoName $RepoName -Config $cfg -AppsRoot $AppsRoot
-        $exeName = if ($cfg -eq 'Debug' -and $ov.DebugExe) { $ov.DebugExe } elseif ($cfg -eq 'Release' -and $ov.ReleaseExe) { $ov.ReleaseExe } else { $ov.Exe }
+    if ($RunDebug) {
+        Invoke-AppRunDebug -Repo $Repo -RepoName $RepoName -Plan $plan -Override $ov -AppArgs $AppArgs -DryRun:$DryRun
+    }
+
+    if ($RunRelease) {
+        $exeName = if ($ov.ReleaseExe) { $ov.ReleaseExe } else { $ov.Exe }
         $exe = Find-AppExe -Folder $target -RepoName $RepoName -Plan $plan -Name $exeName
-        $runArgs = if ($cfg -eq 'Debug') { @(@($ov.DebugArgs) + $AppArgs | Where-Object { $_ -ne $null -and $_ -ne '' }) } else { @(@($ov.ReleaseArgs) | Where-Object { $_ -ne $null -and $_ -ne '' }) }
+        $runArgs = @(@($ov.ReleaseArgs) | Where-Object { $_ -ne $null -and $_ -ne '' })
         if (-not $exe) {
             if ($DryRun) { $exe = Join-Path $target $(if ($exeName) { $exeName } else { "$RepoName.exe" }) }
-            else { throw "Invoke-AppRun: no $cfg build of $RepoName in $target; choose 1) Redeploy first." }
+            else { throw "Invoke-AppRun: no Release build of $RepoName in $target; choose 1) Redeploy first." }
         }
         if ($DryRun) {
-            Write-Host "  would run $cfg : `"$exe`" $($runArgs -join ' ')" -ForegroundColor Yellow
-            continue
+            Write-Host "  would run Release : `"$exe`" $($runArgs -join ' ')" -ForegroundColor Yellow
+            return
         }
-        Write-Host "== Run $cfg : $exe $($runArgs -join ' ')" -ForegroundColor Cyan
-        if ($cfg -eq 'Debug') {
-            Push-Location -LiteralPath $target
-            try { & $exe @runArgs } finally { Pop-Location }
-        } else {
-            $sp = @{ FilePath = $exe; WorkingDirectory = $target }
-            if ($runArgs.Count) { $sp.ArgumentList = $runArgs }
-            Start-Process @sp
-        }
+        Write-Host "== Run Release : $exe $($runArgs -join ' ')" -ForegroundColor Cyan
+        $sp = @{ FilePath = $exe; WorkingDirectory = $target }
+        if ($runArgs.Count) { $sp.ArgumentList = $runArgs }
+        Start-Process @sp
     }
 }
 

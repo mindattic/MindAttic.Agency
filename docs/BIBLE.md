@@ -43,8 +43,8 @@ hooks, roles and scripts every MindAttic repo and every agent CLI follows.
 - `shared/hooks/` — `test-gate.py`, `commit-gate.py`, `commit-msg`, `pace-gate.py`, `context-gate.py`,
   `rl-check.py`, `log-user-input.ps1`, `quickload-on-do.ps1`.
 - `shared/roles/` — subagent role definitions (analyst, architect, implementer, planner, reviewer, ...).
-- `shared/deploy-lib.ps1`, `shared/publish-app.ps1`, `shared/templates/run.ps1` — the one deploy mechanism:
-  Debug and Release to `R:\MindAttic\Apps\<repo>\`, the 3-option run menu, `run.bat` from `Write-RunBat`.
+- `shared/deploy-lib.ps1`, `shared/release-app.ps1`, `shared/templates/run.ps1` — the one deploy mechanism:
+  Release only, flat, to `<Temp folder>\Apps\<repo>\` (MAT-T550), the 3-option run menu, `run.bat` from `Write-RunBat`.
 - `shared/docs-site/` and `.github/workflows/docs-pages.yml` — the GitHub Pages docs pipeline (HOUSE-LAW-14).
 - `prose-agent.ps1` — the portable runner (`save`, `load`, `do`, `progress`, `show`, `queue`, `quicksaves`, `alias`).
 - `clone-repo.ps1`, `install*.ps1`, `share-scripts.ps1`, `render-abilities.ps1`, `export-catalog.ps1`,

@@ -55,7 +55,7 @@ All are PowerShell, run from the workspace's `mindattic-agent-standard/` mirror 
 | `shared/unity/` | `MindAtticPublish.cs`, the Unity editor build hook used by `/publish`. |
 | `shared/vendor/` | Vendored third-party code, such as the Nexus Mods upload action. |
 
-Loose files in `shared/` include `deploy-lib.ps1` (the shared app deploy and run menu), `publish-app.ps1`,
+Loose files in `shared/` include `deploy-lib.ps1` (the shared app deploy and run menu), `release-app.ps1` (/release), `migrate-apps-flat.ps1`,
 `member-commands.ps1`, `statusline.ps1` and the Nexus and Thunderstore publishing helpers.
 
 ## Handoffs

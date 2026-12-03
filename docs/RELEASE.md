@@ -28,7 +28,7 @@ of the workspace root.
 ## 3. Done when (acceptance checks)
 1. harness — `sync-workspace-copy.ps1 -Check` reports no drift between Agency and the workspace-root mirror.
 2. exists — `docs/RELEASE.md` and `docs/BIBLE.md` describe the standard; `README.md` lists every script.
-3. harness — `publish-app.ps1 -All -DryRun` targets `R:\MindAttic\Apps` for every app-kind repo.
+3. harness — `release-app.ps1 -All -DryRun` targets `<Temp folder>\Apps` (R:\Apps) for every app-kind repo.
 4. signoff — the owner starts a CLI in any repo and the rules, commands and hooks it gets are the ones in
    `AGENTS.md`.
 

@@ -39,7 +39,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'shared\paths.ps1')
-$Viewer = Join-Path (Get-MindAtticApps) 'MindAttic.Media.Viewer\Release\MindAttic.Media.Viewer.exe'
+$Viewer = Join-Path (Get-MindAtticApps) 'MindAttic.Media.Viewer\MindAttic.Media.Viewer.exe'
 
 # A caller outside PowerShell's own parser (cmd.exe, another process invoking powershell.exe -File)
 # can't split "-Url a,b" into an array, so every list param also accepts one comma-joined string.

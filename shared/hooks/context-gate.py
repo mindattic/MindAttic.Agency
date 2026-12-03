@@ -9,7 +9,7 @@ try:
     from mindattic_paths import workspace_root, apps_root
 except Exception:  # a copy run without its sibling module keeps today's paths
     def workspace_root(): return Path(r"D:\Projects\MindAttic")
-    def apps_root(): return Path(r"R:\MindAttic\Apps")
+    def apps_root(): return Path(r"R:\Apps")
 
 DIR = Path.home() / ".claude" / "session-context"
 PERCENT = 80
@@ -1415,7 +1415,7 @@ def next_hands_out(repos, pid):
     # machine, past the old 6s, so the cheap count always stood and nagged).
     try:
         import shutil, subprocess
-        exe = os.environ.get("MINDATTIC_ORCHESTRATOR") or shutil.which("orchestrator") or str(apps_root() / "MindAttic.Orchestrator" / "Release" / "Cli" / "orchestrator.exe")
+        exe = os.environ.get("MINDATTIC_ORCHESTRATOR") or shutil.which("orchestrator") or str(apps_root() / "MindAttic.Orchestrator" / "Cli" / "orchestrator.exe")
         if not Path(exe).exists():
             return None
         env = dict(os.environ)

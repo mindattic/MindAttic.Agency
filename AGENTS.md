@@ -38,9 +38,12 @@ protocol. Common commands are implemented once, at the global level, so every re
   handoffs the same way codes do. `/quicksave <name>` sets this automatically after saving.
 - `/commit` — global, Claude Code's own `~/.claude/commands/commit.md`.
 - `/run` — global, a Claude Code built-in skill; no MindAttic-specific file needed.
-- `/deploy` — global router at `~/.claude/commands/deploy.md`: defers to the repo's own
-  `run.ps1` (renamed from `deploy.ps1`; its generated `run.bat` opens the 1 Redeploy / 2 Run Debug / 3 Run Release menu, where `13` is Deploy & Run), else routes through MindAttic.Deploy, else says plainly that the repo has no
-  automated deploy. Per-project deploy *behavior* still varies — the router doesn't.
+- `/release` — the one local deploy (source `shared/abilities/release.md`, MAT-T550): builds the repo's Release
+  version and deploys it to `<Temp folder>\Apps\<repo>` through `shared/release-app.ps1` (the repo's own `run.ps1
+  -Redeploy` when it has the shared run menu, whose `run.bat` opens 1 Redeploy / 2 Run Debug / 3 Run Release, `13`
+  being Deploy & Run). `/release all` does every app.
+- `/publish` — puts things online only: a website through MindAttic.Deploy, or a mod to NexusMods/Thunderstore. It
+  no longer builds local app copies. `/deploy` is retired and only points at `/release` and `/publish`.
 - `/progress` — a real global command at `~/.claude/commands/progress.md` that runs
   `mindattic-agent-standard/agent-progress.ps1`: every running subagent (any session or project),
   its ticket, what it is doing now, and an estimated percent done from its milestones (explore →
@@ -162,21 +165,25 @@ the same way, from the same two files at its repo root:
   `Invoke-AppRun` in `shared/deploy-lib.ps1`. All the logic lives in deploy-lib.ps1, never in the repo.
 - **`run.bat`** comes from `Write-RunBat`. A double-click opens the menu, arguments pass through, and the window
   pauses on a failure.
-- **The menu**: `1` Redeploy (build Debug and Release into `<Temp folder>\MindAttic\Apps\<repo>\Debug` and
-  `\Release`; the Temp folder is chosen at setup, e.g. `R:\`, and resolved by `shared/paths.ps1`),
-  `2` Run Debug, `3` Run Release. Picks combine. **Deploy & Run** is `13` (or `-Redeploy -RunRelease`): redeploy,
+- **One deployed copy per app, Release only (MAT-T550)**: `<Release folder>\<repo>\`, flat (no `Debug\` or
+  `Release\` inside; the Release folder is chosen at setup, default `<Temp folder>\Apps`, e.g. `R:\Apps`, and resolved
+  by `shared/paths.ps1`). A redeploy
+  replaces the build files and keeps the state the app keeps there (`DataProtection-Keys`, `Run`, `Installer`, the
+  override's `Keep` list; see `Install-DeployFolder`). `shared/migrate-apps-flat.ps1` moves the old
+  `<Temp folder>\MindAttic\Apps\<repo>\Release` layout over (dry run unless `-Apply`).
+- **The menu**: `1` Redeploy (build Release and deploy it, what `/release` does), `2` Run Debug (from the repo:
+  .NET builds Debug and runs it from `bin`; Unity/Unreal open the editor), `3` Run Release. Picks combine. **Deploy & Run** is `13` (or `-Redeploy -RunRelease`): redeploy,
   then run the installed Release copy. **Run** is `3` (or `-RunRelease`): start the installed copy without building.
   `-DryRun` prints what would be built and launched.
 - **Differences go in the override block**, or in `.agent\run.json` (the block's keys win): exe names, Debug and
-  Release arguments, pre/post-build steps, which configs to build, or a whole `Plan` when detection guesses wrong.
+  Release arguments, pre/post-build steps, paths to `Keep` across redeploys, or a whole `Plan` when detection guesses wrong.
   An unusual build goes in `.agent\publish.json` (`kind: script`). Don't fork the template.
 - **Adopt it** with `. MindAttic.Agency\shared\deploy-lib.ps1; Write-RunPs1 -Repo <repo>; Write-RunBat -Repo <repo>`
   (`-Force` replaces a hand-rolled `run.ps1`). Fill in the override block, check it with `.\run.ps1 -Redeploy
   -DryRun`, then repoint every caller of the old install path (`C:\Apps\<App>`, a scheduler job, a shortcut, another
-  app's exe path) at `<Temp folder>\MindAttic\Apps\<repo>\Release`. One commit per repo, with that repo's ticket.
+  app's exe path) at `<Temp folder>\Apps\<repo>`. One commit per repo, with that repo's ticket.
 - **Who needs one**: every repo `Get-Plan` finds something to build in. Libraries whose only exes are demos,
-  verifiers or test-vector generators don't, and neither do mods (they ship through `/publish`) or websites that
-  deploy elsewhere.
+  verifiers or test-vector generators don't, and neither do mods or websites (they go online through `/publish`).
 
 The rollout is tracked under MAT-T72 (Deploy & Run / Run) and MAT-T256 (deploys on R:), one task per repo or
 group of like repos.
@@ -185,12 +192,14 @@ group of like repos.
 
 Setup (M.ORCH-T2620) picks two full folder paths per machine: the workspace root (e.g. `D:\Projects\MindAttic\`,
 `C:\Projects\MindAttic\` on a laptop) and the Temp folder (e.g. `R:\`). Scripts never hardcode them; they ask the
-resolver, `shared/paths.ps1` (`Get-MindAtticWorkspace`, `Get-MindAtticTemp`, `Get-MindAtticApps`) or, for the hooks,
-`shared/hooks/mindattic_paths.py` (`workspace_root()`, `temp_root()`, `apps_root()`). First match wins: the user
-environment variable `MINDATTIC_WORKSPACE` / `MINDATTIC_TEMP`, then `Workspace` / `TempFolder` in
+resolver, `shared/paths.ps1` (`Get-MindAtticWorkspace`, `Get-MindAtticTemp`, `Get-MindAtticRelease`, alias
+`Get-MindAtticApps`) or, for the hooks, `shared/hooks/mindattic_paths.py` (`workspace_root()`, `temp_root()`,
+`apps_root()` = `release_root()`). A third setting, the Release folder, is where deployed apps live (MAT-T550), one
+flat Release build per app in `<Release folder>\<repo>`. First match wins: the user environment variable
+`MINDATTIC_WORKSPACE` / `MINDATTIC_TEMP` / `MINDATTIC_RELEASE`, then `Workspace` / `TempFolder` / `ReleaseFolder` in
 `%LOCALAPPDATA%\MindAttic\Setup\setup.json`, then (workspace only) the folder above this script that holds
-`mindattic-agent-standard\shared`, then today's defaults `D:\Projects\MindAttic` and `R:\`. Deployed apps live in
-`<Temp folder>\MindAttic\Apps`. In prose, say "the workspace root" or "the Temp folder" and give a rig path only as an
+`mindattic-agent-standard\shared`, then the defaults `D:\Projects\MindAttic`, `R:\` and `<Temp folder>\Apps`
+(`R:\Apps`; it was `<Temp folder>\MindAttic\Apps`). In prose, say "the workspace root" or "the Temp folder" and give a rig path only as an
 example.
 
 ## Branches
