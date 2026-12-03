@@ -209,7 +209,7 @@ function Add-PreviewWeb([string]$PageUrl, [string]$UrlTag) {
 
 function Find-PreviewCapture {
     $onPath = (Get-Command capture -ErrorAction SilentlyContinue).Source
-    @($onPath, "$env:LOCALAPPDATA\MindAttic\Capture\bin\capture.exe") |
+    @($onPath, (Join-Path (Get-MindAtticRelease) 'MindAttic.Media.Capture\Run\capture.exe'), (Join-Path (Get-MindAtticRelease) 'MindAttic.Media.Capture\capture.exe'), "$env:LOCALAPPDATA\MindAttic\Capture\bin\capture.exe") |
         Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -First 1
 }
 function Add-PreviewShot([string[]]$Target, [string]$Tag) {
