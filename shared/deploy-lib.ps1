@@ -95,6 +95,8 @@
                                    Configs      no longer used: Redeploy builds Release only (a list naming Debug
                                                 gets a one-line note)
                                    Plan         a Get-Plan-shaped hashtable to use instead of detection
+                                   InstallFolder  the folder the menu names, for an app whose deploy folder is only a
+                                                stage it installs from (MindAttic.Orchestrator; MAT-T564)
 
     The standard run.ps1 / run.bat pair (MAT-T279):
       Write-RunPs1               Copies shared\templates\run.ps1 into a repo (kept if one exists, -Force replaces):
@@ -761,10 +763,12 @@ function Invoke-AppRun {
         # The menu (MAT-T564): 1 Release = what /release does, 2 Run = the installed Release copy, 3 Quit. Debug runs
         # aren't offered here; -RunDebug still works for scripts and anyone who wants it.
         $kind = if ($plan) { $plan.Kind } else { 'nothing to build' }
+        # An app that stages its build and installs it elsewhere names its real install folder (override InstallFolder).
+        $shown = if ($ov.InstallFolder) { $ov.InstallFolder } else { $target }
         Write-Host ''
         Write-Host "  $RepoName  ($kind)" -ForegroundColor Cyan
-        Write-Host "  1) Release  Build Release and deploy it to $target (what /release does)"
-        Write-Host "  2) Run      Start the deployed copy in $target"
+        Write-Host "  1) Release  Build Release and deploy it to $shown (what /release does)"
+        Write-Host "  2) Run      Start the deployed copy in $shown"
         Write-Host '  3) Quit'
         Write-Host '  12 = Release, then Run.' -ForegroundColor DarkGray
         while ($true) {
