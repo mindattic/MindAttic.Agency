@@ -77,9 +77,12 @@ $hasPages = ($LASTEXITCODE -eq 0)
 $ErrorActionPreference = 'Stop'
 if (-not $hasPages) {
     gh api -X POST "repos/$Owner/$name/pages" -f build_type=workflow | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "[adopt] enabling GitHub Pages for $name failed (exit $LASTEXITCODE)" }
     Write-Host "[adopt] enabled GitHub Pages (workflow)"
 } else {
     gh api -X PUT "repos/$Owner/$name/pages" -f build_type=workflow | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "[adopt] setting GitHub Pages to workflow builds for $name failed (exit $LASTEXITCODE)" }
 }
 gh repo edit "$Owner/$name" --homepage $siteUrl | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "[adopt] setting $name's homepage failed (exit $LASTEXITCODE)" }
 Write-Host "[adopt] $name -> $siteUrl"

@@ -6,12 +6,13 @@ Generic, provider-agnostic "tell every other CLI a ticket just closed" broadcast
 Reuses the nudge mechanism MindAttic.Orchestrator's own Daemon already relies on
 (MindAttic.Orchestrator/src/MindAttic.Orchestrator.Core/Sessions/CliNudges.cs, M.ORCH-T864):
 a nudge-<pid>-<kind>.txt file dropped in the shared session-context directory is picked up by
-`shared/hooks/context-gate.py`'s take_nudges() and folded into that PID's own next turn as hook
+the context gate's take_nudges() and folded into that PID's own next turn as hook
 context - never typed into its input box, and never gated on which CLI product owns that PID,
-because take_nudges() keys purely on MINDATTIC_CLI_PID / the OS pid. Since install-hooks.ps1
-(MAT-T94) already points Claude's, Codex's, Kimi's and agy's hooks at this one shared
-context-gate.py, writing one of these files reaches whichever of those four products happens to
-own that pid - with no per-product branch needed here.
+because take_nudges() keys purely on MINDATTIC_CLI_PID / the OS pid. The context gate is
+~/.claude/context-gate.py, generated and installed by MindAttic.Orchestrator (`orchestrator`
+setup), no longer shipped in this repo (MAT-T558). Claude's, Codex's, Kimi's and agy's hooks all
+point at that one live copy, so writing one of these files reaches whichever of those four
+products happens to own that pid - with no per-product branch needed here.
 
 This script finds every CLI process currently known to be alive (any state.json under the shared
 session-context directory, deduped by pid, filtered to pids a live process still answers to) and
@@ -22,8 +23,8 @@ Limits, stated plainly rather than assumed away:
   context-gate.py's own take_nudges() constant) - a CLI idle longer than that simply never sees it.
   The ticket database itself (`tickets ticket show <ID> --json`) stays the durable, no-expiry record;
   this is a best-effort "find out sooner" layer on top of it, not a replacement for it.
-- Only reaches pids that have ever run the shared context-gate.py (so written a state.json here).
-  A CLI that has never run a single turn since being wired to the shared hooks has no state.json
+- Only reaches pids that have ever run the context gate (so written a state.json here).
+  A CLI that has never run a single turn since being wired to the context gate has no state.json
   yet and is invisible to this script until it does.
 
 .PARAMETER TicketId

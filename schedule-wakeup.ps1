@@ -58,7 +58,7 @@ This script:
      a "wakeup-logs" folder created ALONGSIDE -WorkDir, i.e. its sibling, so logs never pollute a
      git-tracked repo checkout), deletes its own scheduled task (`schtasks /delete`), then deletes
      itself - nothing lingers but the log.
-  3. Registers that wrapper as a ONE-SHOT scheduled task (`schtasks /create /sc once`).
+  3. Registers that wrapper as a ONE-SHOT scheduled task (`Register-ScheduledTask`, a -Once trigger).
 
 .PARAMETER Cli
   Which CLI to re-invoke: claude, codex, kimi, or agy.
@@ -219,15 +219,21 @@ Remove-Item -LiteralPath `$PSCommandPath -Force -ErrorAction SilentlyContinue
 
 Set-Content -LiteralPath $wrapperPath -Value $wrapperContent -Encoding utf8
 
-$startDate = $fireTime.ToString('MM/dd/yyyy')
-$startTime = $fireTime.ToString('HH:mm')
-$tr = "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$wrapperPath`""
+# Registered from a [datetime], not schtasks /sd: schtasks reads /sd in the system's short-date format, so a fixed
+# MM/dd/yyyy lands on the wrong day (or is refused) on a dd/MM locale. Same context schtasks /create gave it: the
+# current user, interactive (only while logged on), limited run level; -Force replaces a same-named task like /f.
+$action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -ExecutionPolicy Bypass -File `"$wrapperPath`""
+$trigger = New-ScheduledTaskTrigger -Once -At $fireTime
+$principal = New-ScheduledTaskPrincipal -UserId "$env:USERDOMAIN\$env:USERNAME" -LogonType Interactive -RunLevel Limited
 
 Write-Output "Scheduling '$TaskName' to fire $Cli in '$WorkDir' at $fireTime ..."
 Write-Output "  wrapper: $wrapperPath"
 Write-Output "  log:     $(Join-Path $LogDir $logFileName)"
 
-schtasks /create /tn $TaskName /tr $tr /sc once /sd $startDate /st $startTime /f
-if ($LASTEXITCODE -ne 0) { throw "schtasks /create failed (exit $LASTEXITCODE)." }
+try {
+  Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $trigger -Principal $principal -Force | Out-Null
+} catch {
+  throw "Register-ScheduledTask failed for '$TaskName': $($_.Exception.Message)"
+}
 
 Write-Output "Scheduled. Cancel with: schedule-wakeup.ps1 -Cancel $TaskName"

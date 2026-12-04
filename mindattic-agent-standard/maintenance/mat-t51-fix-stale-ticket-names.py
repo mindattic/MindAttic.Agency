@@ -225,7 +225,7 @@ def query_sqlserver(server, database, sql):
         path = f.name
     try:
         out = subprocess.run(
-            ["sqlcmd", "-S", server, "-d", database, "-E", "-C", "-i", path, "-s", "\x1f", "-y", "0"],
+            ["sqlcmd", "-b", "-S", server, "-d", database, "-E", "-C", "-i", path, "-s", "\x1f", "-y", "0"],
             # -y 0: don't truncate nvarchar(max) at 256 chars. sqlcmd refuses -y with -W or -h; with -y 0 it
             # prints no header and pads nothing, so neither is needed.
             capture_output=True, text=True, check=True,
@@ -247,7 +247,7 @@ def run_sqlserver_script(server, database, script):
         f.write(script)
         path = f.name
     try:
-        subprocess.run(["sqlcmd", "-S", server, "-d", database, "-E", "-C", "-i", path], check=True)
+        subprocess.run(["sqlcmd", "-b", "-S", server, "-d", database, "-E", "-C", "-i", path], check=True)
     finally:
         os.unlink(path)
 

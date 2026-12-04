@@ -208,7 +208,8 @@ function Read-FrontmatterFile {
         if ($val -match '^\[(.*)\]$') {
             $fm[$key] = @($Matches[1] -split ',\s*' | ForEach-Object { $_.Trim().Trim("'").Trim('"') } | Where-Object { $_ })
         } elseif ($val -match '^"(.*)"$') {
-            $fm[$key] = $Matches[1]
+            # Undo the YAML double-quote escapes, so rendering escapes once, not twice (MAT-T558).
+            $fm[$key] = $Matches[1] -replace '\\(["\\])', '$1'
         } else {
             $fm[$key] = $val
         }
@@ -245,9 +246,12 @@ Write-Output "render-abilities: read $($abilities.Count) abilities from $abiliti
 # =================================================================================================
 # Claude: regenerate shared/commands/<name>.md (and one per alias), then sync into ~/.claude/commands
 # =================================================================================================
+# A YAML double-quoted value: backslashes first, then quotes (MAT-T558).
+function ConvertTo-YamlQuoted([string]$value) { return ($value -replace '\\', '\\') -replace '"', '\"' }
+
 function Format-ClaudeFrontmatterValue([string]$value) {
     if ($value -match '[:#]' -or $value.StartsWith('"') -or $value.StartsWith('[')) {
-        return '"' + ($value -replace '"', '\"') + '"'
+        return '"' + (ConvertTo-YamlQuoted $value) + '"'
     }
     return $value
 }
@@ -257,7 +261,7 @@ function Format-ClaudeCommand($Ability) {
     $fm = [System.Collections.Generic.List[string]]::new()
     $fm.Add('---')
     $fm.Add("description: $(Format-ClaudeFrontmatterValue $Ability.Description)")
-    if ($null -ne $Ability.ArgumentHint) { $fm.Add('argument-hint: "' + ($Ability.ArgumentHint -replace '"', '\"') + '"') }
+    if ($null -ne $Ability.ArgumentHint) { $fm.Add('argument-hint: "' + (ConvertTo-YamlQuoted $Ability.ArgumentHint) + '"') }
     if ($Ability.ClaudeAllowedTools) { $fm.Add("allowed-tools: $($Ability.ClaudeAllowedTools)") }
     if ($Ability.ClaudeDisableModelInvocation) { $fm.Add('disable-model-invocation: true') }
     $fm.Add('---')
@@ -491,11 +495,11 @@ if (Test-Path -LiteralPath $CodexHome) {
         $dir = Join-Path $codexSkillsDir $a.Name
         New-Item -ItemType Directory -Force -Path $dir | Out-Null
         $descBits = [System.Collections.Generic.List[string]]::new()
-        $descBits.Add(($a.Description -replace '"', '\"'))
+        $descBits.Add($a.Description)
         if ($a.ArgumentHint) { $descBits.Add("Argument hint: $($a.ArgumentHint).") }
         if ($a.Aliases.Count -gt 0) { $descBits.Add('Also invoked as: ' + (($a.Aliases | ForEach-Object { "/$_" }) -join ', ') + '.') }
         $bodyText = $a.Body.Trim()
-        $skill = '---' + "`n" + "name: $($a.Name)" + "`n" + 'description: "' + ($descBits -join ' ') + '"' + "`n" + '---' + "`n`n" + $bodyText + "`n"
+        $skill = '---' + "`n" + "name: $($a.Name)" + "`n" + 'description: "' + (ConvertTo-YamlQuoted ($descBits -join ' ')) + '"' + "`n" + '---' + "`n`n" + $bodyText + "`n"
         $dest = Join-Path $dir 'SKILL.md'
         $renderedCodex.Add($a.Name)
         if ((Test-Path -LiteralPath $dest) -and ([IO.File]::ReadAllText($dest) -eq $skill)) { continue }
@@ -534,11 +538,11 @@ if (Test-Path -LiteralPath $KimiHome) {
         $dir = Join-Path $kimiSkillsDir $a.Name
         New-Item -ItemType Directory -Force -Path $dir | Out-Null
         $descBits = [System.Collections.Generic.List[string]]::new()
-        $descBits.Add(($a.Description -replace '"', '\"'))
+        $descBits.Add($a.Description)
         if ($a.ArgumentHint) { $descBits.Add("Argument hint: $($a.ArgumentHint).") }
         if ($a.Aliases.Count -gt 0) { $descBits.Add('Also invoked as: ' + (($a.Aliases | ForEach-Object { "/$_" }) -join ', ') + '.') }
         $bodyText = $a.Body.Trim()
-        $skill = '---' + "`n" + "name: $($a.Name)" + "`n" + 'description: "' + ($descBits -join ' ') + '"' + "`n" + '---' + "`n`n" + $bodyText + "`n"
+        $skill = '---' + "`n" + "name: $($a.Name)" + "`n" + 'description: "' + (ConvertTo-YamlQuoted ($descBits -join ' ')) + '"' + "`n" + '---' + "`n`n" + $bodyText + "`n"
         $dest = Join-Path $dir 'SKILL.md'
         $renderedKimi.Add($a.Name)
         if ((Test-Path -LiteralPath $dest) -and ([IO.File]::ReadAllText($dest) -eq $skill)) { continue }
@@ -571,12 +575,12 @@ if (Test-Path -LiteralPath $AgyHome) {
         $dir = Join-Path $agySkillsDir $a.Name
         New-Item -ItemType Directory -Force -Path $dir | Out-Null
         $descBits = [System.Collections.Generic.List[string]]::new()
-        $descBits.Add(((ConvertTo-AgyModelActivatedText $a.Description) -replace '"', '\"'))
+        $descBits.Add((ConvertTo-AgyModelActivatedText $a.Description))
         if ($a.ArgumentHint) { $descBits.Add("Argument hint: $($a.ArgumentHint).") }
         if ($a.Aliases.Count -gt 0) { $descBits.Add('Also invoked as: ' + (($a.Aliases | ForEach-Object { "/$_" }) -join ', ') + '.') }
         $bodyText = ConvertTo-AgyModelActivatedText ($a.Body.Trim())
         if ($a.Body.Contains('$ARGUMENTS')) { $bodyText = $agyArgNote + "`n`n" + $bodyText }
-        $skill = '---' + "`n" + "name: $($a.Name)" + "`n" + 'description: "' + ($descBits -join ' ') + '"' + "`n" + '---' + "`n`n" + $bodyText + "`n"
+        $skill = '---' + "`n" + "name: $($a.Name)" + "`n" + 'description: "' + (ConvertTo-YamlQuoted ($descBits -join ' ')) + '"' + "`n" + '---' + "`n`n" + $bodyText + "`n"
         $dest = Join-Path $dir 'SKILL.md'
         $renderedAgy.Add($a.Name)
         if ((Test-Path -LiteralPath $dest) -and ([IO.File]::ReadAllText($dest) -eq $skill)) { continue }

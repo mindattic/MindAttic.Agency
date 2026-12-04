@@ -1,7 +1,19 @@
 #!/bin/sh
 # MindAttic commit lock (MAT-T135): releases the per-repo lock shared/hooks/pre-commit took before this
-# commit was built. Safe to clear unconditionally: the lock itself is what serializes commits in this
-# repo, so by the time this runs no other commit can be holding a lock it only just acquired.
+# commit was built. Only the commit that took it may free it: rebase, cherry-pick, revert and
+# commit --no-verify run post-commit without pre-commit, and must not free another commit's live lock.
+# The owner file's third field is pre-commit's token ($PPID:GIT_AUTHOR_DATE); with no GIT_AUTHOR_DATE
+# to match, the lock is left alone while a sequencer is active.
 lockdir="$(git rev-parse --git-dir)/mindattic-commit.lock"
+[ -d "$lockdir" ] || exit 0
+if [ -n "$GIT_AUTHOR_DATE" ]; then
+  token=$(printf '%s:%s' "$PPID" "$GIT_AUTHOR_DATE" | tr ' ' '_')
+  owner=$(awk '{print $3}' "$lockdir/owner" 2>/dev/null)
+  [ "$owner" = "$token" ] || exit 0
+else
+  for p in rebase-merge rebase-apply sequencer CHERRY_PICK_HEAD REVERT_HEAD; do
+    [ -e "$(git rev-parse --git-path "$p")" ] && exit 0
+  done
+fi
 rm -rf "$lockdir" 2>/dev/null
 exit 0

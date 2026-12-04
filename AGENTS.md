@@ -122,16 +122,19 @@ to every CLI's own convention, rather than hand-maintained per provider:
     (confirmed empirically; it is *not* `~/.agy` or `~/.antigravity`, and it is a different
     directory from Gemini CLI's own `~/.gemini/settings.json`).
 - **Hooks** (pacing/context-gate/rate-limit banner): canonical scripts live at `shared/hooks/`
-  (`pace-gate.py`, `context-gate.py`, `rl-check.py`, `log-user-input.ps1`, and MAT-T121's
+  (`pace-gate.py`, `rl-check.py`, `log-user-input.ps1`, and MAT-T121's
   `test-gate.py` + `test-gate-patterns.json`) — previously loose,
   untracked files with no backup. `install-hooks.ps1` repoints Claude's `settings.json`, Codex's
-  `hooks.json`, Kimi's `config.toml`, and agy's `hooks.json` at this one shared copy.
+  `hooks.json`, Kimi's `config.toml`, and agy's `hooks.json` at this one shared copy. The context
+  gate is not shipped here: MindAttic.Orchestrator generates and installs it (`orchestrator` setup,
+  `AgentGate.cs`) at `~/.claude/context-gate.py` (+ `context_gate_impl.py`), and every CLI's hook
+  points at that live copy (MAT-T558).
 - **What's actually confirmed to work, per CLI, per hook/mechanism** — including real gotchas (e.g.
   agy's hook commands must NOT be double-quoted on Windows) and what's still unverified (Kimi's
   `PreToolUse` deny enforcement couldn't be exercised — its default login has no funded account;
   agy's deny enforcement, and Codex's `SubagentStart`/`SubagentStop`/`Notification` events, are
   likewise unverified) — is tracked in **`docs/hook-contract-matrix.md`**. Read it before assuming
-  a hook "works" on a non-Claude CLI; `context-gate.py` deliberately no-ops for any provider other
+  a hook "works" on a non-Claude CLI; the Orchestrator's `~/.claude/context-gate.py` deliberately no-ops for any provider other
   than Claude today (it exits immediately rather than claiming parity it doesn't have).
 - Claude Code's own behavior is unchanged by any of this — verified directly (a live tool call
   still succeeds after every repoint) rather than assumed.
@@ -249,8 +252,10 @@ architecture first, then the stories between stories, proposals reviewed); **com
 `docs/CODE_LEDGER.md`; every source file accounted for by a story in the tree; code nothing accounts for is debt, filed
 as a `debt` story to abstract and rebuild, or a removal task); **membranes** (`tickets membranes <repo> --apply`; every
 container with two or more parts gets one `membrane` story that requires its siblings and joins them, so features join
-stories and epics join features); **build** (order by prerequisites, not by priority, MAT-T486: a leaf with no open
-`requires` is built as soon as it's combed; open leaves in waves, membranes last); **record** (one row in
+stories and epics join features; a roll-up that finds one missing files it itself, M.TIX-T797); **build** (bottom-up in
+waves, MAT-T486: a leaf with no open `requires` is built as soon as it's combed; dispatch ranks by build wave after an
+explicit priority and the milestone tier, ahead of graph weight and newest-first, with prerequisites always pulled
+ahead, M.ORCH-T2695; membranes last); **record** (one row in
 `docs/buildup/RESULTS.md`, including any refinement to the method). `tickets plan check <repo>` says what the plan
 still lacks (acceptance, a why, parts, membranes, ledger) and exits 1 until nothing is; `tickets ticket why <ID> "..."`
 records a story's why. The scripts in `shared/buildup/` forward to these commands.

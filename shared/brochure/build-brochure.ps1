@@ -149,7 +149,7 @@ foreach ($s in (Get-List $b 'screenshots')) {
     if (-not $src) { continue }
     if ($src -match '^[a-z]+://') { Write-Warning "screenshot '$src' skipped: only files in the repo are published"; continue }
     $full = [IO.Path]::GetFullPath([IO.Path]::Combine($Root, $src))
-    if (-not $full.StartsWith($Root, [StringComparison]::OrdinalIgnoreCase)) { Write-Warning "screenshot '$src' skipped: outside the repo"; continue }
+    if (-not $full.StartsWith($Root.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase)) { Write-Warning "screenshot '$src' skipped: outside the repo"; continue }
     if (-not (Test-Path -LiteralPath $full -PathType Leaf)) { Write-Warning "screenshot '$src' skipped: not found"; continue }
     $ext = [IO.Path]::GetExtension($full).ToLower()
     if ($imgExt -notcontains $ext) { Write-Warning "screenshot '$src' skipped: not an image"; continue }

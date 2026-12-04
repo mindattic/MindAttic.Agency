@@ -15,6 +15,7 @@
     This repo is the one source of truth: every tracked file here (other than its own repo-local .agent/
     state, .github/ workflows, .gitignore and docs/USER_STORIES.md -- none of which belong in the shared
     standard) should be byte-identical to its counterpart under the workspace root's mindattic-agent-standard/.
+    A mirror file the workspace root repo tracks but this repo no longer has (deleted or renamed here) is removed.
 
 .PARAMETER WorkspaceRoot
     Defaults to this repo's own parent folder (the convention clone-repo.ps1/export-catalog.ps1 already
@@ -36,17 +37,31 @@ $target = Join-Path $WorkspaceRoot 'mindattic-agent-standard'
 
 function Get-Md5([string]$path) { (Get-FileHash -LiteralPath $path -Algorithm MD5).Hash.ToLowerInvariant() }
 
+function Test-Shared([string]$rel) {
+    $rel -ne '.gitignore' -and
+    $rel -ne 'docs/USER_STORIES.md' -and
+    $rel -notlike '.agent/*' -and
+    $rel -notlike '.github/*'
+}
+
 Push-Location $PSScriptRoot
 try {
-    $files = @(git ls-files | Where-Object {
-        $_ -ne '.gitignore' -and
-        $_ -ne 'docs/USER_STORIES.md' -and
-        $_ -notlike '.agent/*' -and
-        $_ -notlike '.github/*'
-    })
+    $files = @(git -c core.quotepath=off ls-files | Where-Object { Test-Shared $_ })
 } finally {
     Pop-Location
 }
+
+# Mirror files the root repo tracks whose Agency counterpart was deleted or renamed: left behind, a deleted hook stays
+# live. Only root-tracked files are candidates, so untracked or ignored local files in the mirror are never touched,
+# and only ones this repo's history has, so a file added to the mirror alone (never here) is not mistaken for one.
+$known = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
+foreach ($rel in $files) { [void]$known.Add($rel) }
+$prefix = 'mindattic-agent-standard/'
+$orphans = @(git -C $WorkspaceRoot -c core.quotepath=off ls-files -- $prefix | ForEach-Object {
+    if ($_.StartsWith($prefix)) { $_.Substring($prefix.Length) }
+} | Where-Object { (Test-Shared $_) -and -not $known.Contains($_) -and
+    (Test-Path -LiteralPath (Join-Path $target ($_ -replace '/', [IO.Path]::DirectorySeparatorChar)) -PathType Leaf) -and
+    (git -C $PSScriptRoot log -1 --format=%h -- $_) })
 
 $drift = @()
 foreach ($rel in $files) {
@@ -64,15 +79,25 @@ foreach ($rel in $files) {
         Copy-Item -LiteralPath $src -Destination $dest -Force
     }
 }
+foreach ($rel in $orphans) {
+    $drift += $rel
+    if ($Check) {
+        Write-Output "drift: $rel (gone from this repo)"
+    } else {
+        Write-Output "remove: $rel"
+        Remove-Item -LiteralPath (Join-Path $target ($rel -replace '/', [IO.Path]::DirectorySeparatorChar)) -Force
+    }
+}
 
 if ($Check) {
     if ($drift.Count -eq 0) { Write-Output "mindattic-agent-standard is in sync with $PSScriptRoot." }
     else {
-        Write-Output "$($drift.Count) file(s) under mindattic-agent-standard differ from or are missing from this repo; run sync-workspace-copy.ps1 (no -Check) to fix."
+        Write-Output "$($drift.Count) file(s) under mindattic-agent-standard differ from, are missing from or are gone from this repo; run sync-workspace-copy.ps1 (no -Check) to fix."
         exit 1
     }
 } elseif ($drift.Count -eq 0) {
     Write-Output 'Already in sync; nothing copied.'
 } else {
-    Write-Output "Copied $($drift.Count) file(s) to $target."
+    $copied = $drift.Count - $orphans.Count
+    Write-Output "Copied $copied file(s) to $target; removed $($orphans.Count)."
 }

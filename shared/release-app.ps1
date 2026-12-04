@@ -37,6 +37,7 @@ param(
 if (-not $Root) { . (Join-Path $PSScriptRoot 'paths.ps1'); $Root = Get-MindAtticWorkspace }
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'deploy-lib.ps1')
+$appsRootGiven = [bool]$AppsRoot
 if (-not $AppsRoot) { $AppsRoot = $DeployLibAppsRoot }
 
 # -All never releases these: workspace-repos.json kinds with nothing to run, and archived repos (the other SpaceGod
@@ -45,7 +46,7 @@ $skipKinds = 'library', 'site', 'hardware'
 $archived = 'Unreal.SpaceGod'
 
 function Get-RepoRoot([string]$name) {
-    if (-not $name) { $top = git rev-parse --show-toplevel 2>$null; if (-not $top) { throw 'Not in a git repo; pass -Repo.' }; return (Resolve-Path $top).Path }
+    if (-not $name) { $top = & { $ErrorActionPreference = 'Continue'; git rev-parse --show-toplevel 2>$null }; if (-not $top) { throw 'Not in a git repo; pass -Repo.' }; return (Resolve-Path $top).Path }
     if (Test-Path $name) { return (Resolve-Path $name).Path }
     $p = Join-Path $Root $name
     if (Test-Path $p) { return $p }
@@ -97,9 +98,15 @@ function Invoke-RepoRelease([string]$repo) {
             Install-DeployFolder -Stage $stage -Target $target -Keep @($ov.Keep) | Out-Null
             Write-PublishSidecar -Repo $repo -Target $target -Mode release -Config Release -Kind $plan.Kind
         } elseif (Test-RunMenu $repo) {
-            $global:LASTEXITCODE = 0
-            & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $repo 'run.ps1') -Redeploy -DryRun:$DryRun | Out-Host
-            if ($LASTEXITCODE) { throw "run.ps1 -Redeploy failed ($LASTEXITCODE)" }
+            $runArgs = @('-Redeploy')
+            if ($DryRun) { $runArgs += '-DryRun' }
+            $oldRelease = $env:MINDATTIC_RELEASE
+            if ($appsRootGiven) { $env:MINDATTIC_RELEASE = $AppsRoot }
+            try {
+                $global:LASTEXITCODE = 0
+                & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $repo 'run.ps1') @runArgs | Out-Host
+                if ($LASTEXITCODE) { throw "run.ps1 -Redeploy failed ($LASTEXITCODE)" }
+            } finally { if ($appsRootGiven) { $env:MINDATTIC_RELEASE = $oldRelease } }
         } else {
             Publish-AppConfig -Repo $repo -Plan $plan -RepoName $name -AppsRoot $AppsRoot -Override $ov -DryRun:$DryRun | Out-Null
         }

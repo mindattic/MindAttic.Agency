@@ -57,10 +57,12 @@ foreach ($app in $apps) {
     }
     $manifest = @()
     foreach ($m in $moves | Where-Object { $_.Build }) {
+        $m.Files = @()
         if ($m.Item.PSIsContainer) {
             $base = $m.Item.FullName.Substring($release.Length + 1)
-            $manifest += @(Get-ChildItem -LiteralPath $m.Item.FullName -Recurse -File -Force | ForEach-Object { Join-Path $base $_.FullName.Substring($m.Item.FullName.Length + 1) })
-        } elseif ($m.Item.Name -ne '.publish.json') { $manifest += $m.Item.Name }
+            $m.Files = @(Get-ChildItem -LiteralPath $m.Item.FullName -Recurse -File -Force | ForEach-Object { Join-Path $base $_.FullName.Substring($m.Item.FullName.Length + 1) })
+        } elseif ($m.Item.Name -ne '.publish.json') { $m.Files = @($m.Item.Name) }
+        $manifest += $m.Files
     }
     $state = @($moves | Where-Object { -not $_.Build } | ForEach-Object { $_.Item.Name })
     $hasDebug = Test-Path -LiteralPath (Join-Path $old 'Debug')
@@ -73,8 +75,23 @@ foreach ($app in $apps) {
     if ($running) { Write-Host "    -Apply would skip it while these run from it: $runText" -ForegroundColor Yellow }
     if ($Apply) {
         New-Item -ItemType Directory -Force $new | Out-Null
-        foreach ($m in $moves) { Move-Item -LiteralPath $m.Item.FullName -Destination (Join-Path $new $m.Item.Name) }
-        Set-Content -LiteralPath (Join-Path $new '.deploy-manifest.txt') -Value $manifest -Encoding UTF8
+        $crossDrive = [IO.Path]::GetPathRoot($old) -ne [IO.Path]::GetPathRoot($new)
+        $moved = @()
+        try {
+            foreach ($m in $moves) {
+                $dest = Join-Path $new $m.Item.Name
+                if ($crossDrive -and $m.Item.PSIsContainer) {
+                    Copy-Item -LiteralPath $m.Item.FullName -Destination $dest -Recurse -Force
+                    $moved += $m
+                    Remove-Item -LiteralPath $m.Item.FullName -Recurse -Force
+                } else {
+                    Move-Item -LiteralPath $m.Item.FullName -Destination $dest
+                    $moved += $m
+                }
+            }
+        } finally {
+            Set-Content -LiteralPath (Join-Path $new '.deploy-manifest.txt') -Value @($moved | Where-Object { $_.Build } | ForEach-Object { $_.Files }) -Encoding UTF8
+        }
         if ($hasDebug) { Remove-Item -LiteralPath (Join-Path $old 'Debug') -Recurse -Force }
         if ((Test-Path -LiteralPath $release) -and -not (Get-ChildItem -LiteralPath $release -Force)) { Remove-Item -LiteralPath $release -Force }
         if (-not (Get-ChildItem -LiteralPath $old -Force)) { Remove-Item -LiteralPath $old -Force }

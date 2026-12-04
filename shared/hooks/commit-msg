@@ -1,5 +1,17 @@
 #!/bin/sh
 # MindAttic commit rule: every commit's subject ends with an existing ticket ID, e.g. "... (M.ORCH-T12)".
+
+# A refused commit never reaches post-commit, so free the commit lock pre-commit took for it (MAT-T135) rather than
+# leave it to go stale: only when its owner token is this commit's, computed the way pre-commit and post-commit do.
+free_commit_lock() {
+  [ -n "$GIT_AUTHOR_DATE" ] || return 0
+  lockdir="$(git rev-parse --git-dir)/mindattic-commit.lock"
+  token=$(printf '%s:%s' "$PPID" "$GIT_AUTHOR_DATE" | tr ' ' '_')
+  [ "$(awk '{print $3}' "$lockdir/owner" 2>/dev/null)" = "$token" ] && rm -rf "$lockdir" 2>/dev/null
+  return 0
+}
+trap 'rc=$?; [ "$rc" -eq 0 ] || free_commit_lock; exit "$rc"' EXIT
+
 subject=$(sed 's/\r$//' "$1" | grep -v '^#' | sed '/^[[:space:]]*$/d' | head -n 1)
 
 case "$subject" in

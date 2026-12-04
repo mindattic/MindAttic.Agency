@@ -375,11 +375,27 @@ SURE_RX = re.compile(TICKETS_CMD + r"(?:working|close)\s+(" + ID + r")", re.I)
 GUESS_RX = re.compile(TICKETS_CMD + r"(?:show|note)\s+(" + ID + r")", re.I)
 GIT_COMMIT_RX = re.compile(r"(?:^|[\s&\"'(])git(?:\.exe)?[\"']?(?:\s+(?:-C\s+(?:\"[^\"]*\"|'[^']*'|\S+)|-c\s+\S+|--\S+))*\s+commit\b", re.I)
 SUBJECT_ID_RX = re.compile(r"\((" + ID + r")\)")
+MSG_ARG_RX = re.compile(r"""(?:^|\s)(?:-m|--message)(?:=|\s*)(?:"((?:[^"\\]|\\.)*)"|'([^']*)'|@'[^\S\n]*\n(.*?)\n'@|@"[^\S\n]*\n(.*?)\n"@)""", re.S)
 FORCE_CLOSE_RX = re.compile(r"MINDATTIC_FORCE_CLOSE\s*=\s*['\"]?(?:1|true|yes)\b", re.I)
 MESH_OVERRIDE_RX = re.compile(r"MINDATTIC_MESH_OVERRIDE\s*=\s*['\"]?(?:1|true|yes)\b", re.I)
 GIT_PUSH_RX = re.compile(r"(?:^|[\s&\"'(])git(?:\.exe)?[\"']?(?:\s+(?:-C\s+(?:\"[^\"]*\"|'[^']*'|\S+)|-c\s+\S+|--\S+))*\s+push\b", re.I)
 CLAIM_CMD_RX = re.compile(r"(?:^|[\s&\"'(/\\])orchestrator(?:\.exe)?[\"']?\s+(?:claim\s+(" + ID + r")|next\b[^;&|\n]*--claim)", re.I)
 MESH_TRAILER = "Mesh-Claim"
+
+def commit_subject_id(command):
+    """The ticket a `git commit` records: like commit-msg, the last (ID) on the subject (first line of the first -m)."""
+    gm = GIT_COMMIT_RX.search(command)
+    vm = MSG_ARG_RX.search(command, gm.end() if gm else 0)
+    if vm:
+        value = next(g for g in vm.groups() if g is not None)
+        if re.match(r"\$\(\s*cat\s*<<", value):
+            value = value.split("\n", 1)[1] if "\n" in value else ""
+        subject = next((l for l in value.splitlines() if l.strip()), "")
+        ids = SUBJECT_ID_RX.findall(subject)
+        if ids:
+            return ids[-1].upper()
+    sm = SUBJECT_ID_RX.search(command)
+    return sm.group(1).upper() if sm else None
 
 def dirs_named(command, cwd):
     """The folders a command works in: cwd, each `cd <dir>`, each `git -C <dir>`, each `Set-Location <dir>`."""
@@ -827,8 +843,7 @@ def handle(data, provider="claude", event_arg=None):
         save_actor(a)
         return deny(provider, event, reason)
     if GIT_COMMIT_RX.search(strip_bodies(command)):
-        sm = SUBJECT_ID_RX.search(command)
-        tid = sm.group(1).upper() if sm else None
+        tid = commit_subject_id(command)
         learn_ticket(a, tid, SURE)
         p = STATE_DIR / f"commit-{safe(sid)}.json"
         marks = [x for x in (read_json(p, []) or []) if now() - float(x.get("at") or 0) <= MARKER_SECS]

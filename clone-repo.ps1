@@ -43,7 +43,9 @@ if (Test-Path -LiteralPath $target) {
   Write-Output "$target already exists - skipping clone, still tagging and restarting."
 } else {
   New-Item -ItemType Directory -Path $WorkspaceRoot -Force | Out-Null
-  git clone --recurse-submodules "https://github.com/$fullName.git" $target
+  # git writes its progress to stderr; under 'Stop' Windows PowerShell turns that into a terminating
+  # error after a clone that worked, so the exit code is the only judge here (MAT-T558).
+  & { $ErrorActionPreference = 'Continue'; git clone --recurse-submodules "https://github.com/$fullName.git" $target 2>&1 | ForEach-Object { "$_" } }
   if ($LASTEXITCODE -ne 0) { throw "git clone failed (exit $LASTEXITCODE)." }
 }
 

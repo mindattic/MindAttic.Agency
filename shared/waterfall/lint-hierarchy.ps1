@@ -23,6 +23,7 @@ $ErrorActionPreference = 'Stop'
 if (-not $OutDir) { $OutDir = Join-Path $WorkspaceRoot 'docs\waterfall' }
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 $all = tickets ticket list --root $WorkspaceRoot --json | ConvertFrom-Json
+if ($LASTEXITCODE -ne 0 -or -not $all) { throw "tickets ticket list failed (exit $LASTEXITCODE): not writing an empty lint (MAT-T558)" }
 $kids = @{}
 foreach ($t in $all) { if ($t.parent) { if (-not $kids.ContainsKey($t.parent)) { $kids[$t.parent] = @() }; $kids[$t.parent] += $t } }
 $targets = @($all | Where-Object { $_.status -eq 'open' -and ($_.level -eq 'epic' -or $_.level -eq 'feature' -or ($_.labels -contains 'epic')) })

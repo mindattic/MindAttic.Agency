@@ -1,8 +1,11 @@
 # Hook contract matrix
 
 Per-CLI confirmed/unverified behavior for the shared lifecycle hooks
-(`shared/hooks/pace-gate.py`, `shared/hooks/context-gate.py`, `shared/hooks/rl-check.py`), one
-section per CLI. Claude, Codex and Kimi rows below were filled in by MAT-T94; the agy section was
+(`shared/hooks/pace-gate.py`, the context gate, `shared/hooks/rl-check.py`), one
+section per CLI. The context gate is no longer shipped in `shared/hooks/` (MAT-T558): MindAttic.Orchestrator
+(`orchestrator` setup) generates and installs it at `~/.claude/context-gate.py` (+ `context_gate_impl.py`), and every
+CLI's hook points at that live copy. The `shared/hooks/context-gate.py` paths in the dated findings below record how
+it was wired when each was written. Claude, Codex and Kimi rows below were filled in by MAT-T94; the agy section was
 started by MAT-T96 and extended by MAT-T99 (deny enforcement, SessionStart/PreInvocation/
 PostInvocation, project-local discovery); the Codex section's `SubagentStart`/`SubagentStop`/
 `Notification` rows were filled in by MAT-T100. MAT-T98 separately settled whether a rendered
@@ -56,6 +59,7 @@ untracked files this ticket moved under version control.
 - `shared/hooks/{context-gate.py,pace-gate.py,rl-check.py,log-user-input.ps1}` are byte-identical
   copies of the live loose files (verified with `cmp` before any wiring changed) and all parse
   cleanly (`python -m py_compile` for the three `.py` files; a PowerShell AST parse for the `.ps1`).
+  (The shared `context-gate.py` was later retired, MAT-T558: the Orchestrator generates the live one.)
 - None of the three Python scripts resolve any path relative to their own file location
   (`Path(__file__)` does not appear in any of them) - every stateful path is `Path.home() /
   ".claude" / ...`, so moving the script file itself to `shared/hooks/` changes nothing about its
@@ -102,7 +106,8 @@ the interactive shell-approval step so the run could be fully non-interactive.
   not a silent ignore, not a crash, a real block. The throwaway hook also wrote an
   "invoked" marker to disk as a second, independent confirmation it actually ran.
 - The live `~/.codex/hooks.json` (the real, two-event wiring: `PreToolUse -> pace-gate.py`,
-  `Stop -> context-gate.py codex`) was repointed by `install-hooks.ps1` to the shared path and
+  `Stop -> context-gate.py codex`; the context gate now runs from the Orchestrator's `~/.claude` copy, MAT-T558)
+  was repointed by `install-hooks.ps1` to the shared path and
   re-validated as parseable JSON (`json.load`) afterward; the `codex` argv on the `Stop` hook
   command was preserved untouched by the path substring swap.
 
@@ -580,7 +585,8 @@ neither of which exists):**
 - `%USERPROFILE%\.gemini\config\hooks.json` - `PreToolUse -> pace-gate.py`, `Stop ->
   context-gate.py agy` (the "agy" argv, same pattern as Codex's "codex" argv), both pointed at the
   canonical mirror path `D:/Projects/MindAttic/mindattic-agent-standard/shared/hooks/` per MAT-T94's
-  new layout.
+  new layout. (Since MAT-T558 the `Stop` hook runs the Orchestrator-generated `~/.claude/context-gate.py agy`
+  instead; the shared copy is gone.)
 - `%USERPROFILE%\.gemini\config\skills\<name>\SKILL.md` - the full non-claude-only portable ability
   catalog (18 abilities) rendered by `render-abilities.ps1`'s new agy branch (MAT-T96, filling in
   the extension point MAT-T95 left), mirroring its Kimi branch exactly.

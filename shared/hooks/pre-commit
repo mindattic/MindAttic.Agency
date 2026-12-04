@@ -9,18 +9,27 @@
 # runs post-commit, so the lock would otherwise leak forever. Rather than try to catch every such exit
 # path, the lock carries its own owner PID and timestamp and simply goes stale: a waiter older than
 # MINDATTIC_COMMIT_LOCK_STALE seconds (default 120) breaks it and takes over.
+#
+# The owner file's third field is this commit's token, matched by post-commit so it frees only its own lock:
+# git's PID (always 1 under Git Bash, whose hooks have a native parent) plus GIT_AUTHOR_DATE, which git sets
+# identically for both hooks of one commit.
 lockdir="$(git rev-parse --git-dir)/mindattic-commit.lock"
 stale="${MINDATTIC_COMMIT_LOCK_STALE:-120}"
 poll="${MINDATTIC_COMMIT_LOCK_POLL:-1}"
+token=$(printf '%s:%s' "$PPID" "$GIT_AUTHOR_DATE" | tr ' ' '_')
 
 while :; do
   if mkdir "$lockdir" 2>/dev/null; then
-    printf '%s %s\n' "$$" "$(date +%s)" > "$lockdir/owner" 2>/dev/null
+    printf '%s %s %s\n' "$$" "$(date +%s)" "$token" > "$lockdir/owner.$$" 2>/dev/null &&
+      mv -f "$lockdir/owner.$$" "$lockdir/owner" 2>/dev/null
     exit 0
   fi
   ts=$(awk '{print $2}' "$lockdir/owner" 2>/dev/null)
   case "$ts" in
-    ''|*[!0-9]*) ts=0 ;;
+    ''|*[!0-9]*) ts=$(stat -c %Y "$lockdir" 2>/dev/null || date +%s) ;;
+  esac
+  case "$ts" in
+    ''|*[!0-9]*) ts=$(date +%s) ;;
   esac
   now=$(date +%s)
   if [ $((now - ts)) -ge "$stale" ]; then

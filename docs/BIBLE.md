@@ -40,8 +40,9 @@ hooks, roles and scripts every MindAttic repo and every agent CLI follows.
 - `AGENTS.md` — the shared rules every agent reads after the workspace `MINDATTIC_AGENT.md`.
 - `shared/abilities/` — one Markdown file per command (`/allocate`, `/commit`, `/deploy`, `/flush`, `/poll`,
   `/publish`, `/quicksave`, `/test` and the rest; 33 today). `shared/commands/` is a render target, never edited.
-- `shared/hooks/` — `test-gate.py`, `commit-gate.py`, `commit-msg`, `pace-gate.py`, `context-gate.py`,
-  `rl-check.py`, `log-user-input.ps1`, `quickload-on-do.ps1`.
+- `shared/hooks/` — `test-gate.py`, `commit-gate.py`, `commit-msg`, `pace-gate.py`,
+  `rl-check.py`, `log-user-input.ps1`, `quickload-on-do.ps1`. The context gate is not shipped here: MindAttic.Orchestrator
+  (`orchestrator` setup) generates and installs it at `~/.claude/context-gate.py` (MAT-T558).
 - `shared/roles/` — subagent role definitions (analyst, architect, implementer, planner, reviewer, ...).
 - `shared/deploy-lib.ps1`, `shared/release-app.ps1`, `shared/templates/run.ps1` — the one deploy mechanism:
   Release only, flat, to `<Temp folder>\Apps\<repo>\` (MAT-T550), the 3-option run menu, `run.bat` from `Write-RunBat`.

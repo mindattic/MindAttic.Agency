@@ -27,7 +27,9 @@ if (-not $OutDir) { $OutDir = Join-Path $WorkspaceRoot 'docs\waterfall' }
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 
 $all   = tickets ticket list --root $WorkspaceRoot --json | ConvertFrom-Json
+if ($LASTEXITCODE -ne 0 -or -not $all) { throw "tickets ticket list failed (exit $LASTEXITCODE): not overwriting the waterfall with an empty plan (MAT-T558)" }
 $queue = tickets ticket queue --root $WorkspaceRoot --json | ConvertFrom-Json
+if ($LASTEXITCODE -ne 0) { throw "tickets ticket queue failed (exit $LASTEXITCODE) (MAT-T558)" }
 $q = @{}; foreach ($r in $queue) { $q[$r.id] = $r }
 $byId = @{}; foreach ($t in $all) { $byId[$t.id] = $t }
 $open = @($all | Where-Object { $_.status -eq 'open' })
@@ -83,7 +85,7 @@ function Get-Wave([string]$id) {
 foreach ($l in $leaves) { [void](Get-Wave $l.id) }
 
 function Get-Level($t) { if ($t.level) { $t.level } elseif ($t.labels -contains 'epic') { 'epic' } else { '?' } }
-function Get-Name($t) { if ($t.name) { $t.name } else { ($t.summary -replace '\s+', ' ').Substring(0, [Math]::Min(70, $t.summary.Length)) } }
+function Get-Name($t) { if ($t.name) { $t.name } else { $s = $t.summary -replace '\s+', ' '; $s.Substring(0, [Math]::Min(70, $s.Length)) } }
 function Get-Epic([string]$id) { $a = Get-Ancestors $id; if ($a.Count) { $a[-1] } else { $id } }
 
 $rows = foreach ($l in $leaves) {

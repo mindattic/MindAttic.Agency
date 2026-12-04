@@ -4,7 +4,7 @@
     Deploys the shared pace/context/rate-limit gate hooks to each CLI's expected location (MAT-T94).
 
 .DESCRIPTION
-    context-gate.py, pace-gate.py and rl-check.py (plus the Claude-only log-user-input.ps1) used to
+    pace-gate.py and rl-check.py (plus the Claude-only log-user-input.ps1) used to
     live ONLY as loose, untracked files directly under the Claude home (e.g. C:\Users\ryand\.claude\)
     -- a single disk loss would have destroyed them, with no git history anywhere. They are now
     tracked at shared/hooks/ in this repo (synced out to the workspace-root mindattic-agent-standard/
@@ -64,7 +64,7 @@ $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 # (mindattic-agent-standard/shared/hooks), which sync-workspace-copy.ps1 keeps byte-identical to
 # this repo's own shared/hooks/ -- the canonical, git-tracked source.
 $mirrorHooks = Join-Path $WorkspaceRoot 'mindattic-agent-standard\shared\hooks'
-$hookFiles = @('context-gate.py', 'pace-gate.py', 'rl-check.py', 'log-user-input.ps1')
+$hookFiles = @('pace-gate.py', 'rl-check.py', 'log-user-input.ps1')
 foreach ($f in $hookFiles) {
     $p = Join-Path $mirrorHooks $f
     if (-not (Test-Path -LiteralPath $p)) {
@@ -92,6 +92,7 @@ function Save-Json([string]$path, $value, [string]$owner) {
 # normalized to forward slashes, since every CLI here already writes its hook commands that way.
 # pace-gate.py and context-gate.py are NOT repointed: MindAttic.Orchestrator owns them now and regenerates its own,
 # newer copies in the Claude home on every deploy, so pointing a CLI at shared/hooks would run a stale gate (MAT-T163).
+# context-gate.py is no longer shipped in shared/hooks at all (MAT-T558); ~/.claude/context-gate.py is the only copy.
 $oldToNew = @{}
 foreach ($f in @('rl-check.py', 'log-user-input.ps1')) {
     $old = if ($f -eq 'log-user-input.ps1') { Join-Path $GlobalClaudeRoot "hooks\$f" } else { Join-Path $GlobalClaudeRoot $f }

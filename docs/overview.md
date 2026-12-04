@@ -29,7 +29,7 @@ All are PowerShell, run from the workspace's `mindattic-agent-standard/` mirror 
 | `prose-agent.ps1` | The portable runner: `bootstrap`, `save`, `load`, `do`, `progress`, `show`, `queue`, `quicksaves` and `alias`, behind `/quicksave`, `/quickload`, `/quicksaves`, `/alias` and `/do`. |
 | `agent-progress.ps1` | Behind `/progress`: every recent subagent, its ticket, what it is doing now and an estimated percent done. |
 | `schedule-wakeup.ps1` | The portable `ScheduleWakeup`: a one-shot Windows scheduled task that runs a prompt in `claude`, `codex`, `kimi` or `agy` after a delay or at a time. |
-| `broadcast-ticket-done.ps1` | Tells every other running CLI that a ticket just closed, through the nudge files `shared/hooks/context-gate.py` folds into their next turn. |
+| `broadcast-ticket-done.ps1` | Tells every other running CLI that a ticket just closed, through the nudge files the context gate (`~/.claude/context-gate.py`, generated and installed by MindAttic.Orchestrator) folds into their next turn. |
 | `genericize-instructions.ps1` | Archives provider-specific instruction files (`CLAUDE.md`, `CODEX.md`, `GEMINI.md` and the like) to `legacy-instructions/` and replaces them with forwarders to `MINDATTIC_AGENT.md`. |
 
 `kickstart.ps1` (Azure app wake-up) is still on disk but is outside the product: Azure is decommissioned

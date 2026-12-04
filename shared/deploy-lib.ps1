@@ -253,6 +253,7 @@ function Publish-Script {
     switch ($Plan.Kind) {
         'outscript' {
             $splat = @{ $Plan.Param = $Out }
+            $global:LASTEXITCODE = 0
             & $Plan.Script @splat
             if ($LASTEXITCODE) { throw "$(Split-Path -Leaf $Plan.Script) failed ($LASTEXITCODE)" }
         }
@@ -327,7 +328,7 @@ function Write-PublishSidecar {
     )
     $name = Split-Path -Leaf $Repo
     [ordered]@{ repo = $name; mode = $Mode; configuration = $Config; kind = $Kind
-        commit = (git -C $Repo rev-parse HEAD 2>$null); dirty = [bool](git -C $Repo status --porcelain 2>$null)
+        commit = (& { $ErrorActionPreference = 'Continue'; git -C $Repo rev-parse HEAD 2>$null }); dirty = [bool](& { $ErrorActionPreference = 'Continue'; git -C $Repo status --porcelain 2>$null })
         publishedAt = (Get-Date).ToString('s') } | ConvertTo-Json | Set-Content (Join-Path $Target '.publish.json') -Encoding UTF8
 }
 
@@ -341,7 +342,7 @@ function Publish-Unity {
     -Config defaults to Release; with no -Out it lands in the Get-DeployTarget folder (<AppsRoot>\<RepoName>), and
     Debug needs an -Out (Debug isn't deployed, MAT-T550). The caller owns staging/replacement of that folder.
     Same machinery as release-app.ps1's Invoke-UnityApk: refuses while the project is open in the editor, waits for another
-    batch Unity, copies shared\unity\MindAtticPublish.cs into Assets\Editor for the build only, and puts every byte of
+    batch Unity (up to -UnityWaitMinutes; an open editor's AssetImportWorker processes don't count), copies shared\unity\MindAtticPublish.cs into Assets\Editor for the build only, and puts every byte of
     ProjectSettings\ and Packages\ back afterwards (switching build target rewrites them). Returns one object per
     config (Config, Out, Path, Log). Throws on failure.
     #>
@@ -352,11 +353,12 @@ function Publish-Unity {
         [string]$Out,
         [ValidateSet('Windows', 'Android')][string]$Target = 'Windows',
         [string]$AppsRoot = $DeployLibAppsRoot,
-        [string]$EditorScript
+        [string]$EditorScript,
+        [int]$UnityWaitMinutes = 60
     )
     $Project = (Resolve-Path $Project).Path
     if (-not $RepoName) {
-        $top = git -C $Project rev-parse --show-toplevel 2>$null
+        $top = & { $ErrorActionPreference = 'Continue'; git -C $Project rev-parse --show-toplevel 2>$null }
         $RepoName = if ($top) { Split-Path -Leaf $top } else { Split-Path -Leaf $Project }
     }
     if (@($Config).Count -gt 1) { throw 'Publish-Unity: one -Config at a time (Debug isn''t deployed; give it an -Out).' }
@@ -382,9 +384,21 @@ function Publish-Unity {
         $file = Join-Path $dest ($exeBase + $(if ($Target -eq 'Android') { '.apk' } else { '.exe' }))
         $log = Join-Path $dest 'unity-build.log'
 
-        if (Get-Process -Name Unity -ErrorAction SilentlyContinue | Where-Object { -not $_.MainWindowTitle }) {
-            Write-Host "Another Unity batch process is running; one heavy build at a time, so waiting for it..." -ForegroundColor Yellow
-            while (Get-Process -Name Unity -ErrorAction SilentlyContinue | Where-Object { -not $_.MainWindowTitle }) { Start-Sleep 15 }
+        $otherBatch = {
+            $workers = @(Get-CimInstance Win32_Process -Filter "Name='Unity.exe'" -ErrorAction SilentlyContinue |
+                Where-Object { $_.CommandLine -like '*AssetImportWorker*' } | ForEach-Object { $_.ProcessId })
+            Get-Process -Name Unity -ErrorAction SilentlyContinue | Where-Object { -not $_.MainWindowTitle -and $_.Id -notin $workers }
+        }
+        if (& $otherBatch) {
+            Write-Host "Another Unity batch process is running; one heavy build at a time, so waiting for it (up to $UnityWaitMinutes min)..." -ForegroundColor Yellow
+            $deadline = (Get-Date).AddMinutes($UnityWaitMinutes)
+            while (& $otherBatch) {
+                if ((Get-Date) -ge $deadline) {
+                    $ids = (@(& $otherBatch) | ForEach-Object { $_.Id }) -join ', '
+                    throw "Publish-Unity: another Unity batch process (PID $ids) still running after $UnityWaitMinutes min; let it finish or end it, then publish again."
+                }
+                Start-Sleep 15
+            }
         }
         $editorDir = Join-Path $Project 'Assets\Editor\MindAtticPublish'
         $made = -not (Test-Path $editorDir)
@@ -523,6 +537,8 @@ function Get-AppRunOverride {
             $v = $prop.Value
             if ($prop.Name -eq 'plan' -and $v) {
                 $h = @{}; foreach ($q in $v.PSObject.Properties) { $h[($q.Name.Substring(0, 1).ToUpper() + $q.Name.Substring(1))] = $q.Value }
+                if ($h.Project -and -not [IO.Path]::IsPathRooted($h.Project)) { $h.Project = Join-Path $Repo $h.Project }
+                if ($h.Projects) { $h.Projects = @($h.Projects | ForEach-Object { if ([IO.Path]::IsPathRooted($_)) { $_ } else { Join-Path $Repo $_ } }) }
                 $v = $h
             }
             $o[$prop.Name] = $v
@@ -729,7 +745,7 @@ function Invoke-AppRun {
         [switch]$DryRun
     )
     if (-not $Repo) {
-        $Repo = git rev-parse --show-toplevel 2>$null
+        $Repo = & { $ErrorActionPreference = 'Continue'; git rev-parse --show-toplevel 2>$null }
         if (-not $Repo) { throw 'Invoke-AppRun: not in a git repo; pass -Repo.' }
     }
     $Repo = (Resolve-Path -LiteralPath $Repo).Path

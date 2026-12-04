@@ -105,11 +105,12 @@ Unity.Rea.* ones. It rides entirely on infrastructure that already exists:
 - MindAttic.Orchestrator's own `CliNudges` (`Sessions/CliNudges.cs`, M.ORCH-T864) already proved the
   pattern: drop a `nudge-<pid>-<kind>.txt` file in the shared session-context directory
   (`~/.claude/session-context` - a shared machine-wide location despite the name) and
-  `shared/hooks/context-gate.py`'s `take_nudges()` folds it into that pid's next turn as hook
-  context, never typed into its input box.
+  the context gate's `take_nudges()` folds it into that pid's next turn as hook context, never typed
+  into its input box. The context gate is `~/.claude/context-gate.py`, generated and installed by
+  MindAttic.Orchestrator (`orchestrator` setup); it is no longer shipped in this repo (MAT-T558).
 - `take_nudges()` keys purely on the CLI process's own pid (`MINDATTIC_CLI_PID` or the OS pid) - it
-  has no per-product branch. Since `install-hooks.ps1` (MAT-T94) already points Claude's, Codex's,
-  Kimi's and agy's hooks at this one shared `context-gate.py`, a nudge reaches whichever of those
+  has no per-product branch. Since Claude's, Codex's, Kimi's and agy's hooks all point at that one
+  live `~/.claude/context-gate.py`, a nudge reaches whichever of those
   four products happens to own that pid, automatically - no new per-CLI code needed here.
 
 ```
@@ -132,7 +133,7 @@ now be clear.`
   (`docs/claude-only-abilities.md`, section 1c). Use both - broadcast for the CLI that happens to be
   mid-turn soon, rely on the ticket DB for the one that isn't.
 - Only reaches a pid that has a `*.state.json` here already - a CLI that has never run a turn since
-  being wired to the shared hooks won't show up until it does.
+  being wired to the context gate won't show up until it does.
 - This is same-machine only (the session-context directory lives under the local user profile); it
   does not reach a CLI running on a different machine.
 

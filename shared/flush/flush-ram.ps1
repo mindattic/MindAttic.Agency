@@ -78,4 +78,4 @@ if ($last) {
     if ($delta) { $delta | Format-Table -AutoSize | Out-String -Width 200 } else { "nothing" }
 }
 $groups | Export-Csv "$OutDir\ram-$stamp.csv" -NoTypeInformation
-"`nSaved $OutDir\groups-$stamp.csv"
+"`nSaved $OutDir\ram-$stamp.csv"
