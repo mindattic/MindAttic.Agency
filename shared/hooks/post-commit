@@ -7,7 +7,9 @@
 lockdir="$(git rev-parse --git-dir)/mindattic-commit.lock"
 [ -d "$lockdir" ] || exit 0
 if [ -n "$GIT_AUTHOR_DATE" ]; then
-  token=$(printf '%s:%s' "$PPID" "$GIT_AUTHOR_DATE" | tr ' ' '_')
+  # The HEAD the commit was built on: the reflog's previous HEAD (right for an amend too), else none (first commit).
+  base=$(git rev-parse -q --verify 'HEAD@{1}' 2>/dev/null || echo none)
+  token=$(printf '%s:%s:%s' "$PPID" "$GIT_AUTHOR_DATE" "$base" | tr ' ' '_')
   owner=$(awk '{print $3}' "$lockdir/owner" 2>/dev/null)
   [ "$owner" = "$token" ] || exit 0
 else

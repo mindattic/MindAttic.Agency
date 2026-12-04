@@ -24,9 +24,10 @@ param(
 $ErrorActionPreference = 'Stop'
 
 $root = 'HKLM:\SOFTWARE\Microsoft\Microsoft SQL Server'
-$inst = Get-ChildItem $root | Where-Object PSChildName -match '^MSSQL\d+\.MSSQLSERVER$' | Sort-Object PSChildName | Select-Object -Last 1
-if (-not $inst) { throw "No default SQL Server instance (MSSQLSERVER) under $root." }
-$server = Join-Path $inst.PSPath 'MSSQLServer'
+# The default instance's own key, as Windows records it (sorting key names as text would put MSSQL9 after MSSQL16).
+$instId = (Get-ItemProperty -LiteralPath (Join-Path $root 'Instance Names\SQL') -Name 'MSSQLSERVER' -ErrorAction SilentlyContinue).MSSQLSERVER
+if (-not $instId) { throw "No default SQL Server instance (MSSQLSERVER) under $root." }
+$server = Join-Path (Join-Path $root $instId) 'MSSQLServer'
 $tcp = Join-Path $server 'SuperSocketNetLib\Tcp'
 $ipAll = Join-Path $tcp 'IPAll'
 
@@ -53,9 +54,29 @@ if (-not (Get-NetFirewallRule -Name $RuleName -ErrorAction SilentlyContinue)) {
             -Protocol TCP -LocalPort $Port -RemoteAddress $TailnetRange -Action Allow -Profile Any | Out-Null
         Write-Output "firewall: added $RuleName (TCP $Port from $TailnetRange only)"
     }
-} else { Write-Output "ok  firewall rule $RuleName" }
+} else {
+    # An existing rule is corrected to this run's port and range, never just reported as ok.
+    $rule = Get-NetFirewallRule -Name $RuleName
+    $nowPort = ($rule | Get-NetFirewallPortFilter).LocalPort
+    $nowAddr = @(($rule | Get-NetFirewallAddressFilter).RemoteAddress)
+    # Windows reports a range with a dotted mask (100.64.0.0/255.192.0.0), so compare both spellings.
+    $net, $bits = $TailnetRange -split '/'
+    $maskForm = $TailnetRange
+    if ($bits -match '^\d+$') {
+        $all = [uint64]4294967295; $m = [uint32](($all -shl (32 - [int]$bits)) -band $all)
+        $maskForm = "$net/" + (([BitConverter]::GetBytes($m))[3..0] -join '.')
+    }
+    if ("$nowPort" -ne "$Port" -or $nowAddr.Count -ne 1 -or ($nowAddr[0] -ne $TailnetRange -and $nowAddr[0] -ne $maskForm)) {
+        if ($PSCmdlet.ShouldProcess($RuleName, "set to TCP $Port from $TailnetRange (was $nowPort from $($nowAddr -join ','))")) {
+            Set-NetFirewallRule -Name $RuleName -LocalPort $Port -RemoteAddress $TailnetRange
+            Write-Output "firewall: corrected $RuleName to TCP $Port from $TailnetRange"
+        }
+    } else { Write-Output "ok  firewall rule $RuleName" }
+}
 
-if ($changed -and $PSCmdlet.ShouldProcess('MSSQLSERVER', 'restart so the settings take effect')) {
+# Restart when a setting changed, or when nothing listens yet (an earlier run set the values but its restart failed).
+$listening = [bool](Get-NetTCPConnection -State Listen -LocalPort $Port -ErrorAction SilentlyContinue)
+if (($changed -or -not $listening) -and $PSCmdlet.ShouldProcess('MSSQLSERVER', 'restart so the settings take effect')) {
     Write-Output 'restarting SQL Server (connected apps reconnect on their next query)...'
     Restart-Service -Name MSSQLSERVER -Force
     $deadline = (Get-Date).AddSeconds(60)

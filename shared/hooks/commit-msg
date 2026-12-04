@@ -6,7 +6,8 @@
 free_commit_lock() {
   [ -n "$GIT_AUTHOR_DATE" ] || return 0
   lockdir="$(git rev-parse --git-dir)/mindattic-commit.lock"
-  token=$(printf '%s:%s' "$PPID" "$GIT_AUTHOR_DATE" | tr ' ' '_')
+  base=$(git rev-parse -q --verify HEAD 2>/dev/null || echo none)
+  token=$(printf '%s:%s:%s' "$PPID" "$GIT_AUTHOR_DATE" "$base" | tr ' ' '_')
   [ "$(awk '{print $3}' "$lockdir/owner" 2>/dev/null)" = "$token" ] && rm -rf "$lockdir" 2>/dev/null
   return 0
 }

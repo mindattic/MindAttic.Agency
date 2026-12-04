@@ -12,16 +12,19 @@
 #
 # The owner file's third field is this commit's token, matched by post-commit so it frees only its own lock:
 # git's PID (always 1 under Git Bash, whose hooks have a native parent) plus GIT_AUTHOR_DATE, which git sets
-# identically for both hooks of one commit.
+# identically for both hooks of one commit, plus the HEAD the commit is built on, so a --no-verify or amended
+# commit in the same second can't match it (MAT-T561).
 lockdir="$(git rev-parse --git-dir)/mindattic-commit.lock"
 stale="${MINDATTIC_COMMIT_LOCK_STALE:-120}"
 poll="${MINDATTIC_COMMIT_LOCK_POLL:-1}"
-token=$(printf '%s:%s' "$PPID" "$GIT_AUTHOR_DATE" | tr ' ' '_')
+base=$(git rev-parse -q --verify HEAD 2>/dev/null || echo none)
+token=$(printf '%s:%s:%s' "$PPID" "$GIT_AUTHOR_DATE" "$base" | tr ' ' '_')
 
 while :; do
   if mkdir "$lockdir" 2>/dev/null; then
     printf '%s %s %s\n' "$$" "$(date +%s)" "$token" > "$lockdir/owner.$$" 2>/dev/null &&
-      mv -f "$lockdir/owner.$$" "$lockdir/owner" 2>/dev/null
+      mv -f "$lockdir/owner.$$" "$lockdir/owner" 2>/dev/null ||
+      rm -rf "$lockdir" 2>/dev/null  # a lock no one can match would only wait out the stale timeout (MAT-T561)
     exit 0
   fi
   ts=$(awk '{print $2}' "$lockdir/owner" 2>/dev/null)
