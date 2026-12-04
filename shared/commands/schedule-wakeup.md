@@ -1,6 +1,6 @@
 ---
 description: Generic, provider-agnostic "resume this CLI later without the user typing continue" mechanism (MAT-T103) - any CLI's own model can request its own scheduled resumption by running mindattic-agent-standard/schedule-wakeup.ps1, which re-invokes a chosen CLI's non-interactive mode in a given directory with a given prompt via a one-shot Windows scheduled task.
-argument-hint: "-Cli <claude|codex|kimi|agy> -WorkDir <dir> -Prompt \\"<text>\\" (-DelayMinutes <n> | -At \\"<time>\\")"
+argument-hint: "-Cli <claude|codex|kimi|agy> -WorkDir <dir> -Prompt \"<text>\" (-DelayMinutes <n> | -At \"<time>\")"
 allowed-tools: PowerShell, Bash
 ---
 

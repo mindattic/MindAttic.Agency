@@ -1,5 +1,5 @@
 ---
-description: "Build this repo's Release version and deploy it to <Release folder>\<repo> (R:\Apps\<repo>), the one local copy of each app; \"/release all\" does every app, \"/release dry run\" only prints. Putting things online is /publish."
+description: "Build this repo's Release version and deploy it to <Release folder>\\<repo> (R:\\Apps\\<repo>), the one local copy of each app; \"/release all\" does every app, \"/release dry run\" only prints. Putting things online is /publish."
 argument-hint: "[all] [dry run] [run] [android]"
 allowed-tools: Read, Bash, PowerShell
 ---

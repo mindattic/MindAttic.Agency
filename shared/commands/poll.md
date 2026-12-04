@@ -1,6 +1,6 @@
 ---
 description: /poll ram or /poll ssd|hdd|drive checks the resource now; if it already clears a safe threshold it says so and stops, otherwise it reports the numbers and reschedules itself (via schedule-wakeup.ps1) to recheck in 15 minutes - and keeps doing that, unattended - until it clears, then resumes whatever work --resume names. Use it yourself, proactively, the moment low RAM or disk saturation blocks something, instead of giving up or polling by hand.
-argument-hint: "<ram|ssd|hdd|drive> [--resume \\"<what to do once clear>\\"] [--threshold-gb <n>] [--interval-min <n>] [--max-hops <n>]"
+argument-hint: "<ram|ssd|hdd|drive> [--resume \"<what to do once clear>\"] [--threshold-gb <n>] [--interval-min <n>] [--max-hops <n>]"
 allowed-tools: PowerShell, Bash
 ---
 
