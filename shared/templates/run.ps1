@@ -1,16 +1,16 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-    This repo's run menu: 1) Redeploy  2) Run Debug  3) Run Release  (the MindAttic standard, MAT-T279).
+    This repo's run menu: 1) Release  2) Run  3) Quit  (the MindAttic standard, MAT-T279, MAT-T564).
 
 .DESCRIPTION
     Copied from MindAttic.Agency\shared\templates\run.ps1 (Write-RunPs1 in deploy-lib.ps1). run.bat beside it
     (Write-RunBat) opens the same menu on a double-click. Everything else lives in deploy-lib.ps1's Invoke-AppRun:
-      1) Redeploy     build Release and deploy it to <Release folder>\<repo> (what /release does)
-      2) Run Debug    from the repo: .NET builds Debug and runs it from bin in this console (extra arguments pass
-                      through); Unity/Unreal open the project in the editor. Debug is never deployed.
-      3) Run Release  the deployed copy, started the way a double-click would start it
-    Picks combine: 13 is Deploy & Run (redeploy, then run the installed Release copy).
+      1) Release  build Release and deploy it to <Release folder>\<repo> (what /release does)
+      2) Run      the deployed copy, started the way a double-click would start it
+      3) Quit
+    12 is Release, then Run. -RunDebug (not on the menu) runs the repo's own Debug build: .NET from bin in this
+    console (extra arguments pass through), Unity/Unreal in the editor. Debug is never deployed.
 
     Finding deploy-lib.ps1, first match wins:
       1. $env:MINDATTIC_DEPLOY_LIB, the full path of a deploy-lib.ps1 (a dev copy, or a workspace elsewhere)

@@ -40,8 +40,8 @@ protocol. Common commands are implemented once, at the global level, so every re
 - `/run` — global, a Claude Code built-in skill; no MindAttic-specific file needed.
 - `/release` — the one local deploy (source `shared/abilities/release.md`, MAT-T550): builds the repo's Release
   version and deploys it to `<Temp folder>\Apps\<repo>` through `shared/release-app.ps1` (the repo's own `run.ps1
-  -Redeploy` when it has the shared run menu, whose `run.bat` opens 1 Redeploy / 2 Run Debug / 3 Run Release, `13`
-  being Deploy & Run). `/release all` does every app.
+  -Redeploy` when it has the shared run menu, whose `run.bat` opens 1 Release / 2 Run / 3 Quit, `12`
+  being Release then Run, MAT-T564). `/release all` does every app.
 - `/publish` — puts things online only: a website through MindAttic.Deploy, or a mod to NexusMods/Thunderstore. It
   no longer builds local app copies. `/deploy` is retired and only points at `/release` and `/publish`.
 - `/progress` — a real global command at `~/.claude/commands/progress.md` that runs
@@ -174,9 +174,9 @@ the same way, from the same two files at its repo root:
   replaces the build files and keeps the state the app keeps there (`DataProtection-Keys`, `Run`, `Installer`, the
   override's `Keep` list; see `Install-DeployFolder`). `shared/migrate-apps-flat.ps1` moves the old
   `<Temp folder>\MindAttic\Apps\<repo>\Release` layout over (dry run unless `-Apply`).
-- **The menu**: `1` Redeploy (build Release and deploy it, what `/release` does), `2` Run Debug (from the repo:
-  .NET builds Debug and runs it from `bin`; Unity/Unreal open the editor), `3` Run Release. Picks combine. **Deploy & Run** is `13` (or `-Redeploy -RunRelease`): redeploy,
-  then run the installed Release copy. **Run** is `3` (or `-RunRelease`): start the installed copy without building.
+- **The menu (MAT-T564)**: `1` Release (build Release and deploy it, what `/release` does), `2` Run (start the
+  deployed copy without building), `3` Quit. **Release then Run** is `12` (or `-Redeploy -RunRelease`). `-RunDebug`
+  isn't on the menu but still runs the repo's own Debug build (.NET from `bin`; Unity/Unreal in the editor).
   `-DryRun` prints what would be built and launched.
 - **Differences go in the override block**, or in `.agent\run.json` (the block's keys win): exe names, Debug and
   Release arguments, pre/post-build steps, paths to `Keep` across redeploys, or a whole `Plan` when detection guesses wrong.

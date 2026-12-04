@@ -5,7 +5,7 @@
 
 .DESCRIPTION
     The one local deploy (MAT-T550). Each app has one deployed copy, its Release build, flat in <AppsRoot>\<repo>;
-    Debug is never deployed (run.ps1's Run Debug runs it from the repo or the editor). /publish is only for putting
+    Debug is never deployed (run.ps1 -RunDebug runs it from the repo or the editor). /publish is only for putting
     things online (websites, mods).
       /release            -> release-app.ps1                 (this repo)
       /release all        -> release-app.ps1 -All            (every deployable repo in docs/workspace-repos.json)
