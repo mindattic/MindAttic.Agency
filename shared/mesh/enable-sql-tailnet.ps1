@@ -19,7 +19,11 @@
 param(
     [int]$Port = 1433,
     [string]$TailnetRange = '100.64.0.0/10',
-    [string]$RuleName = 'MindAttic-SQL-Tailnet'
+    [string]$RuleName = 'MindAttic-SQL-Tailnet',
+    # The rule admits traffic on Tailscale's own adapter only. An address range alone isn't enough: ISPs that use carrier-grade
+    # NAT hand out 100.64.0.0/10 addresses on the ordinary network too (this rig's Ethernet is 100.72.x), so the range alone would
+    # let the ISP's other customers reach SQL Server (MAT-T563).
+    [string]$InterfaceAlias = 'Tailscale'
 )
 $ErrorActionPreference = 'Stop'
 
@@ -51,8 +55,8 @@ Set-Value $server 'LoginMode' 2
 if (-not (Get-NetFirewallRule -Name $RuleName -ErrorAction SilentlyContinue)) {
     if ($PSCmdlet.ShouldProcess($RuleName, "allow inbound TCP $Port from $TailnetRange")) {
         New-NetFirewallRule -Name $RuleName -DisplayName "MindAttic SQL Server (tailnet only)" -Direction Inbound `
-            -Protocol TCP -LocalPort $Port -RemoteAddress $TailnetRange -Action Allow -Profile Any | Out-Null
-        Write-Output "firewall: added $RuleName (TCP $Port from $TailnetRange only)"
+            -Protocol TCP -LocalPort $Port -RemoteAddress $TailnetRange -InterfaceAlias $InterfaceAlias -Action Allow -Profile Any | Out-Null
+        Write-Output "firewall: added $RuleName (TCP $Port from $TailnetRange on $InterfaceAlias only)"
     }
 } else {
     # An existing rule is corrected to this run's port and range, never just reported as ok.
@@ -66,10 +70,12 @@ if (-not (Get-NetFirewallRule -Name $RuleName -ErrorAction SilentlyContinue)) {
         $all = [uint64]4294967295; $m = [uint32](($all -shl (32 - [int]$bits)) -band $all)
         $maskForm = "$net/" + (([BitConverter]::GetBytes($m))[3..0] -join '.')
     }
-    if ("$nowPort" -ne "$Port" -or $nowAddr.Count -ne 1 -or ($nowAddr[0] -ne $TailnetRange -and $nowAddr[0] -ne $maskForm)) {
-        if ($PSCmdlet.ShouldProcess($RuleName, "set to TCP $Port from $TailnetRange (was $nowPort from $($nowAddr -join ','))")) {
-            Set-NetFirewallRule -Name $RuleName -LocalPort $Port -RemoteAddress $TailnetRange
-            Write-Output "firewall: corrected $RuleName to TCP $Port from $TailnetRange"
+    $nowIf = @(($rule | Get-NetFirewallInterfaceFilter).InterfaceAlias)
+    if ("$nowPort" -ne "$Port" -or $nowAddr.Count -ne 1 -or ($nowAddr[0] -ne $TailnetRange -and $nowAddr[0] -ne $maskForm) -or
+        $nowIf.Count -ne 1 -or $nowIf[0] -ne $InterfaceAlias) {
+        if ($PSCmdlet.ShouldProcess($RuleName, "set to TCP $Port from $TailnetRange on $InterfaceAlias (was $nowPort from $($nowAddr -join ',') on $($nowIf -join ','))")) {
+            Set-NetFirewallRule -Name $RuleName -LocalPort $Port -RemoteAddress $TailnetRange -InterfaceAlias $InterfaceAlias
+            Write-Output "firewall: corrected $RuleName to TCP $Port from $TailnetRange on $InterfaceAlias"
         }
     } else { Write-Output "ok  firewall rule $RuleName" }
 }
