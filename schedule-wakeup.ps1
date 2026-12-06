@@ -180,10 +180,10 @@ if ($extraArgsLiteral) { $extraArgsLiteral = " $extraArgsLiteral" }  # leading s
 # one explicit -Encoding utf8 sink keeps the whole log file consistent.
 $sink = "Out-File -FilePath `$logFile -Append -Encoding utf8"
 switch ($Cli) {
-  'claude' { $invokeLine = "& claude -p `$prompt$extraArgsLiteral 2>&1 | $sink" }
-  'codex'  { $invokeLine = "& codex exec -C '$($WorkDir -replace "'", "''")' `$prompt$extraArgsLiteral 2>&1 | $sink" }
-  'kimi'   { $invokeLine = "& kimi -p `$prompt$extraArgsLiteral 2>&1 | $sink" }
-  'agy'    { $invokeLine = "& agy -p `$prompt$extraArgsLiteral 2>&1 | $sink" }
+  'claude' { $invokeLine = "& claude -p `$promptArg$extraArgsLiteral 2>&1 | $sink" }
+  'codex'  { $invokeLine = "& codex exec -C '$($WorkDir -replace "'", "''")' `$promptArg$extraArgsLiteral 2>&1 | $sink" }
+  'kimi'   { $invokeLine = "& kimi -p `$promptArg$extraArgsLiteral 2>&1 | $sink" }
+  'agy'    { $invokeLine = "& agy -p `$promptArg$extraArgsLiteral 2>&1 | $sink" }
 }
 
 $envLines = ($EnvOverrides | ForEach-Object {
@@ -200,6 +200,9 @@ Set-Location -LiteralPath '$($WorkDir -replace "'", "''")'
 if (-not (Test-Path -LiteralPath `$logDir)) { New-Item -ItemType Directory -Path `$logDir -Force | Out-Null }
 `$logFile = Join-Path `$logDir '$logFileName'
 `$prompt = [System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String('$promptB64'))
+# Windows PowerShell 5.1 splits a native command's argument at embedded double quotes, so a prompt with quoted
+# text reached the CLI as several arguments and its dashed words as options (MAT-T573): escape them for the CLI.
+`$promptArg = `$prompt -replace '"', '\"'
 "=== MindAttic scheduled wakeup fired at `$(Get-Date -Format o) ===" | Set-Content -LiteralPath `$logFile -Encoding utf8
 "CLI: $Cli" | Add-Content -LiteralPath `$logFile -Encoding utf8
 "WorkDir: $($WorkDir -replace "'", "''")" | Add-Content -LiteralPath `$logFile -Encoding utf8
