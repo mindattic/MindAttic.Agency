@@ -123,7 +123,9 @@ to every CLI's own convention, rather than hand-maintained per provider:
     directory from Gemini CLI's own `~/.gemini/settings.json`).
 - **Hooks** (pacing/context-gate/rate-limit banner): canonical scripts live at `shared/hooks/`
   (`pace-gate.py`, `rl-check.py`, `log-user-input.ps1`, and MAT-T121's
-  `test-gate.py` + `test-gate-patterns.json`) — previously loose,
+  `test-gate.py` + `test-gate-patterns.json`, and MAT-T572's `pre-turn-pull.py`, a UserPromptSubmit hook that
+  fast-forwards a clean checkout behind its repo-pushed stale marker `.git/mindattic/origin-head` and only notes
+  a dirty or diverged one) — previously loose,
   untracked files with no backup. `install-hooks.ps1` repoints Claude's `settings.json`, Codex's
   `hooks.json`, Kimi's `config.toml`, and agy's `hooks.json` at this one shared copy. The context
   gate is not shipped here: MindAttic.Orchestrator generates and installs it (`orchestrator` setup,

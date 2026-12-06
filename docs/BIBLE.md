@@ -41,7 +41,8 @@ hooks, roles and scripts every MindAttic repo and every agent CLI follows.
 - `shared/abilities/` — one Markdown file per command (`/allocate`, `/commit`, `/deploy`, `/flush`, `/poll`,
   `/publish`, `/quicksave`, `/test` and the rest; 33 today). `shared/commands/` is a render target, never edited.
 - `shared/hooks/` — `test-gate.py`, `commit-gate.py`, `commit-msg`, `pace-gate.py`,
-  `rl-check.py`, `log-user-input.ps1`, `quickload-on-do.ps1`. The context gate is not shipped here: MindAttic.Orchestrator
+  `rl-check.py`, `log-user-input.ps1`, `quickload-on-do.ps1`, `pre-turn-pull.py` (MAT-T572: before a turn,
+  fast-forward a clean checkout its repo-pushed stale marker says is behind; dirty or diverged gets a note). The context gate is not shipped here: MindAttic.Orchestrator
   (`orchestrator` setup) generates and installs it at `~/.claude/context-gate.py` (MAT-T558).
 - `shared/roles/` — subagent role definitions (analyst, architect, implementer, planner, reviewer, ...).
 - `shared/deploy-lib.ps1`, `shared/release-app.ps1`, `shared/templates/run.ps1` — the one deploy mechanism:
