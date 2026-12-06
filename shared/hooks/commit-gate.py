@@ -23,6 +23,10 @@
 #       warning in mesh-close.log. `orchestrator claim <ID>` / `next --claim` from the session drops its record.
 #     - refuses a `git push` whose unpushed commits carry a `Mesh-Claim:` trailer at a generation that is no longer
 #       current, or that another machine now holds.
+#     - refuses, while another agent is live in the checkout (M.ORCH-T2875), a command that rewrites the worktree or moves
+#       HEAD apart from the index: git stash (but list/show), git reset --hard/--merge/--keep, git checkout-index, git
+#       read-tree (unless GIT_INDEX_FILE points it at a private index and there's no -u), git symbolic-ref HEAD <ref>,
+#       git update-ref HEAD or refs/heads/<current>, and git commit-tree then update-ref. MINDATTIC_REWRITE_OK=1 overrides.
 #     - warns (never refuses) before an edit to a file another live ticket has uncommitted changes in.
 #     - leaves a marker naming the agent behind each `git commit` so the git hook below knows who is committing.
 #
@@ -34,6 +38,9 @@
 #       your paths (`git commit -m "..." -- <paths>`).
 #     - warns on a bare commit while other agents are live in the checkout, and on a committed file that still has
 #       unstaged hunks another agent touched (a mis-splice waiting to happen).
+#     - when the real index differs from HEAD on files no live agent touched (M.ORCH-T2875): refuses the commit if any is
+#       staged as an older commit's version (HEAD was moved without the index) and other agents are live in the checkout;
+#       warns otherwise. MINDATTIC_REWRITE_OK=1 overrides; "Revert ..." commits are skipped.
 #     - for an open mesh-claimed ticket, refuses a stale generation (as above) and stamps `Mesh-Claim: <ID> gen <n>`
 #       into the commit's trailers.
 #     - on success, clears the tracking of the committed paths.
@@ -740,6 +747,147 @@ def attribute_shell(data, sid, agent, a, actors):
             events.append({"k": "touch", "p": rel, "s": sid, "a": agent, "t": tid, "at": mt, "via": "shell"})
         append_events(root, events[:2000])
 
+# ---- checkout rewrites (M.ORCH-T2875) ------------------------------------------------------------------------------
+
+REWRITE_OK_RX = re.compile(r"MINDATTIC_REWRITE_OK\s*=\s*['\"]?(?:1|true|yes)\b", re.I)
+GIT_SEG_RX = re.compile(r"""^(?:[A-Za-z_][A-Za-z0-9_]*=(?:"[^"]*"|'[^']*'|\S*)\s+)*(?:\$?[A-Za-z_][\w:]*\s*=\s*)?(?:\$\(\s*|xargs\s+|&\s*)?["']?(?:[^\s"']*[/\\])?git(?:\.exe)?["']?"""
+                        r"""((?:\s+(?:-C\s+(?:"[^"]*"|'[^']*'|\S+)|-c\s+\S+|--[\w-]+(?:=\S+)?))*)\s+([\w-]+)(.*)$""", re.I | re.S)
+INDEX_ENV_RX = re.compile(r"(?:^|\s|\$env:)GIT_INDEX_FILE\s*=", re.I)
+
+def rewrite_ok(command=""):
+    return bool(REWRITE_OK_RX.search(command or "")) or \
+        (os.environ.get("MINDATTIC_REWRITE_OK") or "").lower() in ("1", "true", "yes")
+
+def quiet_quotes(command):
+    """The command with separators inside quotes blanked, so a message like -m "x; git stash" isn't read as a command."""
+    return re.sub(r"\"[^\"\n]*\"|'[^'\n]*'", lambda m: re.sub(r"[;|&\n]", " ", m.group(0)), command)
+
+def current_branch(root):
+    try:
+        return git(root, "symbolic-ref", "-q", "--short", "HEAD").strip() or None
+    except Exception:
+        return None
+
+def rewrite_reason(command, branch_of=lambda: None):
+    """What a command does that rewrites the worktree or moves HEAD apart from the index, or None. branch_of() names the
+    checked-out branch (for update-ref refs/heads/<current>)."""
+    segs = segments(quiet_quotes(command))
+    index_set = False
+    tree_made = False
+    for seg in segs:
+        if INDEX_ENV_RX.search(seg) and not GIT_SEG_RX.match(seg):
+            index_set = True   # PowerShell: $env:GIT_INDEX_FILE='...'; git read-tree ...
+        m = GIT_SEG_RX.match(seg)
+        if not m:
+            continue
+        sub, rest = m.group(2).lower(), m.group(3)
+        args = re.findall(r"\"[^\"]*\"|'[^']*'|\S+", rest)
+        words = [x.strip("\"'") for x in args]
+        pos = [w for w in words if not w.startswith("-")]
+        if sub == "stash":
+            if not pos or pos[0].lower() not in ("list", "show"):
+                return "git stash (rewrites the worktree and index)"
+        elif sub == "reset":
+            if any(w in ("--hard", "--merge", "--keep") for w in words):
+                return "git reset " + next(w for w in words if w in ("--hard", "--merge", "--keep"))
+        elif sub == "read-tree":
+            own_index = index_set or bool(INDEX_ENV_RX.search(seg[:m.start(2)]))
+            if not own_index or any(w == "-u" or (w.startswith("-") and not w.startswith("--") and "u" in w) for w in words):
+                return "git read-tree on the shared index"
+        elif sub == "checkout-index":
+            return "git checkout-index (writes the worktree)"
+        elif sub == "symbolic-ref":
+            if (pos and pos[0].upper() == "HEAD") and (len(pos) > 1 or any(w in ("-d", "--delete") for w in words)):
+                return "git symbolic-ref HEAD (moves HEAD)"
+        elif sub == "commit-tree":
+            tree_made = True
+        elif sub == "update-ref":
+            ref = pos[0] if pos else ""
+            if ref.upper() == "HEAD" or (ref.startswith("refs/heads/") and ref == "refs/heads/" + (branch_of() or "")):
+                return f"git update-ref {ref} (moves HEAD without the index)"
+            if tree_made and ref.startswith("refs/heads/"):
+                return f"git commit-tree then update-ref {ref}"
+    return None
+
+def live_in_checkout(root, me, my_ticket, actors):
+    """Other agents live in this checkout: their uncommitted touches (same liveness as foreign_live) or a shell call of theirs
+    running in it now."""
+    out, t = [], now()
+    for evs in touches(root).values():
+        for e in evs:
+            k = actor_key(e.get("s"), e.get("a"))
+            if k == me or any(x[0] == k for x in out):
+                continue
+            a = actors.get(k)
+            tid = e.get("t") or (a or {}).get("ticket")
+            if tid and tid == my_ticket:
+                continue
+            if (tid and ticket_live(tid, actors)) or (not tid and actor_live(a, t)):
+                out.append((k, a or {"sid": e.get("s"), "agent": e.get("a")}, tid))
+    try:
+        key = str(root).lower()
+        for f in STATE_DIR.glob("bash-*.json"):
+            o = read_json(f)
+            k = actor_key((o or {}).get("sid"), (o or {}).get("agent"))
+            if o and k != me and t - float(o.get("start") or 0) <= 1800 and not any(x[0] == k for x in out) \
+                    and any(str(Path(r)).lower() == key for r in (o.get("repos") or [])):
+                out.append((k, actors.get(k) or {"sid": o.get("sid"), "agent": o.get("agent")}, None))
+    except Exception:
+        pass
+    return out
+
+def rewrite_guard(command, repos, me, my_ticket, actors):
+    if rewrite_ok(command) or not repos:
+        return None
+    try:
+        what = rewrite_reason(command, lambda: current_branch(repos[0]))
+        if not what:
+            return None
+        for root in repos:
+            others = live_in_checkout(root, me, my_ticket, actors)
+            if others:
+                _, a, tid = others[0]
+                return (f"COMMIT GATE (M.ORCH-T2875): refused {what} in {Path(root).name}: {len(others)} other live agent(s) "
+                        f"work in this checkout, e.g. {describe(a)}" + (f" on {tid}" if tid else "") + ". Rewriting the "
+                        "worktree or moving HEAD apart from the index there reverts or strands their uncommitted work. "
+                        "Commit your own paths (git commit -m \"... (<ID>)\" -- <paths>) and leave the rest alone. If the "
+                        "user told you to do this anyway, rerun with MINDATTIC_REWRITE_OK=1 in front of the command.")
+    except Exception:
+        return None
+    return None
+
+def head_moved_paths(root, me, actors, log):
+    """Paths the real index (.git/index) differs from HEAD on that no live agent touched, and those of them whose staged
+    content is an older commit's: the sign HEAD was moved without the index, so committing them would revert landed work."""
+    env = {k: v for k, v in os.environ.items() if k != "GIT_INDEX_FILE"}
+    staged = zlist(git(root, "diff", "--cached", "--name-only", "-z", "HEAD", env=env))
+    globs, ok = shared_globs(root), override_paths()
+    untouched = []
+    for p in sorted(staged):
+        if is_shared(p, globs, ok):
+            continue
+        if any(actor_key(e.get("s"), e.get("a")) == me or actor_live(actors.get(actor_key(e.get("s"), e.get("a"))))
+               or (e.get("t") and ticket_live(e.get("t"), actors)) for e in log.get(p, [])):
+            continue
+        untouched.append(p)
+    if not untouched:
+        return [], []
+    untouched = untouched[:200]
+    blobs = {}
+    for line in git(root, "ls-files", "-s", "-z", "--", *untouched, env=env).split("\0"):
+        m = re.match(r"\d+ ([0-9a-f]+) \d\t(.*)$", line, re.S)
+        if m:
+            blobs[m.group(2)] = m.group(1)
+    older = set()
+    for c in git(root, "rev-list", "--max-count=20", "HEAD~1").split():
+        for line in zlist(git(root, "ls-tree", "-r", "-z", c, "--", *untouched)):
+            m = re.match(r"\d+ blob ([0-9a-f]+)\t(.*)$", line, re.S)
+            if m and blobs.get(m.group(2)) == m.group(1):
+                older.add(m.group(2))
+        if len(older) == len(untouched):
+            break
+    return untouched, sorted(older)
+
 def handle(data, provider="claude", event_arg=None):
     if (os.environ.get("MINDATTIC_COMMIT_GATE") or "").lower() in ("off", "0", "false", "no"):
         return None
@@ -838,7 +986,7 @@ def handle(data, provider="claude", event_arg=None):
     for m in CLAIM_CMD_RX.finditer(strip_bodies(command)):
         drop_own_claims(sid, m.group(1).upper() if m.group(1) else None)   # a fresh claim: its generation is learned anew
     repos = repos_named(command, cwd)
-    reason = push_guard(command, repos)
+    reason = push_guard(command, repos) or rewrite_guard(command, repos, me, a.get("ticket"), actors)
     if reason:
         save_actor(a)
         return deny(provider, event, reason)
@@ -937,6 +1085,28 @@ def commit_msg(msgfile):
         sys.stderr.write("\n".join(msg) + "\n")
         return REFUSE_EXIT
 
+    moved_warn = []
+    if not rewrite_ok() and not re.match(r"Revert ", subject):
+        try:
+            untouched, older = head_moved_paths(root, me, actors, log)
+            crowded = bool(untouched) and bool(live_in_checkout(root, me, ticket, actors))
+            if older and crowded:
+                msg = ["", "COMMIT GATE (M.ORCH-T2875): commit refused. The index (.git/index) holds older committed versions of",
+                       "files no live agent touched, the sign HEAD was moved without the index (update-ref, commit-tree, a",
+                       "symbolic-ref switch). Other agents work in this checkout; this would revert landed work:"]
+                msg += [f"  {p}" for p in older[:12]] + ([f"  ... and {len(older) - 12} more"] if len(older) > 12 else [])
+                msg += ["Bring the index back to HEAD for just those paths (git restore --staged -- <path>) and commit your",
+                        "own paths. If the user told you to commit this anyway, rerun with MINDATTIC_REWRITE_OK=1.", ""]
+                sys.stderr.write("\n".join(msg) + "\n")
+                return REFUSE_EXIT
+            if older or crowded:
+                shown = older or untouched
+                moved_warn = ["COMMIT GATE (M.ORCH-T2875) warning: the index differs from HEAD on files no live agent touched"
+                              + (" (staged as an older commit's version: was HEAD moved without the index?)" if older else "")
+                              + ":"] + [f"  {p}" for p in shown[:12]] + ([f"  ... and {len(shown) - 12} more"] if len(shown) > 12 else [])
+        except Exception:
+            pass
+
     if ticket and ticket_open(ticket) and not mesh_override():
         refusal, held, stamp = mesh_fence(ticket, sid, "commit", by_session=False)
         if held:
@@ -953,7 +1123,7 @@ def commit_msg(msgfile):
             except Exception:
                 pass
 
-    warn = []
+    warn = moved_warn
     if soft:
         warn += ["COMMIT GATE (M.ORCH-T1530) warning: these files also have changes from another agent whose ticket is unknown:"]
         warn += lines_of(soft)
