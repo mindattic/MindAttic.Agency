@@ -351,6 +351,23 @@ and resume on your own:
   is rate-based, so a burst of new subagents spikes the rate and overshoots the line before the
   forecast catches it. Start a few, let `subagent_note` settle, then add more.
 
+## The memory guard: low RAM holds new subagents (MAT-T107)
+
+MindAttic.Orchestrator's memory guard (M.ORCH-T1494..T1498) holds new work like the 5-hour and weekly stops,
+so the machine never pages itself to a full disk. It applies to every CLI and login on the machine.
+
+- **Under 4 GB free RAM, no new subagent starts.** The pace gate checks free RAM live: a new subagent waits, then is
+  refused, even on an exempt turn or with `/pacing off`. A burst starts only as many subagents as free RAM holds
+  above the line. Levels are Ok / Tight / Critical / Emergency (4 / 2 / 1 GB free); the note and level are in
+  `rl-status.json`.
+- **Finish the running work rather than spawn more.** When the note says memory is short, don't start another
+  subagent, CLI, build or suite to get around the hold: let what is running finish and land, then start the next
+  piece once RAM recovers. Don't retry a refused start in a loop.
+- **Critical and Emergency are harsher.** While RAM is critical the daemon sheds the newest ticket subagent (its
+  ticket goes back to the front of the queue); in an emergency every tool call is refused until memory recovers.
+  Wait it out on a timer, as in the pace section above, and never ask the user to say "continue".
+- **Don't override it.** `--ignore-memory` is the owner's switch, not an agent's.
+
 ## Printing a status while nothing's been heard from you (MAT-T108)
 
 When a CLI has background work still running (a subagent, a long shell/PowerShell command, a
