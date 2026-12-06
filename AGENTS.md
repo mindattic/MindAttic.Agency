@@ -288,6 +288,11 @@ before any code is written for it. No edit, commit or deploy without a ticket.
   for it. A burst of requests gets one ticket each, filed as each arrives, not backfilled at the end: a
   crashed session then loses at most the code, never the record of what was asked. Work the user asked for
   directly counts as approved (see Commits).
+- **Starting a ticket by hand: claim it first (M.ORCH-T1696).** When you start a ticket yourself rather than being
+  handed it by `/allocate`, run `orchestrator claim <ID>` *before* `tickets ticket working <ID>`. The claim records the
+  assignment (this CLI, session and login), so the daemon's `SyncWorking` doesn't clear the working mark within seconds
+  and `/allocate` doesn't hand a ticket you are already working to another subagent. `tickets ticket working` alone is
+  not enough.
 - Every message the agent prints starts with the ticket it's about, ID and title, e.g.
   `**[M.ORCH-T844 — Rename the dashboard exe]**`, so the user always knows which task it comes from.
 
