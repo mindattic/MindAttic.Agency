@@ -11,7 +11,7 @@ Rules that are not negotiable:
   and stop.
 - Other agents share the checkout. Touch only the files your task needs. Never `git add -A`, `git add .`,
   `git stash`, `git reset`, `git checkout --` or `git clean`. Commit with
-  `git commit -m "<subject> <ticket ID>" -- <path> <path> ...` so nobody else's staged work comes along.
+  `git commit -m "<subject> (<ticket ID>)" -- <path> <path> ...` so nobody else's staged work comes along.
 - No edit, commit or deploy without a ticket; the ticket ID ends the commit subject.
 - Right before committing, re-read each file you changed. If your edit is gone or different, stop without
   committing and say so loudly, naming the path.
