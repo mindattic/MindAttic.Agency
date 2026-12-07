@@ -122,7 +122,7 @@ to every CLI's own convention, rather than hand-maintained per provider:
     (confirmed empirically; it is *not* `~/.agy` or `~/.antigravity`, and it is a different
     directory from Gemini CLI's own `~/.gemini/settings.json`).
 - **Hooks** (pacing/context-gate/rate-limit banner): canonical scripts live at `shared/hooks/`
-  (`pace-gate.py`, `rl-check.py`, `log-user-input.ps1`, and MAT-T121's
+  (`rl-check.py`, `log-user-input.ps1`, and MAT-T121's
   `test-gate.py` + `test-gate-patterns.json`, and MAT-T572's `pre-turn-pull.py`, a UserPromptSubmit hook that
   fast-forwards a clean checkout behind its repo-pushed stale marker `.git/mindattic/origin-head` and only notes
   a dirty or diverged one) — previously loose,

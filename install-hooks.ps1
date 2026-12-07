@@ -64,7 +64,7 @@ $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 # (mindattic-agent-standard/shared/hooks), which sync-workspace-copy.ps1 keeps byte-identical to
 # this repo's own shared/hooks/ -- the canonical, git-tracked source.
 $mirrorHooks = Join-Path $WorkspaceRoot 'mindattic-agent-standard\shared\hooks'
-$hookFiles = @('pace-gate.py', 'rl-check.py', 'log-user-input.ps1')
+$hookFiles = @('rl-check.py', 'log-user-input.ps1')
 foreach ($f in $hookFiles) {
     $p = Join-Path $mirrorHooks $f
     if (-not (Test-Path -LiteralPath $p)) {
@@ -172,6 +172,40 @@ if (Test-Path -LiteralPath $kimiConfigPath) {
     }
 } else {
     Write-Output "Kimi: no config.toml at $kimiConfigPath -- skipped"
+}
+
+# -- Retired shared pace gate (MAT-T583) -----------------------------------------------------------
+# shared/hooks/pace-gate.py was a stale copy of the Orchestrator's gate (no DB budget). Kimi had piled up 12 PreToolUse
+# entries for it (the old repoint above turned each Orchestrator-appended ~/.claude entry into another shared one, and the
+# Orchestrator then appended a fresh one), and agy ran it as its only pace gate. Point every such entry at the one current
+# gate, ~/.claude/pace-gate.py, then drop identical duplicate [[hooks]] tables from Kimi's config.
+$sharedPace = (Join-Path $mirrorHooks 'pace-gate.py').Replace('\', '/')
+$claudePace = (Join-Path $GlobalClaudeRoot 'pace-gate.py').Replace('\', '/')
+function Remove-DuplicateTomlHooks([string]$text) {
+    $seen = @{}
+    $rx = [regex]'(?m)(\r?\n)*^\[\[hooks\]\][ \t]*\r?\n(?:^(?!\[)[^\r\n]*(?:\r?\n|$))*'
+    return $rx.Replace($text, [System.Text.RegularExpressions.MatchEvaluator]{
+        param($m)
+        $key = ($m.Value.Trim() -split '\r?\n' | ForEach-Object { $_.Trim() } | Where-Object { $_ }) -join "`n"
+        if ($seen.ContainsKey($key)) { return '' }
+        $seen[$key] = $true
+        return $m.Value
+    })
+}
+foreach ($cfg in @(@{ Path = $kimiConfigPath; Owner = 'kimi'; Toml = $true }, @{ Path = (Join-Path $GlobalAgyRoot 'hooks.json'); Owner = 'agy'; Toml = $false })) {
+    if (-not (Test-Path -LiteralPath $cfg.Path)) { continue }
+    $raw = "$(Get-Content -LiteralPath $cfg.Path -Raw -Encoding UTF8)"
+    $updated = $raw.Replace($sharedPace, $claudePace)
+    if ($cfg.Toml) { $updated = Remove-DuplicateTomlHooks $updated }
+    if ($updated -ne $raw) {
+        Write-Output "$($cfg.Owner): pointed the retired shared pace gate at $claudePace and dropped duplicate hook entries in $($cfg.Path)"
+        if (-not $WhatIf) {
+            Backup-File $cfg.Path $cfg.Owner
+            [System.IO.File]::WriteAllText($cfg.Path, $updated, (New-Object System.Text.UTF8Encoding $false))
+        }
+    } else {
+        Write-Output "$($cfg.Owner): no retired pace gate entries or duplicates in $($cfg.Path)"
+    }
 }
 
 # -- Test gate (MAT-T121): add it where it isn't wired yet ------------------------------------------------------
