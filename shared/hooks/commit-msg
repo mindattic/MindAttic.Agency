@@ -58,6 +58,23 @@ while :; do
   sleep "${MINDATTIC_TICKET_CHECK_WAIT:-2}"
 done
 
+# Work lands on leaf tasks (MINDATTIC_AGENT.md "build bottom-up", MAT-T580): an open epic, feature or story is a
+# container, never committed against. Only a definite "Level: epic|feature|story" on an open ticket refuses; a failed
+# lookup (out is empty or an error) lets the commit through. MINDATTIC_ALLOW_CONTAINER_COMMIT=1 overrides.
+level=$(printf '%s\n' "$out" | sed 's/\x1b\[[0-9;]*m//g' | sed -n 's/^Level:[[:space:]]*\([a-z]*\).*/\1/p' | head -n 1)
+case "$level" in
+  epic|feature|story)
+    if [ "${MINDATTIC_ALLOW_CONTAINER_COMMIT:-}" != "1" ] && \
+       printf '%s\n' "$out" | sed 's/\x1b\[[0-9;]*m//g' | head -n 2 | grep -q ' · open'; then
+      cat >&2 <<EOF
+commit refused: $id is an open level:$level ticket, a container. Work lands on leaf level:task tickets
+(vision from above, build from below). File the task under it and commit against that:
+  tickets ticket new --parent $id --level task --approved --type fix|feature|chore|docs --summary "..."
+EOF
+      exit 1
+    fi ;;
+esac
+
 # Shared-checkout gate (M.ORCH-T1530): refuses a commit carrying another live agent's uncommitted work for a different
 # ticket, or a bare commit taking another session's files. It exits 3 to refuse; any other failure lets the commit through.
 gate="$(dirname "$0")/commit-gate.py"
