@@ -26,7 +26,7 @@ Then:
    MindAttic.Tickets database (`MindAttic.Tickets/data/Tickets.db`). `docs/USER_STORIES.md` is a
    generated view the CLI rewrites after each change: never edit it, but stage it with the rest when it changed. Pass `--repo <name>` when you
    aren't standing in the repo (e.g. in a worktree):
-   - new work: `tickets ticket new --type feature|fix|chore|docs --status closed --summary "<one line: what and why>" --ref "<story ID / test name>"`
+   - new work: `tickets ticket new --level task [--parent <feature or story ID>] --type feature|fix|chore|docs --status closed --summary "<one line: what and why>" --ref "<story ID / test name>"`
    - work that finishes an open ticket: `tickets ticket close <CODE-Tn> --ref "<test or story>"`
      (`tickets ticket list --repo <name> --status open` shows them; `tickets ticket show <ID>` shows one with its links)
    - a story it completes: `tickets story status <CODE-US-...> done`

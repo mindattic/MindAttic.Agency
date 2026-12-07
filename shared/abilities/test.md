@@ -52,7 +52,7 @@ Don't poll; you're notified when the wait ends.
 ## 5. Failures become fix tickets
 
 Group failures by likely cause and file one `--type fix` ticket per group in that repo
-(`tickets ticket new --repo <Repo> --type fix --summary "<test(s)>: <symptom> (found by /tests)"`).
+(`tickets ticket new --level task [--parent <feature or story ID>] --repo <Repo> --type fix --summary "<test(s)>: <symptom> (found by /tests)"`).
 Fixes need no approval, so work them through subagents, one per ticket, all in the repo's own checkout on
 `main` (the GOLDEN RULE: no separate branch or worktree, ever; subagents touch disjoint files):
 find the root cause (product regression -> fix the code; stale or non-hermetic test -> fix the test, and

@@ -26,7 +26,7 @@ member's login; nothing else is needed to approve it.
 ## 2. Ticket first
 
 File the research ticket in that repo yourself, before starting anything, so the ask survives a crash:
-`tickets ticket new --repo <Repo> --type chore --summary "Research (<who>): <one-line gist of what>"`.
+`tickets ticket new --level task [--parent <feature or story ID>] --repo <Repo> --type chore --summary "Research (<who>): <one-line gist of what>"`.
 If `<what>` is about tickets already open (it names IDs, or plainly belongs to one), put them in `--ref`.
 
 ## 3. Start the CLI
