@@ -286,7 +286,7 @@ Then:
    MindAttic.Tickets database (`MindAttic.Tickets/data/Tickets.db`). `docs/USER_STORIES.md` is a
    generated view the CLI rewrites after each change: never edit it, but stage it with the rest when it changed. Pass `--repo <name>` when you
    aren't standing in the repo (e.g. in a worktree):
-   - new work: `tickets ticket new --type feature|fix|chore|docs --status closed --summary "<one line: what and why>" --ref "<story ID / test name>"`
+   - new work: `tickets ticket new --level task [--parent <feature or story ID>] --type feature|fix|chore|docs --status closed --summary "<one line: what and why>" --ref "<story ID / test name>"`
    - work that finishes an open ticket: `tickets ticket close <CODE-Tn> --ref "<test or story>"`
      (`tickets ticket list --repo <name> --status open` shows them; `tickets ticket show <ID>` shows one with its links)
    - a story it completes: `tickets story status <CODE-US-...> done`
@@ -1489,7 +1489,7 @@ Don't poll; you're notified when the wait ends.
 ## 5. Failures become fix tickets
 
 Group failures by likely cause and file one `--type fix` ticket per group in that repo
-(`tickets ticket new --repo <Repo> --type fix --summary "<test(s)>: <symptom> (found by /tests)"`).
+(`tickets ticket new --level task [--parent <feature or story ID>] --repo <Repo> --type fix --summary "<test(s)>: <symptom> (found by /tests)"`).
 Fixes need no approval, so work them through subagents, one per ticket, all in the repo's own checkout on
 `main` (the GOLDEN RULE: no separate branch or worktree, ever; subagents touch disjoint files):
 find the root cause (product regression -> fix the code; stale or non-hermetic test -> fix the test, and
