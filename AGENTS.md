@@ -314,6 +314,11 @@ work completed." Design: `MindAttic.Orchestrator\docs\WORK_UNITS.md`.
 - **Working.** A leaf that isn't `level:task` yet gets a plan pass first: size it, then either mark it
   (`tickets ticket level <ID> task`) and do it, or split it and stop. A coordinator hands each subagent one task,
   never a whole story or feature.
+- **Enforced (MAT-T580, MAT-T581).** `shared/hooks/commit-msg` refuses a commit naming an open `level:epic`,
+  `level:feature` or `level:story` ticket; `shared/hooks/commit-gate.py` refuses an Agent/Task spawn when every open
+  ticket its brief names is a container (an epic/feature/story level, or open children). Read-only roles (Explore,
+  planner, reviewer, researcher, architect, analyst) may take a container. Both fail open when Tickets.db can't be read
+  and work with the Orchestrator down. Overrides: `MINDATTIC_ALLOW_CONTAINER_COMMIT=1`, `MINDATTIC_ALLOW_CONTAINER_SPAWN=1`.
 - **Overrun.** Past the budget, land what is complete, split the rest into child tasks, and stop. Never hold hundreds
   of thousands of tokens of unlanded work.
 

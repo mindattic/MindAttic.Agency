@@ -301,6 +301,36 @@ def ticket_row(tid):
     _tdb[tid] = row
     return row
 
+CONTAINER_LEVELS = ("epic", "feature", "story")
+
+def ticket_container(tid):
+    """Why an open ticket is a container (its level:epic/feature/story label, or its open part-of children), or None:
+    a leaf, closed, unknown, or the database can't be read (fails open). Only leaf tasks are worked (MAT-T581)."""
+    try:
+        db = sqlite3.connect(Path(os.path.abspath(TICKETS_DB)).as_uri() + "?mode=ro", uri=True, timeout=2)
+        try:
+            t = db.execute("SELECT status FROM tickets WHERE id = ? COLLATE NOCASE", (tid,)).fetchone()
+            if not t or str(t[0]).lower() != "open":
+                return None
+            for (label,) in db.execute("SELECT label FROM ticket_labels WHERE ticket_id = ? COLLATE NOCASE", (tid,)):
+                lv = str(label).lower()
+                if lv.startswith("level:") and lv[6:] in CONTAINER_LEVELS:
+                    return lv
+            kids = db.execute("SELECT COUNT(*) FROM links l JOIN tickets c ON c.id = l.from_id COLLATE NOCASE "
+                              "WHERE l.kind = 'part-of' AND l.to_id = ? COLLATE NOCASE AND lower(c.status) = 'open'",
+                              (tid,)).fetchone()
+            if kids and kids[0]:
+                return f"{kids[0]} open child ticket(s)"
+        finally:
+            db.close()
+    except Exception:
+        return None
+    return None
+
+# Subagent roles that only read or plan: they may be pointed at a story, feature or epic.
+READ_ONLY_AGENTS = {"explore", "plan", "planner", "researcher", "reviewer", "architect", "analyst",
+                    "claude-code-guide", "web-fetch", "statusline-setup"}
+
 def ticket_open(tid):
     r = ticket_row(tid)
     return r is None or r[0] == "open"   # unknown counts as open: fail toward protecting the other agent's work
@@ -943,6 +973,20 @@ def handle(data, provider="claude", event_arg=None):
     if tool in ("Agent", "Task"):
         text = " ".join(str(tin.get(k) or "") for k in ("description", "prompt"))
         ids = list(dict.fromkeys(m.group(1) for m in ID_RX.finditer(text)))
+        kind = str(tin.get("subagent_type") or "").strip().lower()
+        if ids and kind not in READ_ONLY_AGENTS and (os.environ.get("MINDATTIC_ALLOW_CONTAINER_SPAWN") or "") != "1":
+            # Nothing above a task is handed to a subagent (MINDATTIC_AGENT.md, MAT-T581): refuse when every open
+            # ticket the brief names is a container. A brief naming a leaf task (plus its parents for context) passes.
+            why = {t: ticket_container(t) for t in ids}
+            if all(why.values()):
+                listed = "; ".join(f"{t} is {w}" for t, w in why.items())
+                save_actor(a)
+                return deny(provider, event,
+                            f"Subagent refused: {listed}. Only leaf level:task tickets are handed to a subagent "
+                            "(vision from above, build from below). Split it first (planner agent, or "
+                            "`tickets ticket split <ID> --task \"...\"` / `tickets ticket new --parent <ID> --level task`) "
+                            "and hand the subagent one task ID. Read-only roles (Explore, planner, reviewer, researcher) "
+                            "may take a container.")
         if ids:
             p = STATE_DIR / f"spawn-{safe(sid)}.json"
             with locked(p):
