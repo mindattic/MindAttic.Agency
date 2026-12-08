@@ -26,7 +26,8 @@ if ($mc) { "Memory Compression working set {0:N2} GB" -f ($mc.WorkingSet64/$GB) 
 
 $procs = Get-CimInstance Win32_Process | Select-Object ProcessId, ParentProcessId, Name, WorkingSetSize, PrivatePageCount, CreationDate
 $byPid = @{}; foreach ($p in $procs) { $byPid[[int]$p.ProcessId] = $p }
-$roots = 'claude.exe','MindAttic.Launcher.exe','MindAttic.Orchestrator.TermHost.exe','MindAttic.Orchestrator.Desktop.exe'
+$roots = 'claude.exe','MindAttic.Launcher.exe','MindAttic.Orchestrator.TermHost.exe','MindAttic.Orchestrator.Wpf.exe',
+    'MindAttic.Orchestrator.Desktop.exe','MindAttic.Orchestrator.Electron.exe','MindAttic.Orchestrator.UiHost.exe','MindAttic.Orchestrator.ChatHost.exe'
 function Test-Protected([int]$id) {
     for ($i = 0; $i -lt 16 -and $byPid.ContainsKey($id); $i++) {
         $p = $byPid[$id]

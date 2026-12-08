@@ -427,10 +427,15 @@ reports, in order:
 - **MindAttic workload**, collapsed into one line. It uses the same protected roots as the
   Orchestrator's own memory guard (`ProcessTree.IsProtectedRootName`/`IsProtected` in
   `MindAttic.Orchestrator.Core\Sessions\ProcessTree.cs`): `claude.exe` (or `claude.exe.old.N`),
-  `MindAttic.Launcher.exe`, `MindAttic.Orchestrator.TermHost.exe` and
-  `MindAttic.Orchestrator.Desktop.exe`, plus everything descended from one of them (up to 16
-  parent steps). If that list ever changes in `ProcessTree.cs`, change the script to match; never
-  keep a separate list. Other MindAttic apps (`idiotproof-hub`, `tickets`, `psst`, ...) are ordinary
+  `MindAttic.Launcher.exe`, `MindAttic.Orchestrator.TermHost.exe`, the WPF dashboard
+  `MindAttic.Orchestrator.Wpf.exe` (also its `--daemon` launches) and its legacy name
+  `MindAttic.Orchestrator.Desktop.exe` on a node not yet upgraded, plus the Electron dashboard
+  `MindAttic.Orchestrator.Electron.exe` (its helper processes share that exe name) and its hosts
+  `MindAttic.Orchestrator.UiHost.exe` and `MindAttic.Orchestrator.ChatHost.exe` (names from
+  `MindAttic.Orchestrator.Term\AppExes.cs`), plus everything descended from one of them (up to 16
+  parent steps). None of them is ever an idle app to sweep. If that list ever changes in
+  `ProcessTree.cs` or `AppExes.cs`, change the script to match; never keep a separate list.
+  Other MindAttic apps (`idiotproof-hub`, `tickets`, `psst`, ...) are ordinary
   candidates.
 - **Everything else**, grouped by exe name with process counts, private and working-set GB and the
   oldest start time, then whether each group has a visible window.
