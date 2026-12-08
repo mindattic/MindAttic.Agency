@@ -18,6 +18,9 @@ The migration scripts and BACKUP.md referred to below live in the workspace root
 2. **`ClaudeActivity` on Azure is the only copy.** `Switch-PromptLog.ps1` moved it to Azure and made the local copy
    read-only; the local server now has no `ClaudeActivity` database at all, while `prompt-log.json` says
    `Target: Local`. The Azure database (171 MB) must not be dropped; the hook's target needs fixing.
+   *Update 2026-12-07 (MAT-T570):* the hook now writes `ClaudeActivity.UserInputLog` on mindattic-01 through the
+   Vault Databases entry `ClaudeActivity` (`Target: Server`, the default); its Local and Azure targets are gone, and
+   the rows that existed only on LocalDB were appended there.
 3. **`prose_schematest` exists nowhere**: not on any of the four Azure servers, not on local SQL, and no file in
    the Prose repo mentions it. Already gone; nothing to decide.
 4. **Prose has two Azure copies, and the code uses the big one.** `Prose.Core/Data/ProseSqlResilience.cs`,
