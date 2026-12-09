@@ -15,6 +15,37 @@ STATUS_FILE = Path(os.environ.get("CLAUDE_CONFIG_DIR") or (Path.home() / ".claud
 def color(text, code):
     return f"\033[{code}m{text}\033[0m"
 
+def number(value):
+    try:
+        return float(value) if value is not None else None
+    except (TypeError, ValueError):
+        return None
+
+def banner(pct, text, limit):
+    if pct >= limit:
+        c = "31"  # red
+        icon = "[!!]"
+    elif pct >= 90:
+        c = "91"  # bright red
+        icon = "[!!]"
+    elif pct >= 80:
+        c = "33"  # yellow
+        icon = "[ !]"
+    else:
+        c = "32"  # green
+        icon = "[ .]"
+
+    bar_filled = min(int(pct / 5), 20)
+    bar = "█" * bar_filled + "░" * (20 - bar_filled)
+
+    print("")
+    print(color(f"  {icon} RATE LIMIT  {bar}  {text}", c))
+    print("")
+
+    if pct >= limit:
+        print(color("  *** AT LIMIT — do not run tasks until reset ***", "31"))
+        print("")
+
 def main():
     # Hook stdout is a pipe, which Windows Python encodes as cp1252; the bar characters need UTF-8.
     try:
@@ -33,14 +64,8 @@ def main():
         print(color("  [RATE LIMIT] Could not read status cache.", "33"))
         return
 
-    try:
-        pct = float(s.get("percent_used") or 0)
-    except (TypeError, ValueError):
-        pct = 0.0
-    reset = s.get("reset_time", "unknown")
-    tokens_left = s.get("tokens_remaining", "?")
     cached_at = s.get("timestamp", "")
-    
+
     # Calculate age
     age_str = ""
     mins = None
@@ -52,31 +77,20 @@ def main():
         except Exception:
             pass
 
-    # Choose color
-    if pct >= 96:
-        c = "31"  # red
-        icon = "[!!]"
-    elif pct >= 90:
-        c = "91"  # bright red
-        icon = "[!!]"
-    elif pct >= 80:
-        c = "33"  # yellow
-        icon = "[ !]"
+    # A login with no 5-hour window (MindAttic.Orchestrator writes no_five_hour_window and leaves out percent_used,
+    # M.ORCH-T4556) has only the week to show; its reset_time is then the week's.
+    if s.get("no_five_hour_window") or s.get("percent_used") is None:
+        weekly = number(s.get("weekly_percent"))
+        if weekly is not None:
+            stop = number(s.get("weekly_stop_percent")) or 96
+            reset = f"Reset: {s['reset_time']}  |  " if s.get("no_five_hour_window") and s.get("reset_time") else ""
+            banner(weekly, f"WEEK  {weekly:g}% used  |  {reset}no 5-hour window{age_str}", stop)
     else:
-        c = "32"  # green
-        icon = "[ .]"
-
-    bar_filled = int(pct / 5)
-    bar = "█" * bar_filled + "░" * (20 - bar_filled)
-
-    pct_text = s.get("percent_text") or f"{pct:.1f}%"
-    print("")
-    print(color(f"  {icon} RATE LIMIT  {bar}  {pct_text} used  |  Reset: {reset}  |  ~{tokens_left} tokens left{age_str}", c))
-    print("")
-
-    if pct >= 96:
-        print(color("  *** AT LIMIT — do not run tasks until reset ***", "31"))
-        print("")
+        pct = number(s.get("percent_used")) or 0.0
+        reset = s.get("reset_time", "unknown")
+        tokens_left = s.get("tokens_remaining", "?")
+        pct_text = s.get("percent_text") or f"{pct:.1f}%"
+        banner(pct, f"{pct_text} used  |  Reset: {reset}  |  ~{tokens_left} tokens left{age_str}", 96)
 
     # MindAttic.Orchestrator's pacer: set while usage is outrunning what fits before the reset.
     # It refreshes every minute while running; an older note is stale advice, so skip it.
