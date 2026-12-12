@@ -672,4 +672,6 @@ _Nothing recorded yet._
 | MAT-T649 | 2026-12-10 | feature | open | BattletechUCU co-op players list: movable, collapsible and snaps to any corner, remembered per screen (main menu, ship, battle) | — |
 | MAT-T650 | 2026-12-11 | docs | closed | universe-wiki-subdomains-plan.md: GLMZ wiki moved off mindattic.com/glmz to mindattic.com/wiki/glmz, not a subdomain yet; refresh the stale 'what is there today' state | manual verify |
 | MAT-T651 | 2026-12-11 | docs | wont-do | probe | filed as a probe while finding this repo's name for the tickets CLI; superseded |
-| MAT-T652 | 2026-12-11 | docs | closed | MASTER_PLAN.md evidence link follows NHA's title back to the repo name, Nested Hierarchy Abstraction | — |
+| MAT-T652 | 2026-12-11 | docs | closed | MASTER_PLAN.md evidence link follows NHA's title back to the repo name, Nested Hierarchy Abstraction | staged |
+| MAT-T653 | 2026-12-11 | feature | open | /bughunt's argument is repos instead of minutes: '/bughunt Mods.BattletechUCU.* -exclude=*.BattleMechs,*.Weapons' (bare arg0 = -repo=; -exclude=/-not= skip matches; no argument = the current repo) | — |
+| MAT-T654 | 2026-12-11 | chore | closed | Delete the GitHub repo mindattic/Mods.BattletechUCU.MechCommander.SeamlessCoop (owner request 2026-12-11) | deleted on GitHub (gh repo delete) |
