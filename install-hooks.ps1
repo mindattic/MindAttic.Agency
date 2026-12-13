@@ -226,6 +226,25 @@ function Test-HasTestGate($groups) {
     return $false
 }
 
+# Repoints every test-gate.py command whose script isn't the current mirror's (MAT-T655): a workspace that moved
+# (C:\MindAttic\Projects to C:\Projects\MindAttic) left the old path, which Test-HasTestGate still counted as wired, so
+# every prompt was blocked by a hook that can't open its file. Returns how many it repointed.
+function Update-TestGatePaths($root) {
+    if ($null -eq $root -or $null -eq $root.hooks) { return 0 }
+    $fixed = 0
+    foreach ($prop in @($root.hooks.PSObject.Properties)) {
+        foreach ($g in @($prop.Value)) {
+            if ($null -eq $g) { continue }
+            foreach ($h in @($g.hooks)) {
+                if ($null -eq $h -or "$($h.command)" -notlike '*test-gate.py*') { continue }
+                $now = [regex]::Replace("$($h.command)", '"[^"]*test-gate\.py"|\S*test-gate\.py', { param($m) "`"$testGatePath`"" })
+                if ($now -ne "$($h.command)") { $h.command = $now; $fixed++ }
+            }
+        }
+    }
+    return $fixed
+}
+
 # Adds { matcher, hooks: [ {command, timeout} ] } to each event of a Claude/Codex-shaped hooks object that has no
 # test-gate.py command yet. Returns how many it added.
 function Add-TestGateHooks($root, [string]$suffix, [hashtable]$matchers) {
@@ -261,9 +280,11 @@ if (Test-Path -LiteralPath $ClaudeAccountsRoot) {
 foreach ($cf in $claudeFiles) {
     if (-not (Test-Path -LiteralPath $cf.path)) { continue }
     $settings = Read-Json $cf.path
+    $repointed = Update-TestGatePaths $settings
+    if ($repointed -gt 0) { Write-Output "Claude: repointed $repointed test-gate command(s) to $testGatePath in $($cf.path)" }
     $n = Add-TestGateHooks $settings '' $claudeMatchers
-    if ($n -gt 0) {
-        Write-Output "Claude: wired the test gate on $n event(s) in $($cf.path)"
+    if ($n -gt 0 -or $repointed -gt 0) {
+        if ($n -gt 0) { Write-Output "Claude: wired the test gate on $n event(s) in $($cf.path)" }
         if (-not $WhatIf) { Save-Json $cf.path $settings $cf.owner }
     } else {
         Write-Output "Claude: test gate already wired in $($cf.path)"
