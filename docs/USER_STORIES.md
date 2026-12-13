@@ -675,3 +675,7 @@ _Nothing recorded yet._
 | MAT-T652 | 2026-12-11 | docs | closed | MASTER_PLAN.md evidence link follows NHA's title back to the repo name, Nested Hierarchy Abstraction | staged |
 | MAT-T653 | 2026-12-11 | feature | open | /bughunt's argument is repos instead of minutes: '/bughunt Mods.BattletechUCU.* -exclude=*.BattleMechs,*.Weapons' (bare arg0 = -repo=; -exclude=/-not= skip matches; no argument = the current repo) | — |
 | MAT-T654 | 2026-12-11 | chore | closed | Delete the GitHub repo mindattic/Mods.BattletechUCU.MechCommander.SeamlessCoop (owner request 2026-12-11) | deleted on GitHub (gh repo delete) |
+| MAT-T655 | 2026-12-12 | fix | open | install-hooks keeps a stale test-gate path | — |
+| MAT-T656 | 2026-12-13 | chore | closed | Create mindattic/QuickRead GitHub repo from D:\Projects\QuickRead and clone it into the workspace | a86c787 |
+| MAT-T657 | 2026-12-13 | chore | closed | Create mindattic/RapidRead: new Kotlin/Android RSVP speed-reading app (ports QuickRead's concept), clone into workspace, file its own epic/feature/task tree | 648d09b |
+| MAT-T658 | 2026-12-13 | fix | open | clone-repo.ps1's Kind auto-detect only checks Unity/Unreal/mod/site/.csproj signals, so a Python (QuickRead) or Gradle/Android (RapidRead) app defaults to Kind=library; add requirements.txt/*.py-with-main and settings.gradle.kts/build.gradle(.kts) detection | — |
