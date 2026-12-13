@@ -226,24 +226,27 @@ function Test-HasTestGate($groups) {
     return $false
 }
 
-# Repoints every test-gate.py command whose script isn't the current mirror's (MAT-T655): a workspace that moved
-# (C:\MindAttic\Projects to C:\Projects\MindAttic) left the old path, which Test-HasTestGate still counted as wired, so
-# every prompt was blocked by a hook that can't open its file. Returns how many it repointed.
-function Update-TestGatePaths($root) {
+# Repoints every <script> command (test-gate.py, commit-gate.py) whose path isn't the current mirror's (MAT-T655): a
+# workspace that moved (C:\MindAttic\Projects to C:\Projects\MindAttic) left the old path, which the already-wired checks
+# still counted, so every prompt or tool call was blocked by a hook that can't open its file. Returns how many it repointed.
+function Update-GatePaths($root, [string]$script, [string]$path) {
     if ($null -eq $root -or $null -eq $root.hooks) { return 0 }
     $fixed = 0
+    $pattern = '"[^"]*' + [regex]::Escape($script) + '"|\S*' + [regex]::Escape($script)
     foreach ($prop in @($root.hooks.PSObject.Properties)) {
         foreach ($g in @($prop.Value)) {
             if ($null -eq $g) { continue }
             foreach ($h in @($g.hooks)) {
-                if ($null -eq $h -or "$($h.command)" -notlike '*test-gate.py*') { continue }
-                $now = [regex]::Replace("$($h.command)", '"[^"]*test-gate\.py"|\S*test-gate\.py', { param($m) "`"$testGatePath`"" })
+                if ($null -eq $h -or "$($h.command)" -notlike "*$script*") { continue }
+                $now = [regex]::Replace("$($h.command)", $pattern, { param($m) "`"$path`"" })
                 if ($now -ne "$($h.command)") { $h.command = $now; $fixed++ }
             }
         }
     }
     return $fixed
 }
+
+function Update-TestGatePaths($root) { return Update-GatePaths $root 'test-gate.py' $testGatePath }
 
 # Adds { matcher, hooks: [ {command, timeout} ] } to each event of a Claude/Codex-shaped hooks object that has no
 # test-gate.py command yet. Returns how many it added.
@@ -435,7 +438,9 @@ $claudeCommitMatchers = @{ PreToolUse = $commitGateTools; PostToolUse = $commitG
 foreach ($cf in $claudeFiles) {
     if (-not (Test-Path -LiteralPath $cf.path)) { continue }
     $settings = Read-Json $cf.path
-    $n = Add-CommitGateHooks $settings '' $claudeCommitMatchers
+    $repointed = Update-GatePaths $settings 'commit-gate.py' $commitGatePath
+    if ($repointed -gt 0) { Write-Output "Claude: repointed $repointed commit-gate command(s) to $commitGatePath in $($cf.path)" }
+    $n = $repointed + (Add-CommitGateHooks $settings '' $claudeCommitMatchers)
     # An existing install wired PostToolUse for the shell tools only: widen that group's matcher in place.
     if ($settings.hooks.PSObject.Properties.Name -contains 'PostToolUse') {
         foreach ($g in @($settings.hooks.PostToolUse)) {
