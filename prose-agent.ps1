@@ -267,15 +267,6 @@ switch ($Command) {
       }
     }
     New-Item -ItemType Directory -Path $stateDir -Force | Out-Null
-    if (Test-Path -LiteralPath $sessionPath) {
-      # Never overwrite: archive the unconsumed prior save first (shift .NNN up, file it as .001).
-      $n = 1
-      while (Test-Path -LiteralPath ('{0}.{1:D3}' -f $sessionPath, $n)) { $n++ }
-      for ($i = $n - 1; $i -ge 1; $i--) {
-        Move-Item -LiteralPath ('{0}.{1:D3}' -f $sessionPath, $i) -Destination ('{0}.{1:D3}' -f $sessionPath, ($i + 1)) -Force
-      }
-      Move-Item -LiteralPath $sessionPath -Destination ('{0}.001' -f $sessionPath) -Force
-    }
     $queued = @(Get-Queue)
     $savedBy = if ($env:CLAUDE_CONFIG_DIR) { Split-Path -Leaf $env:CLAUDE_CONFIG_DIR } else { $env:USERNAME }
     $updatedAt = [DateTime]::UtcNow.ToString('o')
@@ -285,7 +276,18 @@ switch ($Command) {
     $registered = [ordered]@{ protocolVersion='1.3'; updatedAt=$updatedAt; savedBy=$savedBy; repo=$repoInfo; tickets=$savedTickets; task=$Task; decisions=([string]$Decisions); state=([string]$State); next=$Next; queued=$queued; universe=$Universe }
     $newCode = New-HandoffCode $registered
     $payload = [ordered]@{ protocolVersion='1.3'; code=$newCode; updatedAt=$updatedAt; savedBy=$savedBy; repo=$repoInfo; tickets=$savedTickets; task=$Task; decisions=([string]$Decisions); state=([string]$State); next=$Next; queued=$queued; universe=$Universe }
-    $payload | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $sessionPath -Encoding UTF8
+    # The new save is claimed and written in full before the prior one moves (MAT-T602): if either fails, the prior save is
+    # still the live one and the claimed code is given back, instead of no live handoff or a registry entry with none.
+    $pending = "$sessionPath.new"
+    try { $payload | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $pending -Encoding UTF8 }
+    catch {
+      Remove-Item -LiteralPath $pending -ErrorAction SilentlyContinue
+      Remove-Item -LiteralPath (Join-Path $RegistryRoot "$newCode.json") -ErrorAction SilentlyContinue
+      throw
+    }
+    # Never overwrite: archive the unconsumed prior save first (shift .NNN up, file it as .001).
+    if (Test-Path -LiteralPath $sessionPath) { Move-ToArchive $sessionPath }
+    Move-Item -LiteralPath $pending -Destination $sessionPath -Force
     if ($queued.Count -gt 0) { Move-ToArchive $queuePath }
     $ticketNote = if ($savedTickets.Count -gt 0) { $savedTickets -join ', ' } else { 'none (-NoTickets)' }
     if ($Json) { $payload | ConvertTo-Json -Depth 8 } else { "Portable MindAttic handoff saved: $sessionPath`nHandoff code: $newCode  (quickload $newCode from any login's CLI)`nTickets: $ticketNote" }; exit 0
