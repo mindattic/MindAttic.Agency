@@ -349,10 +349,12 @@ switch ($Command) {
       Sort-Object updatedAt -Descending)
     # Each save's tickets with their live status (MAT-T219): live is true while any is open, false once
     # every one is closed or wont-do. A save from before the tickets field gets them read from its text.
+    # Without the tickets CLI the listing still shows, every status as missing: Get-TicketStatus's throw is for a save (MAT-T601).
+    $canCheck = [bool](Get-Command tickets -ErrorAction SilentlyContinue)
     foreach ($r in $rows) {
       $ids = @(if ($r.PSObject.Properties.Name -contains 'tickets') { ConvertTo-TicketIdList @($r.tickets) } else { Get-TicketIdsFromText @([string]$r.task, [string]$r.state, [string]$r.next) })
       $statuses = [ordered]@{}
-      foreach ($id in $ids) { $st = Get-TicketStatus $id; $statuses[$id] = if ($st) { $st } else { 'missing' } }
+      foreach ($id in $ids) { $st = if ($canCheck) { Get-TicketStatus $id } else { $null }; $statuses[$id] = if ($st) { $st } else { 'missing' } }
       $known = @($statuses.Values | Where-Object { $_ -ne 'missing' })
       $live = if ($known -contains 'open') { $true } elseif ($known.Count -gt 0) { $false } else { $null }
       $r | Add-Member -NotePropertyName tickets -NotePropertyValue $ids -Force
