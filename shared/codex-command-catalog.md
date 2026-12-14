@@ -602,13 +602,14 @@ Otherwise (allow, disallow and limit changes included, once the user asked) run 
 
 ## /pacing
 
-/pacing off runs this CLI without pace holds until it closes or /pacing on (the default for every new CLI); a bare /pacing says which this CLI is on. The 99% and weekly stops still apply.
+/pacing off runs this CLI without pace holds until it closes or /pacing on (the default for every new CLI); a bare /pacing says which this CLI is on. The week's pace is held and lifted with it; the stops at the login's cutoffs still apply.
 
 /pacing $ARGUMENTS was typed in this CLI, and MindAttic.Orchestrator's context gate has recorded it
 for this CLI process only. With off: no pace holds (subagents included) until the CLI closes or
-/pacing on is typed; its usage still counts toward the 5-hour pace, so other CLIs absorb it, and the
-stop at the window's target and the weekly stop still apply. With on: this CLI is held to the pace
-again. Reply with one short line confirming which, then carry on with whatever was asked.
+/pacing on is typed, the week's pace included: neither its tool-call hold and slower subagents above
+the week's line to its cutoff, nor its wind-down just under the cutoff. Its usage still counts toward
+its login's pace, so other CLIs absorb it, and the stops at the login's cutoffs still apply. With on:
+this CLI is held to the pace again. Reply with one short line confirming which, then carry on with whatever was asked.
 
 ## /poll
 

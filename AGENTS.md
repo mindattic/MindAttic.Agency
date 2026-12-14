@@ -16,6 +16,7 @@ needs to be a GOLDEN RULE that everything follows."
   suites (MainlineTests), it runs a repo's suite on `origin/main` with no LLM once an owner-assigned
   `gate:tests` branch has no open task left. Agents still never run tests.
 - **Keep every CLI busy toward 98% of its 5-hour window** with real work instead of waiting on test runs.
+  An **Ultra** login has **no 5-hour window**: its week is its only pace and its only cutoff (owner 2026-12-08).
 
 Enforced by `shared/hooks/test-gate.py` (MAT-T121; see "Tests run only when the user says so" below).
 
@@ -359,6 +360,10 @@ and resume on your own:
   resume for the window's reset (plus about two minutes) instead.
 - **Keep each login at or under 98% of its 5-hour window.** That is the hard cutoff; the wait above
   exists so a login never runs past it.
+- **An Ultra login has no 5-hour window and no 5-hour limit** (owner 2026-12-08). Never wait, slow down,
+  stop or schedule a resume for a 5-hour window on one, and never tell the user it's near one: only its
+  week paces and stops it (its weekly cutoff, 96% by default). The hooks and the pacer already treat it
+  this way; a "5-hour" note on an Ultra login is a bug to report, not a limit to obey.
 - **Ramp subagents up gradually: 3-4 at once, then more as the note allows.** The pacer's forecast
   is rate-based, so a burst of new subagents spikes the rate and overshoots the line before the
   forecast catches it. Start a few, let `subagent_note` settle, then add more.
