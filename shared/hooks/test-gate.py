@@ -134,14 +134,17 @@ SHELL_BODY_RX = re.compile(
     r"(?<![\w.-])(?:cmd(?:\.exe)?\s+/[ckCK]"
     r"|(?:ba|z|da)?sh(?:\.exe)?(?:\s+-\w+)*?\s+-\w*c\w*"
     r"|(?:powershell|pwsh)(?:\.exe)?(?:\s+-\S+(?:\s+(?!-)[^\s\"']+)?)*?\s+-(?:c|command))"
-    r"\s+(?:\"([^\"]*)\"|'([^']*)')", re.I)
+    r"\s+(?:\"((?:[^\"\\]|\\.)*)\"|'([^']*)')", re.I)
 # Quoted strings (an opening quote never follows a word character, so "don't" opens nothing; an unclosed one is literal).
 QUOTED_RX = re.compile(r"(?<!\w)\"[^\"]*\"|(?<!\w)'[^']*'(?!\w)")
 SEP_RX = re.compile(r"[;\n|]|&&|(?<![<>&])&(?![>&])|\$\(|\b(?:then|do|else)\b")
 
 def unwrap_shells(command):
     for _ in range(4):
-        new = SHELL_BODY_RX.sub(lambda m: "\n" + (m.group(1) if m.group(1) is not None else m.group(2)) + "\n", command)
+        # A double-quoted body runs to its unescaped closing quote: `bash -c "cd \"C:\My Dir\" && dotnet test"` ended at
+        # the first \" and masked the runner after it (MAT-T606). Its escaped quotes are quotes again once lifted out.
+        new = SHELL_BODY_RX.sub(lambda m: "\n" + (m.group(1).replace('\\"', '"') if m.group(1) is not None else m.group(2)) + "\n",
+                                command)
         if new == command:
             break
         command = new
