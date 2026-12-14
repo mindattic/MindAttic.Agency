@@ -33,9 +33,12 @@ REFUSAL = ("GOLDEN RULE (MAT-T121): test suites and soaks run only when the user
 
 # ---- what the user asked for -------------------------------------------------------------------------------------
 
-# The negation must sit right before "run", one filler word at most ("don't run", "do not you run"), so "don't forget
-# to run the tests", "never mind, run the tests" and "don't commit until you run the tests" still ask.
-NEGATION = re.compile(r"\b(?:don['’]?t|do\s+not|never|no\s+need\s+to|skip|avoid)\s+(?:\w+\s+)?$", re.I)
+# The negation must sit right before "run", with at most three filler words between that keep it a refusal ("don't run",
+# "I do not want you to run", "you must not run", MAT-T608), so "don't forget to run the tests", "never mind, run the
+# tests" and "don't commit until you run the tests" still ask: forget, commit and until aren't filler.
+NEGATION_FILLER = r"(?:you|i|we|me|us|to|want|wish|need|ever|even|go|ahead|and|bother|try|actually|really|please|be|it)"
+NEGATION = re.compile(r"\b(?:don['’]?t|do\s+not|never|no\s+need\s+to|skip|avoid|must\s+not|mustn['’]?t|should\s+not|"
+                      r"shouldn['’]?t|won['’]?t|will\s+not|can['’]?t|cannot)\s+(?:" + NEGATION_FILLER + r"\s+){0,3}$", re.I)
 ASK_PHRASES = [
     # "run tests", "run the tests", "run all the tests", "run the unit tests", "run the full test suite", "rerun tests"
     re.compile(r"\b(?:re-?)?run\s+(?:the\s+|all\s+(?:of\s+)?(?:the\s+)?|my\s+|our\s+)?(?:full\s+|whole\s+|entire\s+|unit\s+|core\s+)*"
