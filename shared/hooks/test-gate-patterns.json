@@ -16,6 +16,7 @@
     { "name": "gradle test", "regex": "gradlew?(?:\\.bat)?[\"']?(?:\\s+(?:-x|--exclude-task)\\s+\\S+|\\s+(?!-x\\b|--exclude-task\\b)\\S+)*?\\s+(?:[\\w-]*:)*(?:test(?:\\w*UnitTest)?|check|connected\\w*Test)(?=[\\s\"']|$)" },
     { "name": "mvn test", "regex": "mvnw?(?:\\.cmd)?[\"']?(?!.*-D(?:skipTests|maven\\.test\\.skip=true)\\b)(?:\\s+\\S+)*?\\s+(?:[\\w.-]*:)?(?:test|verify|integration-test)(?=[\\s\"']|$)" },
     { "name": "make test", "regex": "(?:make|gmake|nmake)(?:\\.exe)?[\"']?(?:\\s+\\S+)*?\\s+(?:tests?|check|test[-_:][\\w:-]*)(?=[\\s\"']|$)" },
+    { "name": "yarn/pnpm/bun + a JS runner", "regex": "(?:yarn|pnpm|bunx?)(?:\\.cmd|\\.exe)?[\"']?(?:\\s+(?:-\\S+|dlx|exec|run))*\\s+(?:jest|vitest|mocha|playwright\\s+test)\\b" },
     { "name": "vitest", "regex": "vitest\\b" },
     { "name": "jest", "regex": "jest\\b" },
     { "name": "mocha", "regex": "mocha\\b" },
