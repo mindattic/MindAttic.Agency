@@ -153,7 +153,9 @@ foreach ($s in (Get-List $b 'screenshots')) {
     if (-not $src) { continue }
     if ($src -match '^[a-z]+://') { Write-Warning "screenshot '$src' skipped: only files in the repo are published"; continue }
     $full = [IO.Path]::GetFullPath([IO.Path]::Combine($Root, $src))
-    if (-not $full.StartsWith($Root.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase)) { Write-Warning "screenshot '$src' skipped: outside the repo"; continue }
+    # This platform's separator: a hard-coded backslash made every screenshot 'outside the repo' on the Linux Pages runner (MAT-T610).
+    $rootPrefix = [IO.Path]::GetFullPath($Root).TrimEnd('\', '/') + [IO.Path]::DirectorySeparatorChar
+    if (-not $full.StartsWith($rootPrefix, [StringComparison]::OrdinalIgnoreCase)) { Write-Warning "screenshot '$src' skipped: outside the repo"; continue }
     if (-not (Test-Path -LiteralPath $full -PathType Leaf)) { Write-Warning "screenshot '$src' skipped: not found"; continue }
     $ext = [IO.Path]::GetExtension($full).ToLower()
     if ($imgExt -notcontains $ext) { Write-Warning "screenshot '$src' skipped: not an image"; continue }
