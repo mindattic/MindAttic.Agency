@@ -241,13 +241,14 @@ $agents = @($agents | Sort-Object @{ Expression = { $_.state -eq 'done' } }, @{ 
 
 if ($Json) {
   # PowerShell 5.1 would write dates as \/Date(ms)\/; ISO 8601 is what every reader expects.
-  $rows = foreach ($a in $agents) {
+  # @() round the loop, not round its result: @($null) from an empty loop is one null, not an empty array (MAT-T598).
+  $rows = @(foreach ($a in $agents) {
     $r = $a.PSObject.Copy()
     $r.started = if ($a.started) { ([datetime]$a.started).ToString('o') } else { $null }
     $r.lastActivity = $a.lastActivity.ToString('o')
     $r
-  }
-  ConvertTo-Json -InputObject @($rows) -Depth 4
+  })
+  ConvertTo-Json -InputObject $rows -Depth 4
   exit 0
 }
 
