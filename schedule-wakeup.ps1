@@ -74,7 +74,8 @@ This script:
 
 .PARAMETER At
   Absolute fire time instead of a delay, anything [datetime]::Parse accepts (e.g.
-  "2026-11-07 06:00" or "9:30pm").
+  "2026-11-07 06:00" or "9:30pm"). A time of day alone that has already passed today means that time
+  tomorrow; a full date and time already past fires as soon as it can.
 
 .PARAMETER TaskName
   Scheduled task name. Default: MindAtticWakeup-<Cli>-<yyyyMMddHHmmssfff>.
@@ -129,6 +130,10 @@ if (-not (Test-Path -LiteralPath $WorkDir -PathType Container)) {
 # --- fire time -------------------------------------------------------------
 if ($PSCmdlet.ParameterSetName -eq 'At') {
   $fireTime = [datetime]::Parse($At)
+  # A time of day alone ("9:30pm" run at 10pm) means the next one, tomorrow, not "now" (MAT-T603).
+  if ($At -match '^\s*\d{1,2}(:\d{2}){1,2}\s*([aApP]\.?[mM]\.?)?\s*$' -and $fireTime -le (Get-Date)) {
+    $fireTime = $fireTime.AddDays(1)
+  }
 } else {
   $totalSeconds = $DelaySeconds + ($DelayMinutes * 60)
   if ($totalSeconds -le 0) { throw "Specify -DelaySeconds/-DelayMinutes (> 0) or -At." }
