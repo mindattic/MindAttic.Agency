@@ -82,7 +82,8 @@ function Test-RunMenu([string]$repo) {
 
 function Invoke-RepoRelease([string]$repo) {
     $name = Split-Path -Leaf $repo
-    $ov = Get-AppRunOverride -Repo $repo
+    # run.ps1's own override block too, as run.ps1 itself applies it: a Plan or Keep set only there counts (MAT-T593).
+    $ov = Get-AppRunOverride -Repo $repo -Override (Get-RunPs1Override -Repo $repo)
     $plan = if ($ov.Plan) { [hashtable]$ov.Plan } else { Get-Plan $repo }
     if (-not $plan) { return [pscustomobject]@{ Repo = $name; Result = 'skipped'; Detail = 'nothing deployable (library, mod or docs repo)' } }
     $target = Get-DeployTarget -RepoName $name -AppsRoot $AppsRoot

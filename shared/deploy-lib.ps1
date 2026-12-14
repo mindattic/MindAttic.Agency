@@ -80,6 +80,7 @@
       Invoke-AppRunDebug         Run Debug, per plan kind (above); other kinds say Run Debug isn't available.
       Find-AppExe                The exe to launch from a deploy folder: the override's exe, else <repo>.exe, else the
                                  .NET project's exe, else the only top-level .exe that isn't a crash handler/helper.
+      Get-RunPs1Override         <repo>\run.ps1's inline $Override hashtable, read without running the script (MAT-T593).
       Get-AppRunOverride         The per-repo override block: <repo>\.agent\run.json, then the run.ps1's own -Override
                                  hashtable on top (its keys win). Keys, all optional:
                                    Exe          exe file name, for Run Debug and Run Release (e.g. 'SpaceGod.exe')
@@ -549,6 +550,25 @@ function Get-AppRunOverride {
     }
     if ($Override) { foreach ($k in $Override.Keys) { $o[$k] = $Override[$k] } }
     return $o
+}
+
+function Get-RunPs1Override {
+    <# The inline $Override block of <Repo>\run.ps1 (the run-menu template's), read without running the script: only that
+       hashtable is evaluated, with $PSScriptRoot as the repo. Null when there's no run.ps1 or no such block (MAT-T593). #>
+    param([Parameter(Mandatory)][string]$Repo)
+    $p = Join-Path $Repo 'run.ps1'
+    if (-not (Test-Path -LiteralPath $p)) { return $null }
+    $ast = [System.Management.Automation.Language.Parser]::ParseFile($p, [ref]$null, [ref]$null)
+    $assign = $ast.EndBlock.Statements | Where-Object {
+        $_ -is [System.Management.Automation.Language.AssignmentStatementAst] -and
+        $_.Left -is [System.Management.Automation.Language.VariableExpressionAst] -and $_.Left.VariablePath.UserPath -eq 'Override'
+    } | Select-Object -First 1
+    if (-not $assign) { return $null }
+    try {
+        $value = & ([scriptblock]::Create("param(`$PSScriptRoot) $($assign.Right.Extent.Text)")) $Repo
+        if ($value -is [hashtable]) { return $value }
+    } catch { Write-Warning "run.ps1's override block in $Repo couldn't be read: $($_.Exception.Message)" }
+    return $null
 }
 
 function Invoke-AppRunStep {
