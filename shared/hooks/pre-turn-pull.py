@@ -84,7 +84,9 @@ def git(top, *args, timeout=10):
     env = dict(os.environ, GIT_TERMINAL_PROMPT="0", GCM_INTERACTIVE="never")
     r = subprocess.run(["git", "-C", str(top), *args], capture_output=True, text=True, encoding="utf-8",
                        errors="replace", timeout=timeout, env=env, stdin=subprocess.DEVNULL)
-    return r.returncode, (r.stdout or "").strip(), (r.stderr or "").strip()
+    # rstrip, not strip: porcelain lines start with a status column that may be a space, and stripping the whole output
+    # would shift the first line's path by one character (MAT-T609).
+    return r.returncode, (r.stdout or "").rstrip(), (r.stderr or "").strip()
 
 
 def contains(top, sha):
