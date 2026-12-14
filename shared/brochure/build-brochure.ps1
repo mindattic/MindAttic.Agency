@@ -76,8 +76,11 @@ $secretPatterns = [ordered]@{
     'Connection string password' = '(?i)(password|pwd)\s*=\s*[^;"\s<]{4,}'
     'Assigned secret'            = '(?i)(api[_-]?key|secret|token|password|passwd)["'']?\s*[:=]\s*["'']?(?!<|\{|\$|your|example|placeholder|xxx|\*\*\*)[A-Za-z0-9_\-+/=]{12,}'
 }
+# The raw JSON, and again with \" unescaped: a value quoted inside a JSON string (API_KEY=\"...\") starts with a backslash,
+# which the patterns' optional quote doesn't match (MAT-T595).
+$scan = $raw + "`n" + ($raw -replace '\\"', '"')
 foreach ($k in $secretPatterns.Keys) {
-    $m = [regex]::Match($raw, $secretPatterns[$k])
+    $m = [regex]::Match($scan, $secretPatterns[$k])
     if ($m.Success) {
         throw "brochure.json looks like it contains a credential ($k near '$($m.Value.Substring(0, [Math]::Min(12, $m.Value.Length)))...'). Brochures are public: use a placeholder like <YOUR_API_KEY>."
     }
