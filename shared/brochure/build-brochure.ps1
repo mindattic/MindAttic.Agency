@@ -64,7 +64,8 @@ $raw = [IO.File]::ReadAllText($dataPath, [Text.Encoding]::UTF8)
 
 # ---- 1. No credentials, ever ----------------------------------------------------------------------
 $secretPatterns = [ordered]@{
-    'OpenAI/Anthropic-style key' = 'sk-(ant-)?[A-Za-z0-9_\-]{20,}'
+    # Not after a letter or digit: disk-usage-dashboard-main.png and task-based-agent-orchestration aren't keys (MAT-T592).
+    'OpenAI/Anthropic-style key' = '(?<![A-Za-z0-9])sk-(ant-)?[A-Za-z0-9_\-]{20,}'
     'GitHub token'               = '(ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{20,}'
     'AWS access key'             = 'AKIA[0-9A-Z]{16}'
     'Google API key'             = 'AIza[0-9A-Za-z_\-]{35}'
