@@ -297,7 +297,12 @@ switch ($Command) {
       # load <code>: that exact handoff from the shared registry, wherever and by whichever login it was saved.
       $raw0 = $Code.Trim()
       $lower0 = $raw0.ToLowerInvariant()
-      if ($lower0 -match $codePattern) {
+      # A word-word argument is a code when a live handoff has it; otherwise it may be a nickname of that shape (MAT-T599),
+      # and only then is it taken as a code that was already consumed.
+      $aliasOf = if ($lower0 -match $codePattern -and (Test-Path -LiteralPath (Join-Path $RegistryRoot "$lower0.json"))) { $null } else { Resolve-HandoffAlias $raw0 }
+      if ($aliasOf) {
+        $Code = $aliasOf
+      } elseif ($lower0 -match $codePattern) {
         $Code = $lower0
       } else {
         # Not an adjective-animal code - try it as a nickname set by `alias` (MAT-T110).
@@ -415,6 +420,10 @@ switch ($Command) {
     if (-not (Test-Path -LiteralPath $entryPath)) { throw "No unconsumed handoff with code '$realCode' exists in $RegistryRoot." }
     $newAlias = if ($null -eq $Alias) { '' } else { $Alias.Trim() }
     if (-not [string]::IsNullOrWhiteSpace($newAlias)) {
+      # A nickname that is another live handoff's code would never resolve: load takes a live code first (MAT-T599).
+      if ($newAlias.ToLowerInvariant() -ne $realCode -and (Test-Path -LiteralPath (Join-Path $RegistryRoot "$($newAlias.ToLowerInvariant()).json"))) {
+        throw "'$newAlias' is the code of another unconsumed handoff; pick a different nickname."
+      }
       $clash = Get-ChildItem -LiteralPath $RegistryRoot -Filter '*.json' -File -ErrorAction SilentlyContinue |
         Where-Object { $_.BaseName -match $codePattern -and $_.BaseName -ne $realCode } |
         ForEach-Object { Get-Content -LiteralPath $_.FullName -Raw -Encoding UTF8 | ConvertFrom-Json } |
