@@ -12,10 +12,12 @@ $stub=@('# Provider compatibility forwarder','', "Read the canonical global inst
 foreach($f in $files){
   $rel=$f.FullName.Substring(([IO.Path]::GetFullPath($WorkspaceRoot).TrimEnd('\')+'\').Length)
   $dest=Join-Path $ArchivePath ($rel -replace '[\\/:]','__')
-  $content="$(Get-Content -LiteralPath $f.FullName -Raw)"
+  # ReadAllText: UTF-8 with or without a BOM. Get-Content with no -Encoding reads a BOM-less file as ANSI under 5.1 and
+  # archived it as mojibake before overwriting the original (MAT-T597).
+  $content=[IO.File]::ReadAllText($f.FullName)
   if(($content -replace "`r`n","`n").TrimEnd() -ceq ($stub -join "`n").TrimEnd()){continue}
   if(Test-Path -LiteralPath $dest){
-    if("$(Get-Content -LiteralPath $dest -Raw)".TrimEnd() -cne $content.TrimEnd()){
+    if([IO.File]::ReadAllText($dest).TrimEnd() -cne $content.TrimEnd()){
       $dest="$dest.$(Get-Date -Format 'yyyyMMdd-HHmmss')"
       Set-Content -LiteralPath $dest -Value $content -Encoding UTF8
     }
