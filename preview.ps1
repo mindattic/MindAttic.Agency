@@ -43,15 +43,24 @@ $Viewer = Join-Path (Get-MindAtticApps) 'MindAttic.Media.Viewer\MindAttic.Media.
 
 # A caller outside PowerShell's own parser (cmd.exe, another process invoking powershell.exe -File)
 # can't split "-Url a,b" into an array, so every list param also accepts one comma-joined string.
-function Expand-PreviewArgs([string[]]$Values) {
-    @($Values | Where-Object { $_ } | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
+# A value that is one thing with a comma in it stays whole (MAT-T604): -Split names where a comma may divide two
+# values, and -Whole says when a value is already one (an existing file, an open window's title).
+function Expand-PreviewArgs([string[]]$Values, [string]$Split = ',', [scriptblock]$Whole = { $false }) {
+    @($Values | Where-Object { $_ } | ForEach-Object { if (& $Whole $_) { $_ } else { $_ -split $Split } } |
+        ForEach-Object { $_.Trim() } | Where-Object { $_ })
 }
-$Url = Expand-PreviewArgs $Url
+$openTitles = $null
+$Url = Expand-PreviewArgs $Url ',(?=\s*[A-Za-z][A-Za-z0-9+.-]*://)'
 $Viewport = Expand-PreviewArgs $Viewport
-$Window = Expand-PreviewArgs $Window
+$Window = Expand-PreviewArgs $Window ',' {
+    param($v)
+    if ($v -notmatch ',') { return $false }
+    if ($null -eq $script:openTitles) { $script:openTitles = @(Get-Process | Where-Object { $_.MainWindowTitle } | ForEach-Object MainWindowTitle) }
+    @($script:openTitles | Where-Object { $_.IndexOf($v, [StringComparison]::OrdinalIgnoreCase) -ge 0 }).Count -gt 0
+}
 $Process = Expand-PreviewArgs $Process
 $Monitor = @(Expand-PreviewArgs $Monitor | ForEach-Object { [int]$_ })
-$File = Expand-PreviewArgs $File
+$File = Expand-PreviewArgs $File ',' { param($v) $v -match ',' -and (Test-Path -LiteralPath $v) }
 
 function ConvertTo-PreviewSlug([string]$Text, [int]$Max = 40) {
     $slug = ($Text.ToLowerInvariant() -replace '[^a-z0-9]+', '-').Trim('-')
