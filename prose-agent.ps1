@@ -345,7 +345,16 @@ switch ($Command) {
     if ($Json) { $raw } else { Format-Handoff $s }
     if (-not $Keep) {
       # Loading the local save also consumes its shareable code, freeing it for reuse.
-      if ($s.code -and ([string]$s.code) -match $codePattern) { Complete-HandoffCode ([string]$s.code) }
+      # Only when the registry entry is this same save (updatedAt): its code may since have been reused by a newer handoff
+      # from another repo, which a stale local save mustn't consume (MAT-T600).
+      if ($s.code -and ([string]$s.code) -match $codePattern) {
+        $entry = Join-Path $RegistryRoot "$([string]$s.code).json"
+        $same = $false
+        if (Test-Path -LiteralPath $entry) {
+          try { $same = [string](Get-Content -LiteralPath $entry -Raw -Encoding UTF8 | ConvertFrom-Json).updatedAt -eq [string]$s.updatedAt } catch { $same = $false }
+        }
+        if ($same) { Complete-HandoffCode ([string]$s.code) | Out-Null }
+      }
       # Archive, never delete: shift existing .NNN archives up by one, then file this as .001.
       $n = 1
       while (Test-Path -LiteralPath ('{0}.{1:D3}' -f $sessionPath, $n)) { $n++ }
