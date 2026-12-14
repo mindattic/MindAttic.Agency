@@ -63,7 +63,10 @@ if ($MembersJsonPath) {
     $json = orchestrator org members --json
     if ($LASTEXITCODE -ne 0) { throw "orchestrator org members --json failed (exit $LASTEXITCODE)." }
 }
-$members = @(($json | Out-String) | ConvertFrom-Json) | Where-Object { $_.Status -eq 'active' -and $_.Name -and $_.Email }
+# Parsed into a variable, then piped: PowerShell 5.1's ConvertFrom-Json writes an array as one object, so filtering its own
+# output tested the whole array at once and let inactive or incomplete members through (MAT-T596).
+$parsed = ($json | Out-String) | ConvertFrom-Json
+$members = @($parsed | Where-Object { $_.Status -eq 'active' -and $_.Name -and $_.Email })
 
 $memberText = [IO.File]::ReadAllText((Join-Path $templates 'member.md.template'))
 $ambiguousText = [IO.File]::ReadAllText((Join-Path $templates 'ambiguous.md.template'))
