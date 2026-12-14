@@ -135,7 +135,9 @@ function Get-DotnetApps([string]$repo) {
         Where-Object { $_.FullName -notmatch '\\(bin|obj|node_modules|Library|Packages|\.git)\\' -and $_.BaseName -notmatch '(Tests?|Bench(marks?)?|Samples?|Harness)$' } |
         Where-Object {
             $x = Get-Content $_.FullName -Raw
-            $x -match '<OutputType>\s*(WinExe|Exe)\s*</OutputType>' -or $x -match 'Sdk="Microsoft\.NET\.Sdk\.(Web|BlazorWebAssembly|Razor)"'
+            # A Web/Razor SDK project that says it's a Library is a class library, as Get-DotnetPublishShape reads it (MAT-T594).
+            $x -match '<OutputType>\s*(WinExe|Exe)\s*</OutputType>' -or
+                ($x -match 'Sdk="Microsoft\.NET\.Sdk\.(Web|BlazorWebAssembly|Razor)"' -and $x -notmatch '<OutputType>\s*Library\s*</OutputType>')
         } | ForEach-Object { $_.FullName }
 }
 
