@@ -132,15 +132,20 @@ function New-HandoffCode([hashtable]$entryBase) {
 }
 
 function Complete-HandoffCode([string]$codeToConsume) {
-  # Consume: stamp consumedAt and file it under consumed\ (never deleted), freeing the code.
+  # Consume: file it under consumed\ (never deleted) with consumedAt stamped, freeing the code. The move comes first and is
+  # atomic, so of two CLIs consuming one code only one wins (MAT-T605). Returns the consumed copy's path, or $null when
+  # there was nothing to consume (already consumed, by this call's rival or earlier).
   $path = Join-Path $RegistryRoot "$codeToConsume.json"
-  if (-not (Test-Path -LiteralPath $path)) { return }
-  $e = Get-Content -LiteralPath $path -Raw -Encoding UTF8 | ConvertFrom-Json
-  $e | Add-Member -NotePropertyName consumedAt -NotePropertyValue ([DateTime]::UtcNow.ToString('o')) -Force
+  if (-not (Test-Path -LiteralPath $path)) { return $null }
   New-Item -ItemType Directory -Path $consumedDir -Force | Out-Null
   $dest = Join-Path $consumedDir ('{0}.{1}.json' -f $codeToConsume, [DateTime]::UtcNow.ToString('yyyyMMddTHHmmssfffZ'))
+  try { [IO.File]::Move($path, $dest) }
+  catch [IO.FileNotFoundException] { return $null }
+  catch [IO.IOException] { if (-not (Test-Path -LiteralPath $path)) { return $null } else { throw } }
+  $e = Get-Content -LiteralPath $dest -Raw -Encoding UTF8 | ConvertFrom-Json
+  $e | Add-Member -NotePropertyName consumedAt -NotePropertyValue ([DateTime]::UtcNow.ToString('o')) -Force
   [IO.File]::WriteAllText($dest, ($e | ConvertTo-Json -Depth 8), (New-Object System.Text.UTF8Encoding $false))
-  Remove-Item -LiteralPath $path
+  return $dest
 }
 
 function Resolve-HandoffAlias([string]$text) {
@@ -310,15 +315,26 @@ switch ($Command) {
         $entryPath = $old.FullName
         $consumedNote = "Note: '$Code' was already loaded (consumed) before; this is that same handoff, recalled read-only."
       }
+      $consumedNow = $false
+      if (-not $Keep -and -not $consumedNote) {
+        # Consume before showing it (MAT-T605): read-copy-delete after printing let two CLIs loading one code both get it.
+        $claimed = Complete-HandoffCode $Code
+        if ($claimed) { $entryPath = $claimed; $consumedNow = $true }
+        else {
+          $old = Get-ChildItem -LiteralPath $consumedDir -Filter "$Code.*.json" -File -ErrorAction SilentlyContinue | Sort-Object Name -Descending | Select-Object -First 1
+          if (-not $old) { throw "Handoff '$Code' disappeared while loading it." }
+          $entryPath = $old.FullName
+          $consumedNote = "Note: '$Code' was just loaded (consumed) by another CLI; this is that same handoff, recalled read-only."
+        }
+      }
       $raw = Get-Content -LiteralPath $entryPath -Raw -Encoding UTF8
       $s = $raw | ConvertFrom-Json
       if ($Json) { $raw } else { if ($consumedNote) { $consumedNote }; Format-Handoff $s }
-      if (-not $Keep -and -not $consumedNote) {
-        Complete-HandoffCode $Code
+      if ($consumedNow) {
         # If this repo's own live save is the same handoff, it's consumed too (archived, as a local load does).
         if (Test-Path -LiteralPath $sessionPath) {
           $local = Get-Content -LiteralPath $sessionPath -Raw -Encoding UTF8 | ConvertFrom-Json
-          if ($local.code -eq $Code) { Move-ToArchive $sessionPath }
+          if ($local.code -eq $Code -and [string]$local.updatedAt -eq [string]$s.updatedAt) { Move-ToArchive $sessionPath }
         }
       }
       exit 0
