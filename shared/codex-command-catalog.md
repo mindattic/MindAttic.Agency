@@ -1347,8 +1347,8 @@ Build this repo's Release version and deploy it to <Release folder>\<repo> (R:\A
 Global MindAttic command: the one local deploy (MAT-T550). Every app has one deployed copy, its Release build, flat
 in `<Release folder>\<repo>\` (chosen at setup: `%MINDATTIC_RELEASE%`, else `ReleaseFolder` in
 `%LOCALAPPDATA%\MindAttic\Setup\setup.json`, else `<Temp folder>\Apps`; `R:\Apps\<repo>\` on this rig). There is
-no Debug copy: Debug runs from the repo (the run menu's `2) Run Debug` builds it and runs it from the repo's `bin`
-folder, or opens a Unity/Unreal project in its editor). Online releases (websites, mods) are `/publish`, not this.
+no Debug copy: Debug runs from the repo (`run.ps1 -RunDebug` builds it and runs it from the repo's `bin`
+folder, or opens a Unity/Unreal project in its editor; the run menu itself is 1 Release / 2 Run / 3 Quit). Online releases (websites, mods) are `/publish`, not this.
 
 Run `MindAttic.Agency\shared\release-app.ps1` (else `mindattic-agent-standard\shared\release-app.ps1`) with
 `powershell -NoProfile -ExecutionPolicy Bypass -File <path> ...`, mapping the arguments:
@@ -1528,6 +1528,41 @@ Read `<workspace root>\Unstuck\commands\unstuck.md` (the workspace root: `%MINDA
 substituting `$ARGUMENTS` for its argument placeholder. The canonical body lives in the Unstuck
 repo, versioned alongside the recovery script and the UnstuckTaskbar tray app that also invokes it;
 this ability is only the provider-neutral pointer to it, so it is never duplicated here.
+
+## /viewer
+
+Open an image (or other media file) in MindAttic.Media.Viewer - /viewer <filePath>.
+
+# Viewer - open a file in MindAttic.Media.Viewer
+
+Global MindAttic command (MAT-T615). Opens `$ARGUMENTS` in the local deploy of
+`MindAttic.Media.Viewer`, detached, so the CLI carries on.
+
+## 1. The path
+
+- `$ARGUMENTS` is the file to open. Trim surrounding quotes and whitespace; a relative path is
+  resolved against the current working directory.
+- No path given: say "Usage: /viewer <filePath>" and stop.
+- The file doesn't exist: say so, naming the full path you looked for, and stop. Don't guess another file.
+
+## 2. Find the Viewer
+
+In order:
+1. `<Release folder>\MindAttic.Media.Viewer\MindAttic.Media.Viewer.exe`, where the Release folder is
+   the one `/release` deploys to (`R:\Apps` on this machine).
+2. Not there: the Viewer hasn't been deployed here. Say so and that `/release` from the
+   `MindAttic.Media.Viewer` repo deploys it, then stop. Don't build an ad hoc copy.
+
+## 3. Open it
+
+Start the exe detached with the full path as one quoted argument (paths may contain spaces). In
+PowerShell:
+
+```powershell
+Start-Process -FilePath "<viewer exe>" -ArgumentList ('"' + "<full file path>" + '"')
+```
+
+Reply with one line: the file that was opened. Don't wait for the Viewer to close.
 
 ## /<member> (e.g. /amy, /ryan, /waffle ...)
 
