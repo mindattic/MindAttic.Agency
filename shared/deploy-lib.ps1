@@ -67,10 +67,10 @@
 
     The run menu every app's run.ps1 / run.bat offers (MAT-T278, MAT-T550):
       Invoke-AppRun              No switch: a numbered menu
-                                   1) Release  build Release and deploy it to <AppsRoot>\<repo> (what /release does)
-                                   2) Run      <AppsRoot>\<repo>\<exe>, the deployed copy; no dev flags
-                                   3) Quit (Q works too)
-                                 Menu pick 12 is Release, then Run (MAT-T564). -Redeploy / -RunRelease do the same
+                                   [1] Run       <AppsRoot>\<repo>\<exe>, the deployed copy; no dev flags
+                                   [2] Redeploy  build Release and deploy it to <AppsRoot>\<repo> (what /release does)
+                                   [3] Exit (Q or X work too)
+                                 Menu pick 21 is Redeploy, then Run (MAT-T564, MAT-T702). -Redeploy / -RunRelease do the same
                                  without a prompt (Redeploy first when combined); -RunDebug, not on the menu, runs the
                                  repo's own Debug build (Invoke-AppRunDebug). Deploy & Run is -Redeploy -RunRelease;
                                  Run alone launches the installed copy without building. -DryRun prints what each step
@@ -757,7 +757,7 @@ function Invoke-AppRunDebug {
             Write-Host "== Run Debug : Unreal Editor on $uproject" -ForegroundColor Cyan
             Start-Process -FilePath $uproject
         }
-        default { Write-Host "  Run Debug isn't available for $RepoName ($kind): Debug runs from the repo, and only .NET, Unity and Unreal repos have a way to. Use 2) Run." -ForegroundColor Yellow }
+        default { Write-Host "  Run Debug isn't available for $RepoName ($kind): Debug runs from the repo, and only .NET, Unity and Unreal repos have a way to. Use [1] Run." -ForegroundColor Yellow }
     }
 }
 
@@ -765,10 +765,10 @@ function Invoke-AppRun {
     <#
     The run menu of every app's run.ps1 / run.bat (MAT-T278, MAT-T550; see the header for the override keys and a
     sample run.ps1). With no -Redeploy/-RunDebug/-RunRelease it asks:
-        1) Release  Build Release and deploy it to <AppsRoot>\<repo> (what /release does)
-        2) Run      <AppsRoot>\<repo>\<exe>: started on its own, as a double-click would, with no dev flags
-        3) Quit
-    Switches can be combined, and so can menu picks (12 = Release, then Run; MAT-T564); Redeploy always goes first.
+        [1] Run       <AppsRoot>\<repo>\<exe>: started on its own, as a double-click would, with no dev flags
+        [2] Redeploy  Build Release and deploy it to <AppsRoot>\<repo> (what /release does)
+        [3] Exit
+    Switches can be combined, and so can menu picks (21 = Redeploy, then Run; MAT-T564, MAT-T702); Redeploy always goes first.
     -RunDebug (not on the menu) runs the repo's own Debug build: .NET from bin with -AppArgs, Unity/Unreal in the editor. -DryRun prints the builds and launches without doing them.
     Throws on a failed build or a missing deploy; after a .NET Run Debug, $LASTEXITCODE is the app's exit code.
     #>
@@ -799,26 +799,26 @@ function Invoke-AppRun {
     $AppArgs = @($AppArgs | Where-Object { $_ -ne $null -and $_ -ne '' })
 
     if (-not ($Redeploy -or $RunDebug -or $RunRelease)) {
-        # The menu (MAT-T564): 1 Release = what /release does, 2 Run = the installed Release copy, 3 Quit. Debug runs
-        # aren't offered here; -RunDebug still works for scripts and anyone who wants it.
+        # The menu (MAT-T564, MAT-T702): 1 Run = the installed Release copy, 2 Redeploy = what /release does, 3 Exit.
+        # Debug runs aren't offered here; -RunDebug still works for scripts and anyone who wants it.
         $kind = if ($plan) { $plan.Kind } else { 'nothing to build' }
         # An app that stages its build and installs it elsewhere names its real install folder (override InstallFolder).
         $shown = if ($ov.InstallFolder) { $ov.InstallFolder } else { $target }
         Write-Host ''
         Write-Host "  $RepoName  ($kind)" -ForegroundColor Cyan
-        Write-Host "  1) Release  Build Release and deploy it to $shown (what /release does)"
-        Write-Host "  2) Run      Start the deployed copy in $shown"
-        Write-Host '  3) Quit'
-        Write-Host '  12 = Release, then Run.' -ForegroundColor DarkGray
+        Write-Host "  [1] Run       Start the deployed copy in $shown"
+        Write-Host "  [2] Redeploy  Build Release and deploy it to $shown (what /release does)"
+        Write-Host '  [3] Exit'
+        Write-Host '  21 = Redeploy, then Run.' -ForegroundColor DarkGray
         while ($true) {
-            $choice = (Read-Host '  Choose') -replace '[\s,]', ''
-            if ($choice -match '^(3|[qQ])?$') { return }
+            $choice = (Read-Host '  Choose') -replace '[\s,\[\]]', ''
+            if ($choice -match '^(3|[qQxX])?$') { return }
             if ($choice -match '^[12]+$') {
-                if ($choice.Contains('1')) { $Redeploy = [switch]$true }
-                if ($choice.Contains('2')) { $RunRelease = [switch]$true }
+                if ($choice.Contains('1')) { $RunRelease = [switch]$true }
+                if ($choice.Contains('2')) { $Redeploy = [switch]$true }
                 break
             }
-            Write-Host '  Pick 1, 2, 12 or 3.' -ForegroundColor Yellow
+            Write-Host '  Pick 1, 2, 21 or 3.' -ForegroundColor Yellow
         }
     }
 
@@ -838,7 +838,7 @@ function Invoke-AppRun {
         $runArgs = @(@($ov.ReleaseArgs) | Where-Object { $_ -ne $null -and $_ -ne '' })
         if (-not $exe) {
             if ($DryRun) { $exe = Join-Path $target $(if ($exeName) { $exeName } else { "$RepoName.exe" }) }
-            else { throw "Invoke-AppRun: no Release build of $RepoName in $target; choose 1) Release first." }
+            else { throw "Invoke-AppRun: no Release build of $RepoName in $target; choose [2] Redeploy first." }
         }
         if ($DryRun) {
             Write-Host "  would run Release : `"$exe`" $($runArgs -join ' ')" -ForegroundColor Yellow
@@ -890,7 +890,7 @@ function Test-Port {
     try { `$c.ConnectAsync(`$url.Host, `$url.Port).Wait(500) -and `$c.Connected } catch { `$false } finally { `$c.Dispose() }
 }
 if (-not (Test-Path -LiteralPath `$exe)) {
-    Write-Host "No Release build at `$exe - build one with the repo's run.bat, 1) Release." -ForegroundColor Red
+    Write-Host "No Release build at `$exe - build one with the repo's run.bat, [2] Redeploy." -ForegroundColor Red
     exit 1
 }
 if (Test-Port) {
@@ -963,7 +963,7 @@ function Write-AppReleaseLauncher {
 function Write-RunBat {
     <#
     Writes the standard run.bat (MAT-T279): a double-click runs the repo's run.ps1 with no switches, so it opens
-    Invoke-AppRun's menu (1 Release, 2 Run, 3 Quit); arguments given to run.bat pass through
+    Invoke-AppRun's menu ([1] Run, [2] Redeploy, [3] Exit); arguments given to run.bat pass through
     (run.bat -RunDebug --verbose). It replaces each repo's hand-rolled Write-Launcher "1) Deploy & Run 2) Run" bat.
     -Path defaults to <Repo>\run.bat; -RunScript defaults to <Repo>\run.ps1. A bat beside its run.ps1 points at
     it by %~dp0, so the pair can move together; anywhere else it carries the run.ps1's full path. The window pauses
@@ -986,7 +986,7 @@ function Write-RunBat {
     $content = @"
 @echo off
 rem The MindAttic standard run.bat (MAT-T279), written by deploy-lib.ps1's Write-RunBat - edits here are overwritten.
-rem Double-click: the run.ps1 menu (1 Release, 2 Run, 3 Quit). Arguments pass through to run.ps1.
+rem Double-click: the run.ps1 menu ([1] Run, [2] Redeploy, [3] Exit). Arguments pass through to run.ps1.
 title $Title
 set "RUN_PS1=$ps1Ref"
 if not exist "%RUN_PS1%" (

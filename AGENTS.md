@@ -41,7 +41,7 @@ protocol. Common commands are implemented once, at the global level, so every re
 - `/run` — global, a Claude Code built-in skill; no MindAttic-specific file needed.
 - `/release` — the one local deploy (source `shared/abilities/release.md`, MAT-T550): builds the repo's Release
   version and deploys it to `<Temp folder>\Apps\<repo>` through `shared/release-app.ps1` (the repo's own `run.ps1
-  -Redeploy` when it has the shared run menu, whose `run.bat` opens 1 Release / 2 Run / 3 Quit, `12`
+  -Redeploy` when it has the shared run menu, whose `run.bat` opens [1] Run / [2] Redeploy / [3] Exit, `12`
   being Release then Run, MAT-T564). `/release all` does every app.
 - `/publish` — puts things online only: a website through MindAttic.Deploy, or a mod to NexusMods/Thunderstore. It
   no longer builds local app copies. `/deploy` is retired and only points at `/release` and `/publish`.
