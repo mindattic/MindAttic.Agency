@@ -80,7 +80,9 @@
       Invoke-AppRunDebug         Run Debug, per plan kind (above); other kinds say Run Debug isn't available.
       Find-AppExe                The exe to launch from a deploy folder: the override's exe, else <repo>.exe, else the
                                  .NET project's exe, else the only top-level .exe that isn't a crash handler/helper.
-      Get-RunPs1Override         <repo>\run.ps1's inline $Override hashtable, read without running the script (MAT-T593).
+      Get-RunPs1Override         <repo>\run.ps1's inline $Override hashtable, read without running the script (MAT-T593),
+                                 with the script's later top-level $Override.<Key> = / += lines applied (MAT-T705).
+      Write-ReleaseLauncher      A web app's menu-less start.bat in its deploy folder: server, wait for the port, browser.
       Get-AppRunOverride         The per-repo override block: <repo>\.agent\run.json, then the run.ps1's own -Override
                                  hashtable on top (its keys win). Keys, all optional:
                                    Exe          exe file name, for Run Debug and Run Release (e.g. 'SpaceGod.exe')
@@ -98,6 +100,12 @@
                                    Plan         a Get-Plan-shaped hashtable to use instead of detection
                                    InstallFolder  the folder the menu names, for an app whose deploy folder is only a
                                                 stage it installs from (MindAttic.Orchestrator; MAT-T564)
+                                   OpenUrl      a web app's page (e.g. 'https://localhost:7096'): Redeploy writes the
+                                                menu-less launcher start.bat (+ start.ps1) into the deploy folder, and
+                                                Run starts it - the server with ReleaseArgs, then the browser once the
+                                                URL's port answers (Write-ReleaseLauncher; MAT-T705)
+                                   ShortcutTarget  what the R:\Apps\MindAttic Apps shortcut opens instead of the exe,
+                                                relative to the deploy folder or rooted (refresh-shortcuts.ps1)
 
     The standard run.ps1 / run.bat pair (MAT-T279):
       Write-RunPs1               Copies shared\templates\run.ps1 into a repo (kept if one exists, -Force replaces):
@@ -564,8 +572,17 @@ function Get-RunPs1Override {
         $_.Left -is [System.Management.Automation.Language.VariableExpressionAst] -and $_.Left.VariablePath.UserPath -eq 'Override'
     } | Select-Object -First 1
     if (-not $assign) { return $null }
+    # Later top-level lines that change a key ($Override.ReleaseArgs += ...) apply too, in order.
+    $edits = @($ast.EndBlock.Statements | Where-Object {
+        $_.Extent.StartOffset -gt $assign.Extent.StartOffset -and
+        $_ -is [System.Management.Automation.Language.AssignmentStatementAst] -and
+        $_.Left -is [System.Management.Automation.Language.MemberExpressionAst] -and
+        $_.Left.Expression -is [System.Management.Automation.Language.VariableExpressionAst] -and
+        $_.Left.Expression.VariablePath.UserPath -eq 'Override'
+    } | ForEach-Object { $_.Extent.Text })
     try {
-        $value = & ([scriptblock]::Create("param(`$PSScriptRoot) $($assign.Right.Extent.Text)")) $Repo
+        $body = "param(`$PSScriptRoot) `$Override = $($assign.Right.Extent.Text)`n$($edits -join "`n")`n`$Override"
+        $value = & ([scriptblock]::Create($body)) $Repo
         if ($value -is [hashtable]) { return $value }
     } catch { Write-Warning "run.ps1's override block in $Repo couldn't be read: $($_.Exception.Message)" }
     return $null
@@ -808,6 +825,7 @@ function Invoke-AppRun {
     if ($Redeploy) {
         if (-not $plan) { throw "Invoke-AppRun: $RepoName has nothing to build (no Get-Plan match; set Plan in the run override)." }
         Publish-AppConfig -Repo $Repo -Plan $plan -Config Release -RepoName $RepoName -AppsRoot $AppsRoot -Override $ov -DryRun:$DryRun | Out-Null
+        if ($ov.OpenUrl -and -not $DryRun) { $null = Write-AppReleaseLauncher -Target $target -RepoName $RepoName -Plan $plan -Override $ov }
     }
 
     if ($RunDebug) {
@@ -826,11 +844,120 @@ function Invoke-AppRun {
             Write-Host "  would run Release : `"$exe`" $($runArgs -join ' ')" -ForegroundColor Yellow
             return
         }
+        if ($ov.OpenUrl) {
+            $launcher = Write-AppReleaseLauncher -Target $target -RepoName $RepoName -Plan $plan -Override $ov
+            Write-Host "== Run Release : $launcher ($($ov.OpenUrl))" -ForegroundColor Cyan
+            Start-Process -FilePath $launcher -WorkingDirectory $target
+            return
+        }
         Write-Host "== Run Release : $exe $($runArgs -join ' ')" -ForegroundColor Cyan
         $sp = @{ FilePath = $exe; WorkingDirectory = $target }
         if ($runArgs.Count) { $sp.ArgumentList = $runArgs }
         Start-Process @sp
     }
+}
+
+function Write-ReleaseLauncher {
+    <#
+    Writes a web app's menu-less Release launcher (MAT-T705) into its deploy folder: start.bat, which runs start.ps1
+    beside it. start.ps1 starts -Exe (relative to the folder) with -AppArgs from the folder, waits until -Url's port
+    answers, opens the browser there and leaves the server running in that window (closing it stops the server). A
+    server already answering just gets the browser. When the server exits non-zero before answering, or never answers
+    within -WaitSeconds, it says so and the window stays open on the server's own output. The app reads its settings as
+    a double-click would (connection strings from the Vault's Databases bucket, ConnectionStrings:<App>); nothing is
+    filled in. Both files are ASCII with CRLF, rewritten only when they changed. Returns start.bat's path.
+    #>
+    param(
+        [Parameter(Mandatory)][string]$Folder,
+        [Parameter(Mandatory)][string]$Exe,
+        [Parameter(Mandatory)][string]$Url,
+        [string[]]$AppArgs = @(),
+        [string]$Title,
+        [int]$WaitSeconds = 90
+    )
+    if (-not $Title) { $Title = Split-Path -Leaf $Folder }
+    $q = { param($v) "'" + ($v -replace "'", "''") + "'" }
+    $argList = (@($AppArgs | Where-Object { $_ -ne $null -and $_ -ne '' }) | ForEach-Object { & $q $_ }) -join ', '
+    $ps1 = @"
+# $Title's Release launcher (MAT-T705), written by deploy-lib.ps1's Write-ReleaseLauncher - edits here are overwritten.
+# Starts the server, waits for its port, opens the browser, and keeps the server running in this window.
+`$exe = Join-Path `$PSScriptRoot $(& $q $Exe)
+`$appArgs = @($argList)
+`$url = [uri]$(& $q $Url)
+`$waitSeconds = $WaitSeconds
+function Test-Port {
+    `$c = New-Object Net.Sockets.TcpClient
+    try { `$c.ConnectAsync(`$url.Host, `$url.Port).Wait(500) -and `$c.Connected } catch { `$false } finally { `$c.Dispose() }
+}
+if (-not (Test-Path -LiteralPath `$exe)) {
+    Write-Host "No Release build at `$exe - build one with the repo's run.bat, 1) Release." -ForegroundColor Red
+    exit 1
+}
+if (Test-Port) {
+    Write-Host "$Title is already running on `$(`$url.Authority); opening `$url" -ForegroundColor Cyan
+    Start-Process `$url.AbsoluteUri
+    exit 0
+}
+`$shown = @(`$appArgs | ForEach-Object { if (`$_ -match '\s') { '"' + `$_ + '"' } else { `$_ } })
+Write-Host "Starting `$exe `$(`$shown -join ' ')" -ForegroundColor Cyan
+`$sp = @{ FilePath = `$exe; WorkingDirectory = (Split-Path -Parent `$exe); NoNewWindow = `$true; PassThru = `$true }
+if (`$shown.Count) { `$sp.ArgumentList = `$shown }
+`$p = Start-Process @sp
+`$null = `$p.Handle
+`$deadline = (Get-Date).AddSeconds(`$waitSeconds)
+while (-not (Test-Port)) {
+    if (`$p.HasExited -and `$p.ExitCode -ne 0) {
+        Write-Host ''
+        Write-Host "$Title stopped (exit `$(`$p.ExitCode)) before it answered on `$(`$url.Authority). Its output is above;" -ForegroundColor Red
+        Write-Host 'a missing database connection string (the Vault Databases bucket, ConnectionStrings:<App>) is a common cause.' -ForegroundColor Red
+        exit 1
+    }
+    if ((Get-Date) -gt `$deadline) {
+        Write-Host ''
+        Write-Host "$Title didn't answer on `$(`$url.Authority) within `$waitSeconds s. Its output is above." -ForegroundColor Red
+        exit 1
+    }
+    Start-Sleep -Milliseconds 500
+}
+Start-Process `$url.AbsoluteUri
+Write-Host "$Title is up: `$url (opened in the browser). Close this window to stop it." -ForegroundColor Green
+if (-not `$p.HasExited) { `$p.WaitForExit() }
+if (`$p.ExitCode) { Write-Host "$Title exited (`$(`$p.ExitCode))." -ForegroundColor Red; exit 1 }
+exit 0
+"@
+    $bat = @"
+@echo off
+rem $Title's Release launcher (MAT-T705), written by deploy-lib.ps1's Write-ReleaseLauncher - edits here are overwritten.
+title $Title
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0start.ps1"
+if errorlevel 1 (
+    echo.
+    pause
+    exit /b 1
+)
+exit /b 0
+"@
+    $batPath = Join-Path $Folder 'start.bat'
+    foreach ($f in @(@{ Path = (Join-Path $Folder 'start.ps1'); Text = $ps1 }, @{ Path = $batPath; Text = $bat })) {
+        $content = ($f.Text -replace "`r?`n", "`r`n") + "`r`n"
+        if (-not (Test-Path -LiteralPath $f.Path) -or (Get-Content -Raw -LiteralPath $f.Path) -ne $content) {
+            New-Item -ItemType Directory -Force $Folder | Out-Null
+            Set-Content -LiteralPath $f.Path -Value $content -Encoding ASCII -NoNewline
+            Write-Host "Wrote $($f.Path)" -ForegroundColor DarkGray
+        }
+    }
+    return $batPath
+}
+
+function Write-AppReleaseLauncher {
+    <# Write-ReleaseLauncher for a repo's override (its OpenUrl, Release exe and ReleaseArgs) in its deploy folder. Null
+       when the folder has no Release exe yet. #>
+    param([Parameter(Mandatory)][string]$Target, [string]$RepoName, [hashtable]$Plan, [Parameter(Mandatory)][hashtable]$Override)
+    $exeName = if ($Override.ReleaseExe) { $Override.ReleaseExe } else { $Override.Exe }
+    $exe = Find-AppExe -Folder $Target -RepoName $RepoName -Plan $Plan -Name $exeName
+    if (-not $exe) { return $null }
+    $rel = $exe.Substring($Target.TrimEnd('\').Length + 1)
+    Write-ReleaseLauncher -Folder $Target -Exe $rel -Url $Override.OpenUrl -AppArgs @($Override.ReleaseArgs) -Title $RepoName
 }
 
 function Write-RunBat {
