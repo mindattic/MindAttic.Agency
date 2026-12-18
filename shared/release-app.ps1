@@ -87,6 +87,8 @@ function Invoke-RepoRelease([string]$repo) {
     $plan = if ($ov.Plan) { [hashtable]$ov.Plan } else { Get-Plan $repo }
     if (-not $plan) { return [pscustomobject]@{ Repo = $name; Result = 'skipped'; Detail = 'nothing deployable (library, mod or docs repo)' } }
     $target = Get-DeployTarget -RepoName $name -AppsRoot $AppsRoot
+    # The tray icon that shows this deploy's progress (MAT-T709); it only watches, so this returns at once.
+    if (-not $DryRun) { Start-DeploymentIcon -RepoName $name -Target $target -Repo $repo -AppsRoot $AppsRoot }
     try {
         if ($Android) {
             if ($plan.Kind -ne 'unity') { return [pscustomobject]@{ Repo = $name; Result = 'skipped'; Detail = "-Android is for Unity repos, not $($plan.Kind)" } }

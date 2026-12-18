@@ -198,6 +198,26 @@ function Get-DeployTarget {
     return (Join-Path $AppsRoot $RepoName)
 }
 
+function Start-DeploymentIcon {
+    <#
+    Shows a deployment's progress as a tray icon (MAT-T709): starts MindAttic.DeploymentIcon.exe from its deploy folder
+    for -RepoName, watching -Watch (the deploying process, this one by default), and returns at once. The icon only
+    observes (file writes, child processes, past runs), so the deploy never waits on it; a repo already shown keeps its
+    one icon. Does nothing when the icon isn't deployed, for its own redeploy (it would lock its folder) or with
+    MINDATTIC_NO_DEPLOY_ICON set.
+    #>
+    param([Parameter(Mandatory)][string]$RepoName, [Parameter(Mandatory)][string]$Target, [string]$Repo, [int]$Watch = $PID,
+        [string]$AppsRoot = $DeployLibAppsRoot)
+    if ($env:MINDATTIC_NO_DEPLOY_ICON -or $RepoName -eq 'MindAttic.DeploymentIcon') { return }
+    try {
+        $exe = Join-Path (Get-DeployTarget -RepoName 'MindAttic.DeploymentIcon' -AppsRoot $AppsRoot) 'MindAttic.DeploymentIcon.exe'
+        if (-not (Test-Path -LiteralPath $exe)) { return }
+        $a = @('--repo', "`"$RepoName`"", '--target', "`"$Target`"", '--pid', $Watch)
+        if ($Repo) { $a += @('--repo-path', "`"$Repo`"") }
+        Start-Process -FilePath $exe -ArgumentList $a | Out-Null
+    } catch { Write-Host "  (no deployment icon: $($_.Exception.Message))" -ForegroundColor DarkGray }
+}
+
 function Install-DeployFolder {
     <#
     Swaps a staged build into a deploy folder, keeping the state an app writes there (MAT-T550). Files the previous
@@ -824,6 +844,7 @@ function Invoke-AppRun {
 
     if ($Redeploy) {
         if (-not $plan) { throw "Invoke-AppRun: $RepoName has nothing to build (no Get-Plan match; set Plan in the run override)." }
+        if (-not $DryRun) { Start-DeploymentIcon -RepoName $RepoName -Target $target -Repo $Repo -AppsRoot $AppsRoot }
         Publish-AppConfig -Repo $Repo -Plan $plan -Config Release -RepoName $RepoName -AppsRoot $AppsRoot -Override $ov -DryRun:$DryRun | Out-Null
         if ($ov.OpenUrl -and -not $DryRun) { $null = Write-AppReleaseLauncher -Target $target -RepoName $RepoName -Plan $plan -Override $ov }
     }
