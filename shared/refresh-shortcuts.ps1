@@ -24,7 +24,14 @@ param(
     [string]$AppsRoot = 'R:\Apps',
     [string]$Folder = (Join-Path $AppsRoot 'MindAttic Apps'),
     [string]$IconFolder = (Join-Path $AppsRoot '_Launcher\icons'),
-    [string[]]$Skip = @('MindAttic.Orchestrator')
+    [string[]]$Skip = @('MindAttic.Orchestrator'),
+    # Websites the owner visits from the same folder (MAT-T715): an Internet Shortcut (.url) per name.
+    [hashtable]$Websites = [ordered]@{
+        'ryandebraal.com'          = 'https://ryandebraal.com'
+        'mindattic.com'            = 'https://mindattic.com'
+        'mindattic.com Hyperspace' = 'https://mindattic.com/hyperspace'
+        'mindattic.com Wiki GLMZ'  = 'https://mindattic.com/wiki/glmz'
+    }
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'deploy-lib.ps1')
@@ -117,6 +124,12 @@ foreach ($a in $apps) {
     $lnk.Description = if ($a.Url) { "$($a.Name) (Release, $AppsRoot) - opens $($a.Url)" } else { "$($a.Name) (Release, $AppsRoot)" }
     $lnk.Save()
     $made += [pscustomobject]@{ App = $a.Name; Target = ("$($a.Target.Substring($AppsRoot.Length + 1)) $($a.Args)").Trim(); Icon = $iconFrom }
+}
+
+# Website shortcuts (MAT-T715): plain Internet Shortcuts, opened in the default browser.
+foreach ($site in $Websites.GetEnumerator()) {
+    Set-Content -LiteralPath (Join-Path $Folder "$($site.Key).url") -Encoding ASCII -Value "[InternetShortcut]`r`nURL=$($site.Value)`r`n"
+    $made += [pscustomobject]@{ App = $site.Key; Target = $site.Value; Icon = 'browser' }
 }
 
 # The one Desktop link: opens the folder of shortcuts.
