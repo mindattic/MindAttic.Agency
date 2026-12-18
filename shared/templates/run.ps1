@@ -9,7 +9,9 @@
       [1] Run       the deployed copy, started the way a double-click would start it
       [2] Redeploy  build Release and deploy it to <Release folder>\<repo> (what /release does)
       [3] Exit
-    21 is Redeploy, then Run. -RunDebug (not on the menu) runs the repo's own Debug build: .NET from bin in this
+    21 is Redeploy, then Run. An app that can play itself sets Tour below and gets [1] Play, [2] Redeploy,
+    [3] Tour, [4] Exit instead (23 is Redeploy, then Tour; -RunTour; MAT-T712).
+    -RunDebug (not on the menu) runs the repo's own Debug build: .NET from bin in this
     console (extra arguments pass through), Unity/Unreal in the editor. Debug is never deployed.
 
     Finding deploy-lib.ps1, first match wins:
@@ -30,12 +32,14 @@
                                                  is taken by PowerShell itself; put it in DebugArgs instead)
     .\run.ps1 -RunRelease                       Run: the installed copy, no build
     .\run.ps1 -Redeploy -RunRelease             Deploy & Run
+    .\run.ps1 -RunTour                          Tour: the installed copy playing itself (needs Tour below)
     .\run.ps1 -Redeploy -DryRun  print what would be built and launched, do nothing
 #>
 param(
     [switch]$Redeploy,
     [switch]$RunDebug,
     [switch]$RunRelease,
+    [switch]$RunTour,
     [switch]$DryRun,
     [Parameter(ValueFromRemainingArguments = $true)][string[]]$AppArgs = @()
 )
@@ -48,6 +52,7 @@ $Override = @{
     # ReleaseExe  = 'MyApp.exe'
     # DebugArgs   = @('--dev')                  # always passed to Run Debug, before the pass-through arguments
     # ReleaseArgs = @()                         # keep empty for a true standalone run
+    # Tour        = @('--tour')                 # starts the build playing itself; adds [3] Tour to the menu
     # PreBuild    = { param($Config, $Out) }    # or a cmd.exe line with {config} and {out}
     # PostBuild   = 'copy /y extra.json "{out}"'
     # Keep        = @('appsettings.json')       # deploy-folder paths a redeploy never deletes or overwrites
@@ -73,5 +78,5 @@ function Find-DeployLib {
 }
 
 . (Find-DeployLib)
-Invoke-AppRun -Repo $PSScriptRoot -Redeploy:$Redeploy -RunDebug:$RunDebug -RunRelease:$RunRelease -DryRun:$DryRun `
+Invoke-AppRun -Repo $PSScriptRoot -Redeploy:$Redeploy -RunDebug:$RunDebug -RunRelease:$RunRelease -RunTour:$RunTour -DryRun:$DryRun `
     -AppArgs $AppArgs -Override $Override

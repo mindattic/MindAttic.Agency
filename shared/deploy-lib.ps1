@@ -70,7 +70,10 @@
                                    [1] Run       <AppsRoot>\<repo>\<exe>, the deployed copy; no dev flags
                                    [2] Redeploy  build Release and deploy it to <AppsRoot>\<repo> (what /release does)
                                    [3] Exit (Q or X work too)
-                                 Menu pick 21 is Redeploy, then Run (MAT-T564, MAT-T702). -Redeploy / -RunRelease do the same
+                                 An app whose override has Tour (MAT-T712) gets [1] Play, [2] Redeploy, [3] Tour (the
+                                 deployed copy playing itself, to show it off), [4] Exit; without Tour the menu above.
+                                 Menu pick 21 is Redeploy, then Run (MAT-T564, MAT-T702); 23 is Redeploy, then Tour.
+                                 -Redeploy / -RunRelease / -RunTour do the same
                                  without a prompt (Redeploy first when combined); -RunDebug, not on the menu, runs the
                                  repo's own Debug build (Invoke-AppRunDebug). Deploy & Run is -Redeploy -RunRelease;
                                  Run alone launches the installed copy without building. -DryRun prints what each step
@@ -90,6 +93,9 @@
                                                 .NET projects' Debug bin folders)
                                    DebugArgs    arguments always passed to Run Debug, before the pass-through ones
                                    ReleaseArgs  arguments for Run Release (keep empty for a true standalone run)
+                                   Tour         arguments that start the deployed build in its self-playing showcase
+                                                (e.g. @('--tour')); setting it adds [3] Tour to the menu, which runs
+                                                Release with ReleaseArgs, then these, then the pass-through ones (MAT-T712)
                                    PreBuild, PostBuild    run before/after the Release build: a scriptblock (called with
                                                 -Config Release -Out <folder>) or a command line for cmd.exe in
                                                 the repo, with {config} and {out} filled in
@@ -109,7 +115,7 @@
 
     The standard run.ps1 / run.bat pair (MAT-T279):
       Write-RunPs1               Copies shared\templates\run.ps1 into a repo (kept if one exists, -Force replaces):
-                                 param -Redeploy/-RunDebug/-RunRelease/-DryRun plus pass-through app arguments, an
+                                 param -Redeploy/-RunDebug/-RunRelease/-RunTour/-DryRun plus pass-through app arguments, an
                                  override block ($Override, the keys above), then Invoke-AppRun.
       Write-RunBat               Writes the standard run.bat: a double-click runs run.ps1 with no switches, so it
                                  opens the menu above; arguments pass through; pauses on failure.
@@ -784,11 +790,14 @@ function Invoke-AppRunDebug {
 function Invoke-AppRun {
     <#
     The run menu of every app's run.ps1 / run.bat (MAT-T278, MAT-T550; see the header for the override keys and a
-    sample run.ps1). With no -Redeploy/-RunDebug/-RunRelease it asks:
+    sample run.ps1). With no -Redeploy/-RunDebug/-RunRelease/-RunTour it asks:
         [1] Run       <AppsRoot>\<repo>\<exe>: started on its own, as a double-click would, with no dev flags
         [2] Redeploy  Build Release and deploy it to <AppsRoot>\<repo> (what /release does)
         [3] Exit
-    Switches can be combined, and so can menu picks (21 = Redeploy, then Run; MAT-T564, MAT-T702); Redeploy always goes first.
+    An app whose override has Tour (MAT-T712) asks [1] Play, [2] Redeploy, [3] Tour, [4] Exit instead; Tour (-RunTour)
+    is Run with ReleaseArgs, then the Tour arguments, then -AppArgs.
+    Switches can be combined, and so can menu picks (21 = Redeploy, then Run; 23 = Redeploy, then Tour; MAT-T564,
+    MAT-T702); Redeploy always goes first.
     -RunDebug (not on the menu) runs the repo's own Debug build: .NET from bin with -AppArgs, Unity/Unreal in the editor. -DryRun prints the builds and launches without doing them.
     Throws on a failed build or a missing deploy; after a .NET Run Debug, $LASTEXITCODE is the app's exit code.
     #>
@@ -798,6 +807,7 @@ function Invoke-AppRun {
         [switch]$Redeploy,
         [switch]$RunDebug,
         [switch]$RunRelease,
+        [switch]$RunTour,
         [string[]]$AppArgs = @(),
         [hashtable]$Override,
         [string]$AppsRoot = $DeployLibAppsRoot,
@@ -818,27 +828,43 @@ function Invoke-AppRun {
     $target = Get-DeployTarget -RepoName $RepoName -AppsRoot $AppsRoot
     $AppArgs = @($AppArgs | Where-Object { $_ -ne $null -and $_ -ne '' })
 
-    if (-not ($Redeploy -or $RunDebug -or $RunRelease)) {
+    $tourArgs = @(@($ov.Tour) | Where-Object { $_ -ne $null -and $_ -ne '' })
+    $hasTour = $tourArgs.Count -gt 0
+    if ($RunTour -and -not $hasTour) { throw "Invoke-AppRun: $RepoName has no Tour (set Tour in the run override to the arguments that start its showcase)." }
+
+    if (-not ($Redeploy -or $RunDebug -or $RunRelease -or $RunTour)) {
         # The menu (MAT-T564, MAT-T702): 1 Run = the installed Release copy, 2 Redeploy = what /release does, 3 Exit.
+        # An app with a Tour (MAT-T712) gets 1 Play, 2 Redeploy, 3 Tour (it plays itself), 4 Exit.
         # Debug runs aren't offered here; -RunDebug still works for scripts and anyone who wants it.
         $kind = if ($plan) { $plan.Kind } else { 'nothing to build' }
         # An app that stages its build and installs it elsewhere names its real install folder (override InstallFolder).
         $shown = if ($ov.InstallFolder) { $ov.InstallFolder } else { $target }
         Write-Host ''
         Write-Host "  $RepoName  ($kind)" -ForegroundColor Cyan
-        Write-Host "  [1] Run       Start the deployed copy in $shown"
-        Write-Host "  [2] Redeploy  Build Release and deploy it to $shown (what /release does)"
-        Write-Host '  [3] Exit'
-        Write-Host '  21 = Redeploy, then Run.' -ForegroundColor DarkGray
+        if ($hasTour) {
+            Write-Host "  [1] Play      Start the deployed copy in $shown"
+            Write-Host "  [2] Redeploy  Build Release and deploy it to $shown (what /release does)"
+            Write-Host '  [3] Tour      Start the deployed copy playing itself, to show it off'
+            Write-Host '  [4] Exit'
+            Write-Host '  21 = Redeploy, then Play; 23 = Redeploy, then Tour.' -ForegroundColor DarkGray
+        } else {
+            Write-Host "  [1] Run       Start the deployed copy in $shown"
+            Write-Host "  [2] Redeploy  Build Release and deploy it to $shown (what /release does)"
+            Write-Host '  [3] Exit'
+            Write-Host '  21 = Redeploy, then Run.' -ForegroundColor DarkGray
+        }
+        $exitPick = if ($hasTour) { '4' } else { '3' }
         while ($true) {
             $choice = (Read-Host '  Choose') -replace '[\s,\[\]]', ''
-            if ($choice -match '^(3|[qQxX])?$') { return }
-            if ($choice -match '^[12]+$') {
+            if ($choice -match "^($exitPick|[qQxX])?$") { return }
+            if ($choice -match '^[12]+$' -or ($hasTour -and $choice -match '^[23]+$')) {
                 if ($choice.Contains('1')) { $RunRelease = [switch]$true }
                 if ($choice.Contains('2')) { $Redeploy = [switch]$true }
+                if ($choice.Contains('3')) { $RunTour = [switch]$true }
                 break
             }
-            Write-Host '  Pick 1, 2, 21 or 3.' -ForegroundColor Yellow
+            if ($hasTour) { Write-Host '  Pick 1, 2, 3, 21, 23 or 4.' -ForegroundColor Yellow }
+            else { Write-Host '  Pick 1, 2, 21 or 3.' -ForegroundColor Yellow }
         }
     }
 
@@ -853,25 +879,28 @@ function Invoke-AppRun {
         Invoke-AppRunDebug -Repo $Repo -RepoName $RepoName -Plan $plan -Override $ov -AppArgs $AppArgs -DryRun:$DryRun
     }
 
-    if ($RunRelease) {
+    if ($RunRelease -or $RunTour) {
+        # Tour (MAT-T712) is Run with the override's Tour arguments and the pass-through ones after ReleaseArgs.
+        $label = if ($RunTour) { 'Tour' } else { 'Release' }
         $exeName = if ($ov.ReleaseExe) { $ov.ReleaseExe } else { $ov.Exe }
         $exe = Find-AppExe -Folder $target -RepoName $RepoName -Plan $plan -Name $exeName
         $runArgs = @(@($ov.ReleaseArgs) | Where-Object { $_ -ne $null -and $_ -ne '' })
+        if ($RunTour) { $runArgs += $tourArgs + $AppArgs }
         if (-not $exe) {
             if ($DryRun) { $exe = Join-Path $target $(if ($exeName) { $exeName } else { "$RepoName.exe" }) }
             else { throw "Invoke-AppRun: no Release build of $RepoName in $target; choose [2] Redeploy first." }
         }
         if ($DryRun) {
-            Write-Host "  would run Release : `"$exe`" $($runArgs -join ' ')" -ForegroundColor Yellow
+            Write-Host "  would run $label : `"$exe`" $($runArgs -join ' ')" -ForegroundColor Yellow
             return
         }
-        if ($ov.OpenUrl) {
+        if ($ov.OpenUrl -and -not $RunTour) {
             $launcher = Write-AppReleaseLauncher -Target $target -RepoName $RepoName -Plan $plan -Override $ov
             Write-Host "== Run Release : $launcher ($($ov.OpenUrl))" -ForegroundColor Cyan
             Start-Process -FilePath $launcher -WorkingDirectory $target
             return
         }
-        Write-Host "== Run Release : $exe $($runArgs -join ' ')" -ForegroundColor Cyan
+        Write-Host "== Run $label : $exe $($runArgs -join ' ')" -ForegroundColor Cyan
         $sp = @{ FilePath = $exe; WorkingDirectory = $target }
         if ($runArgs.Count) { $sp.ArgumentList = $runArgs }
         Start-Process @sp
