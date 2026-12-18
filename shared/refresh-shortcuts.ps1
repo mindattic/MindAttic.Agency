@@ -132,6 +132,20 @@ foreach ($site in $Websites.GetEnumerator()) {
     $made += [pscustomobject]@{ App = $site.Key; Target = $site.Value; Icon = 'browser' }
 }
 
+# "MindAttic Tour" (AUTO-T91): the TourGroup on a loop, every app's and site's tour in turn, in its own console.
+$agp = Join-Path $AppsRoot 'Auto.GamePlay\agp.exe'
+if (Test-Path -LiteralPath $agp) {
+    $tour = $shell.CreateShortcut((Join-Path $Folder 'MindAttic Tour.lnk'))
+    $tour.TargetPath = $agp
+    $tour.Arguments = 'tourgroup play --loop'
+    $tour.WorkingDirectory = Split-Path -Parent $agp
+    $agpIcon = Join-Path $IconFolder 'Auto.GamePlay.ico'
+    $tour.IconLocation = if (Test-Path -LiteralPath $agpIcon) { "$agpIcon,0" } else { "$agp,0" }
+    $tour.Description = 'Plays every MindAttic tour in turn, looping (Ctrl+Alt+End stops, Ctrl+Alt+PageDown skips)'
+    $tour.Save()
+    $made += [pscustomobject]@{ App = 'MindAttic Tour'; Target = 'Auto.GamePlay\agp.exe tourgroup play --loop'; Icon = 'Auto.GamePlay' }
+}
+
 # The one Desktop link: opens the folder of shortcuts.
 $mIcon = Join-Path $Workspace 'MindAttic.Launcher\MindAttic.Launcher\M.ico'
 if (Test-Path $mIcon) { Copy-Item $mIcon (Join-Path $IconFolder '_MindAttic.ico') -Force }
