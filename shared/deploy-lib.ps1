@@ -803,6 +803,8 @@ function Invoke-AppRunDebug {
                 the app's exit code
         unity   the project in the Unity Editor (the editor version in ProjectSettings\ProjectVersion.txt)
         unreal  the .uproject in the Unreal Editor (its file association)
+        electron  npm run dev in the plan's app folder (npm ci first when stale, Update-ElectronDeps), with DebugArgs and
+                -AppArgs after --, in this console (MAT-T736)
     Any other kind says Run Debug isn't available. -DryRun prints what it would do.
     #>
     param(
@@ -861,7 +863,16 @@ function Invoke-AppRunDebug {
             Write-Host "== Run Debug : Unreal Editor on $uproject" -ForegroundColor Cyan
             Start-Process -FilePath $uproject
         }
-        default { Write-Host "  Run Debug isn't available for $RepoName ($kind): Debug runs from the repo, and only .NET, Unity and Unreal repos have a way to. Use [1] Run." -ForegroundColor Yellow }
+        'electron' {
+            $runArgs = @(@($Override.DebugArgs) + @($AppArgs) | Where-Object { $_ -ne $null -and $_ -ne '' })
+            $npm = @('run', 'dev') + $(if ($runArgs.Count) { @('--') + $runArgs } else { @() })
+            Update-ElectronDeps -App $Plan.App -DryRun:$DryRun
+            if ($DryRun) { Write-Host "  would run Debug in $($Plan.App): npm $($npm -join ' ')" -ForegroundColor Yellow; return }
+            Write-Host "== Run Debug : npm $($npm -join ' ') in $($Plan.App)" -ForegroundColor Cyan
+            Push-Location -LiteralPath $Plan.App
+            try { & { $ErrorActionPreference = 'Continue'; npm @npm } } finally { Pop-Location }
+        }
+        default { Write-Host "  Run Debug isn't available for $RepoName ($kind): Debug runs from the repo, and only .NET, Unity, Unreal and Electron repos have a way to. Use [1] Run." -ForegroundColor Yellow }
     }
 }
 
@@ -876,7 +887,7 @@ function Invoke-AppRun {
     is Run with ReleaseArgs, then the Tour arguments, then -AppArgs.
     Switches can be combined, and so can menu picks (21 = Redeploy, then Run; 23 = Redeploy, then Tour; MAT-T564,
     MAT-T702); Redeploy always goes first.
-    -RunDebug (not on the menu) runs the repo's own Debug build: .NET from bin with -AppArgs, Unity/Unreal in the editor. -DryRun prints the builds and launches without doing them.
+    -RunDebug (not on the menu) runs the repo's own Debug build: .NET from bin with -AppArgs, Unity/Unreal in the editor, Electron as npm run dev. -DryRun prints the builds and launches without doing them.
     Throws on a failed build or a missing deploy; after a .NET Run Debug, $LASTEXITCODE is the app's exit code.
     #>
     param(

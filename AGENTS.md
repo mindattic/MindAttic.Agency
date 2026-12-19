@@ -179,11 +179,17 @@ the same way, from the same two files at its repo root:
   `<Temp folder>\MindAttic\Apps\<repo>\Release` layout over (dry run unless `-Apply`).
 - **The menu (MAT-T564)**: `1` Release (build Release and deploy it, what `/release` does), `2` Run (start the
   deployed copy without building), `3` Quit. **Release then Run** is `12` (or `-Redeploy -RunRelease`). `-RunDebug`
-  isn't on the menu but still runs the repo's own Debug build (.NET from `bin`; Unity/Unreal in the editor).
+  isn't on the menu but still runs the repo's own Debug build (.NET from `bin`; Unity/Unreal in the editor;
+  Electron as `npm run dev` in the app folder).
   `-DryRun` prints what would be built and launched.
 - **Differences go in the override block**, or in `.agent\run.json` (the block's keys win): exe names, Debug and
   Release arguments, pre/post-build steps, paths to `Keep` across redeploys, or a whole `Plan` when detection guesses wrong.
   An unusual build goes in `.agent\publish.json` (`kind: script`). Don't fork the template.
+- **Electron apps (MAT-T732)** say `kind: electron` in `.agent\publish.json` (`app`, `uiHost`, `beside`; see
+  `mindattic-agent-standard/docs/ELECTRON-STANDARD.md` section 4). Redeploy runs `Publish-Electron`: `npm ci` when
+  `package.json`, the lockfile or `kit\` is newer than `node_modules`, the UiHost and `beside` projects, then
+  `npx mindattic-electron release`, merged into the one deploy folder. The override block needs only
+  `Exe = '<App>.Electron.exe'`.
 - **Adopt it** with `. MindAttic.Agency\shared\deploy-lib.ps1; Write-RunPs1 -Repo <repo>; Write-RunBat -Repo <repo>`
   (`-Force` replaces a hand-rolled `run.ps1`). Fill in the override block, check it with `.\run.ps1 -Redeploy
   -DryRun`, then repoint every caller of the old install path (`C:\Apps\<App>`, a scheduler job, a shortcut, another

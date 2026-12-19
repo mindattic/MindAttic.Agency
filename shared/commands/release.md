@@ -8,7 +8,7 @@ Global MindAttic command: the one local deploy (MAT-T550). Every app has one dep
 in `<Release folder>\<repo>\` (chosen at setup: `%MINDATTIC_RELEASE%`, else `ReleaseFolder` in
 `%LOCALAPPDATA%\MindAttic\Setup\setup.json`, else `<Temp folder>\Apps`; `R:\Apps\<repo>\` on this rig). There is
 no Debug copy: Debug runs from the repo (`run.ps1 -RunDebug` builds it and runs it from the repo's `bin`
-folder, or opens a Unity/Unreal project in its editor; the run menu itself is [1] Run / [2] Redeploy / [3] Exit). Online releases (websites, mods) are `/publish`, not this.
+folder, opens a Unity/Unreal project in its editor, or runs an Electron app's `npm run dev`; the run menu itself is [1] Run / [2] Redeploy / [3] Exit). Online releases (websites, mods) are `/publish`, not this.
 
 Run `MindAttic.Agency\shared\release-app.ps1` (else `mindattic-agent-standard\shared\release-app.ps1`) with
 `powershell -NoProfile -ExecutionPolicy Bypass -File <path> ...`, mapping the arguments:
