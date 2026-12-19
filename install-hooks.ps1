@@ -42,6 +42,9 @@
     The old loose files are NOT deleted here. A single disk is now backed by git either way; removing
     the loose copies is a separate, deliberate step once the new wiring has been proven live (MAT-T94).
 
+.PARAMETER LogUserInputTimeout
+    Seconds Claude Code waits for log-user-input.ps1 on UserPromptSubmit (MAT-T723); set on every Claude login.
+
 .PARAMETER WhatIf
     Report what would change; change nothing.
 #>
@@ -53,6 +56,7 @@ param(
     [string]$GlobalKimiRoot = "$env:USERPROFILE\.kimi-code",
     [string]$GlobalAgyRoot = "$env:USERPROFILE\.gemini\config",
     [string]$ClaudeAccountsRoot = "$env:USERPROFILE\.claude-accounts",
+    [int]$LogUserInputTimeout = 300,
     [switch]$WhatIf
 )
 
@@ -328,6 +332,32 @@ foreach ($cf in $claudeFiles) {
     }
     if ($n -gt 0 -or $moved -gt 0) {
         Write-Output "Claude: repointed $n hook command(s), moved rl-check.py to SessionStart ($moved) in $($cf.path)"
+        if (-not $WhatIf) { Save-Json $cf.path $settings $cf.owner }
+    }
+}
+
+# Hooks that start powershell.exe on every prompt get a timeout well past Claude Code's default: on a busy machine
+# the start alone can pass 30 s, and a timed-out hook's output is thrown away.
+$hookTimeouts = @{ 'log-user-input.ps1' = $LogUserInputTimeout }
+foreach ($cf in $claudeFiles) {
+    if (-not (Test-Path -LiteralPath $cf.path)) { continue }
+    $settings = Read-Json $cf.path
+    if ($null -eq $settings.hooks) { continue }
+    $n = 0
+    foreach ($prop in @($settings.hooks.PSObject.Properties)) {
+        foreach ($g in @($prop.Value)) {
+            foreach ($h in @($g.hooks)) {
+                if ($null -eq $h) { continue }
+                foreach ($script in $hookTimeouts.Keys) {
+                    if ("$($h.command)" -notlike "*$script*" -or "$($h.timeout)" -eq "$($hookTimeouts[$script])") { continue }
+                    $h | Add-Member -NotePropertyName timeout -NotePropertyValue $hookTimeouts[$script] -Force
+                    $n++
+                }
+            }
+        }
+    }
+    if ($n -gt 0) {
+        Write-Output "Claude: set the timeout on $n hook(s) in $($cf.path)"
         if (-not $WhatIf) { Save-Json $cf.path $settings $cf.owner }
     }
 }
