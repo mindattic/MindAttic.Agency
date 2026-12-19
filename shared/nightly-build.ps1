@@ -59,6 +59,7 @@ if (Test-Path $statePath) {
 }
 
 $repos = (Get-Content $registry -Raw | ConvertFrom-Json).Repos
+$Repo = @($Repo | ForEach-Object { $_ -split ',' } | Where-Object { $_ })   # powershell.exe -File passes "A,B" as one string
 if ($Repo) { $repos = $repos | Where-Object { $n = $_.Name; $Repo | Where-Object { $n -like $_ } } }
 
 function Invoke-Logged([string]$Exe, [string[]]$ArgList, [string]$Dir, [string]$Log, [string]$StdinFile) {
@@ -215,7 +216,9 @@ foreach ($r in $repos) {
         if ($py -and -not $dotnet) {
             $list = Join-Path $logDir "$name.pyfiles.txt"
             [IO.File]::WriteAllLines($list, [string[]]($py | ForEach-Object FullName))
-            $codes += Invoke-Logged 'python' @('-X', 'utf8', '-m', 'py_compile', '-') $dir $log -StdinFile $list
+            $pyCheck = 'import py_compile,sys' + [char]10 + 'bad=0' + [char]10 + 'for f in open(sys.argv[1], encoding=''utf-8-sig''):' + [char]10 + '  f=f.strip()' + [char]10 + '  if not f: continue' + [char]10 + '  try: py_compile.compile(f, doraise=True)' + [char]10 + '  except Exception as e: bad+=1; print(''error:'', e)' + [char]10 + 'sys.exit(1 if bad else 0)'
+            $pyFile = Join-Path $logDir 'py-check.py'; [IO.File]::WriteAllText($pyFile, $pyCheck)
+            $codes += Invoke-Logged 'python' @('-X', 'utf8', $pyFile, $list) $dir $log
             $steps += "python compile ($($py.Count) files)"
         }
         $res.Note = if ($steps) { $steps -join ', ' } else { 'nothing to build' }
