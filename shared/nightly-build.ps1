@@ -73,7 +73,7 @@ function Invoke-Logged([string]$Exe, [string[]]$ArgList, [string]$Dir, [string]$
     $psi.CreateNoWindow = $true
     $psi.RedirectStandardInput = [bool]$StdinFile
     $p = [System.Diagnostics.Process]::Start($psi)
-    if ($StdinFile) { $p.StandardInput.Write([IO.File]::ReadAllText($StdinFile)); $p.StandardInput.Close() }
+    if ($StdinFile) { $bytes = [IO.File]::ReadAllBytes($StdinFile); $p.StandardInput.BaseStream.Write($bytes, 0, $bytes.Length); $p.StandardInput.Close() }  # raw bytes: the writer would add a BOM
     $out = $p.StandardOutput.ReadToEndAsync(); $err = $p.StandardError.ReadToEndAsync()
     if (-not $p.WaitForExit($BuildTimeoutMinutes * 60000)) {
         try { $p.Kill($true) } catch { try { $p.Kill() } catch { } }
