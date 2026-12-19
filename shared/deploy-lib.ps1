@@ -23,7 +23,9 @@
 
     Functions (moved from publish-app.ps1, now release-app.ps1, MAT-T275):
       Get-Plan <repo>            How a repo is built, first match wins:
-                                   1. <repo>\.agent\publish.json  { "kind": "script"|"dotnet"|"unity"|"unreal"|"none", ... }
+                                   1. <repo>\.agent\publish.json  { "kind": "script"|"dotnet"|"unity"|"unreal"|"electron"|"none", ... }
+                                      electron: { "app": "src/<App>.Electron", "uiHost": "src/<App>.UiHost/<App>.UiHost.csproj",
+                                      "beside": ["src/<App>.Wpf/<App>.Wpf.csproj"] } (uiHost and beside optional; MAT-T735)
                                    2. an Unreal project (a .uproject at the root or one level down, e.g. SpaceGod.Unreal\Cpp)
                                       -> kind 'unreal' (MAT-T277)
                                    3. a Unity project (ProjectSettings\ProjectVersion.txt at the root or one level down)
@@ -55,6 +57,13 @@
                                  <SelfContained>false</SelfContained> keeps that opt-out in Release. Several projects
                                  (a multi-exe repo) publish into the same folder, each its own single-file exe.
       Get-DotnetPublishShape     Reads a csproj and returns its shape (app/web/blazorwasm/library/netfx) and opt-outs.
+
+      Publish-Electron           An 'electron' plan (MAT-T735, docs/ELECTRON-STANDARD.md section 4): npm ci in the app when
+                                 package.json, the lockfile or kit\ is newer than node_modules (Update-ElectronDeps);
+                                 dotnet publish of the UiHost (Release, win-x64, self-contained) to <stage>.uihost and of each
+                                 beside project (Publish-DotNet) into the stage; npx mindattic-electron release <app>
+                                 --ui-host <stage>.uihost --beside <stage> --out <stage>.electron, which fails on a file
+                                 name the beside build also has; then <stage>.electron is merged into the stage.
 
       Publish-Unity              Batch-builds a Unity project (MAT-T270): -Target Windows (default) makes a 64-bit player,
                                  Release = Release build (Debug = Development build, still there for -Out callers);
@@ -178,6 +187,11 @@ function Get-Plan([string]$repo) {
             'dotnet' { return @{ Kind = 'dotnet'; Projects = @($c.projects | ForEach-Object { Join-Path $repo $_ }) } }
             'unity' { return @{ Kind = 'unity'; Project = $(if ($c.project) { Join-Path $repo $c.project } else { Get-UnityProject $repo }) } }
             'unreal' { return @{ Kind = 'unreal' } }
+            'electron' {
+                return @{ Kind = 'electron'; App = Join-Path $repo $c.app
+                    UiHost = $(if ($c.uiHost) { Join-Path $repo $c.uiHost })
+                    Beside = @($c.beside | Where-Object { $_ } | ForEach-Object { Join-Path $repo $_ }) }
+            }
         }
     }
     if ((Test-Path (Join-Path $repo 'nexus.json')) -or (Test-Path (Join-Path $repo 'thunderstore.toml'))) { return $null }
@@ -352,6 +366,63 @@ function Publish-DotNet {
         Write-Host "  dotnet publish $leaf -c $Config : $how" -ForegroundColor DarkGray
         & dotnet @a
         if ($LASTEXITCODE -ne 0) { throw "dotnet publish $leaf ($Config) failed ($LASTEXITCODE)" }
+    }
+}
+
+function Update-ElectronDeps {
+    <# npm ci in an Electron app folder when package.json, package-lock.json or kit\ is newer than node_modules (or it has
+       none). -DryRun only says whether it would. Throws on failure. #>
+    param([Parameter(Mandatory)][string]$App, [switch]$DryRun)
+    $deps = @(Get-Item -LiteralPath (Join-Path $App 'package.json'), (Join-Path $App 'package-lock.json') -ErrorAction SilentlyContinue) +
+        @(Get-ChildItem -LiteralPath (Join-Path $App 'kit') -File -ErrorAction SilentlyContinue)
+    $newest = ($deps | Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1).LastWriteTimeUtc
+    $installed = Join-Path $App 'node_modules\.package-lock.json'
+    if ((Test-Path -LiteralPath $installed) -and (Get-Item -LiteralPath $installed).LastWriteTimeUtc -ge $newest) { return }
+    if ($DryRun) { Write-Host "  would run npm ci in $App (node_modules missing or older than package.json, the lockfile or kit\)" -ForegroundColor Yellow; return }
+    Write-Host "  npm ci ($App)" -ForegroundColor Cyan
+    Push-Location -LiteralPath $App
+    try {
+        & { $ErrorActionPreference = 'Continue'; npm ci | Out-Host }
+        if ($LASTEXITCODE) { throw "npm ci in $App failed ($LASTEXITCODE)" }
+    } finally { Pop-Location }
+}
+
+function Publish-Electron {
+    <# Builds an 'electron' plan into $Out (see the header): npm ci when stale, the UiHost and beside projects, the kit's
+       release, merged into $Out. Throws on failure, a beside file name collision included. #>
+    param(
+        [Parameter(Mandatory)][hashtable]$Plan,
+        [Parameter(Mandatory)][string]$Out,
+        [string]$Runtime = 'win-x64'
+    )
+    if (-not (Test-Path -LiteralPath (Join-Path $Plan.App 'package.json'))) { throw "Publish-Electron: $($Plan.App) has no package.json." }
+    Update-ElectronDeps -App $Plan.App
+    $uiHostOut = "$Out.uihost"
+    $electronOut = "$Out.electron"
+    foreach ($d in $uiHostOut, $electronOut) { if (Test-Path -LiteralPath $d) { Remove-Item -LiteralPath $d -Recurse -Force } }
+    try {
+        $release = @('mindattic-electron', 'release', $Plan.App, '--out', $electronOut)
+        if ($Plan.UiHost) {
+            Write-Host "  dotnet publish $(Split-Path -Leaf $Plan.UiHost) -c Release : self-contained $Runtime (UiHost)" -ForegroundColor DarkGray
+            & dotnet publish $Plan.UiHost -c Release -r $Runtime --self-contained true -o $uiHostOut -nologo -v q | Out-Host
+            if ($LASTEXITCODE) { throw "dotnet publish $(Split-Path -Leaf $Plan.UiHost) (Release) failed ($LASTEXITCODE)" }
+            $release += @('--ui-host', $uiHostOut)
+        }
+        if (@($Plan.Beside).Count) {
+            Publish-DotNet -Projects $Plan.Beside -Out $Out -Config Release -Runtime $Runtime | Out-Host
+            $release += @('--beside', $Out)
+        }
+        Write-Host "  npx $($release -join ' ')" -ForegroundColor DarkGray
+        Push-Location -LiteralPath $Plan.App
+        try {
+            & { $ErrorActionPreference = 'Continue'; npx @release | Out-Host }
+            if ($LASTEXITCODE) { throw "mindattic-electron release failed ($LASTEXITCODE)" }
+        } finally { Pop-Location }
+        robocopy $electronOut $Out /E /NFL /NDL /NJH /NJS /NP | Out-Null
+        if ($LASTEXITCODE -ge 8) { throw "robocopy $electronOut -> $Out failed ($LASTEXITCODE)" }
+        $global:LASTEXITCODE = 0
+    } finally {
+        foreach ($d in $uiHostOut, $electronOut) { Remove-Item -LiteralPath $d -Recurse -Force -ErrorAction SilentlyContinue }
     }
 }
 
@@ -653,6 +724,12 @@ function Publish-AppConfig {
     $target = Get-DeployTarget -RepoName $RepoName -AppsRoot $AppsRoot
     if ($DryRun) {
         Write-Host "  would build $RepoName $Config ($($Plan.Kind)) -> $target" -ForegroundColor Yellow
+        if ($Plan.Kind -eq 'electron') {
+            Update-ElectronDeps -App $Plan.App -DryRun
+            if ($Plan.UiHost) { Write-Host "  would publish the UiHost $($Plan.UiHost) (Release, win-x64, self-contained)" -ForegroundColor Yellow }
+            foreach ($b in @($Plan.Beside)) { Write-Host "  would publish beside it $b (Release)" -ForegroundColor Yellow }
+            Write-Host "  would run npx mindattic-electron release $($Plan.App) and merge it into the deploy folder" -ForegroundColor Yellow
+        }
         return $target
     }
     $stage = "$target.staging"
@@ -665,6 +742,7 @@ function Publish-AppConfig {
             'unity' { Publish-Unity -Project $Plan.Project -RepoName $RepoName -Config $Config -Out $stage -Target Windows -AppsRoot $AppsRoot | Out-Null }
             'unreal' { Publish-Unreal -Repo $Repo -Out $stage -Config $Config | Out-Host }
             'dotnet' { Publish-DotNet -Projects $Plan.Projects -Out $stage -Config $Config | Out-Host }
+            'electron' { Publish-Electron -Plan $Plan -Out $stage | Out-Host }
             default { Publish-Script -Plan $Plan -Repo $Repo -Out $stage -Config $Config -Mode $mode | Out-Host }
         }
     }
