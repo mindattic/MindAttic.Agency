@@ -13,6 +13,8 @@
 $ErrorActionPreference = 'Stop'
 
 $raw = [Console]::In.ReadToEnd()
+# Plain string test before anything that loads a module (ConvertFrom-Json): nearly every prompt leaves here.
+if ($raw -notmatch '"prompt"\s*:\s*"(\s|\\[nrt])*do( it)?(\s|\\[nrt])*[.!]*(\s|\\[nrt])*"') { Write-Output '{}'; exit 0 }
 try { $j = $raw | ConvertFrom-Json } catch { $j = $null }
 $prompt = if ($j -and $j.prompt) { [string]$j.prompt } else { '' }
 

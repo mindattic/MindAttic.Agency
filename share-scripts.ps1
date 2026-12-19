@@ -16,6 +16,9 @@
     tools/build-readme.ps1 needs nothing: each repo's copy is already a 3-line forwarder to the shared
     engine in codex-standard.
 
+.PARAMETER QuickloadTimeout
+    Seconds Claude Code waits for the quickload hook when this script wires it (MAT-T724).
+
 .PARAMETER WhatIf
     Report what would change; change nothing.
 #>
@@ -23,6 +26,7 @@
 param(
     [string]$WorkspaceRoot,
     [string]$GlobalClaudeRoot = "$env:USERPROFILE\.claude",
+    [int]$QuickloadTimeout = 120,
     [switch]$WhatIf
 )
 
@@ -74,7 +78,7 @@ $existing = @($global.hooks.UserPromptSubmit | ForEach-Object { $_.hooks } | For
 if (-not ($existing | Where-Object { "$_" -like '*quickload-on-do.ps1*' })) {
     $groups = @($global.hooks.UserPromptSubmit)
     if ($groups.Count -eq 0) { $groups = @([pscustomobject]@{ matcher = ''; hooks = @() }) }
-    $groups[0].hooks = @($groups[0].hooks) + [pscustomobject]@{ type = 'command'; command = $hookCommand }
+    $groups[0].hooks = @($groups[0].hooks) + [pscustomobject]@{ type = 'command'; command = $hookCommand; timeout = $QuickloadTimeout }
     $global.hooks.UserPromptSubmit = $groups
     $globalChanged = $true
     Write-Output "global: UserPromptSubmit hook -> $($scripts[1].Shared)"

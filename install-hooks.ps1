@@ -45,6 +45,9 @@
 .PARAMETER LogUserInputTimeout
     Seconds Claude Code waits for log-user-input.ps1 on UserPromptSubmit (MAT-T723); set on every Claude login.
 
+.PARAMETER QuickloadTimeout
+    Seconds Claude Code waits for quickload-on-do.ps1 on UserPromptSubmit (MAT-T724); set on every Claude login.
+
 .PARAMETER WhatIf
     Report what would change; change nothing.
 #>
@@ -57,6 +60,7 @@ param(
     [string]$GlobalAgyRoot = "$env:USERPROFILE\.gemini\config",
     [string]$ClaudeAccountsRoot = "$env:USERPROFILE\.claude-accounts",
     [int]$LogUserInputTimeout = 300,
+    [int]$QuickloadTimeout = 120,
     [switch]$WhatIf
 )
 
@@ -338,7 +342,7 @@ foreach ($cf in $claudeFiles) {
 
 # Hooks that start powershell.exe on every prompt get a timeout well past Claude Code's default: on a busy machine
 # the start alone can pass 30 s, and a timed-out hook's output is thrown away.
-$hookTimeouts = @{ 'log-user-input.ps1' = $LogUserInputTimeout }
+$hookTimeouts = @{ 'log-user-input.ps1' = $LogUserInputTimeout; 'quickload-on-do.ps1' = $QuickloadTimeout }
 foreach ($cf in $claudeFiles) {
     if (-not (Test-Path -LiteralPath $cf.path)) { continue }
     $settings = Read-Json $cf.path
