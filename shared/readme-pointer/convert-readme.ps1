@@ -34,6 +34,8 @@ param(
     [string]$Owner = 'mindattic',
     [string]$Description,
     [string]$OverviewPath = 'docs/overview.md',
+    # Tour/gallery root (Auto.YouTubeStudio docs/SHOWCASE-CONTRACT.md): a {Repo}\gallery\*-shot-00.jpg there makes the README's showcase line a thumbnail.
+    [string]$ShowcaseRoot = 'R:\MindAttic\Capture',
     [switch]$DryRun,
     [switch]$Commit,
     [string]$Ticket,
@@ -86,6 +88,10 @@ if (-not $Description) { throw "$Repo has no description (GitHub or brochure.jso
 $wikiPage = if ($brochure -and $brochure.PSObject.Properties['wikiPage'] -and $brochure.wikiPage) { [string]$brochure.wikiPage } else { $Repo }
 $wikiUrl = $WikiUrlPattern -f [uri]::EscapeDataString($wikiPage)
 $brochureUrl = $BrochureUrlPattern -f $Owner, $Repo
+$slug = $Repo.ToLowerInvariant() -replace '[._ ]', '-'
+$projectUrl = "https://mindattic.com/projects/$slug/"
+$firstShot = Get-ChildItem -LiteralPath (Join-Path $ShowcaseRoot "$Repo\gallery") -Filter '*-shot-00.jpg' -File -ErrorAction SilentlyContinue | Sort-Object Name | Select-Object -First 1
+$showcase = if ($firstShot) { "[![$Repo tour]($($projectUrl)shots/$($firstShot.Name.ToLowerInvariant()))]($projectUrl)" } else { "**[&#9654; Watch the tour and see screenshots on mindattic.com]($projectUrl)**" }
 
 # ---- 1. README -> docs/overview.md, links rebased onto docs/ ----
 $overviewDir = (Split-Path ($OverviewPath -replace '\\', '/') -Parent) -replace '\\', '/'
@@ -155,6 +161,7 @@ $fill = [ordered]@{
     '{{WikiLabel}}'     = "MindAttic wiki: $wikiPage"
     '{{BrochureUrl}}'   = $brochureUrl
     '{{BrochureLabel}}' = ($brochureUrl -replace '^https://', '').TrimEnd('/')
+    '{{Showcase}}'      = $showcase
 }
 $pointer = $template
 foreach ($k in $fill.Keys) { $pointer = $pointer.Replace($k, [string]$fill[$k]) }
