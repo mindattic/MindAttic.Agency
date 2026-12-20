@@ -1,7 +1,7 @@
 ﻿{
     "standard":  "MindAttic Agent Standard",
     "protocolVersion":  "1.0",
-    "generatedAt":  "2026-12-03T16:34:11.0429033Z",
+    "generatedAt":  "2026-12-20T06:32:40.3440892Z",
     "items":  [
                   {
                       "scope":  "project",
@@ -37,13 +37,6 @@
                       "kind":  "skill",
                       "name":  "verify-automata-ui",
                       "path":  "Automata\\.claude\\skills\\verify-automata-ui\\SKILL.md"
-                  },
-                  {
-                      "scope":  "project",
-                      "project":  "Convergence.Game",
-                      "kind":  "command",
-                      "name":  "deploy",
-                      "path":  "Convergence.Game\\.claude\\commands\\deploy.md"
                   },
                   {
                       "scope":  "project",
@@ -103,10 +96,24 @@
                   },
                   {
                       "scope":  "project",
+                      "project":  "Dissertation.BrevityOverVerbosity",
+                      "kind":  "instructions",
+                      "name":  "CLAUDE",
+                      "path":  "Dissertation.BrevityOverVerbosity\\CLAUDE.md"
+                  },
+                  {
+                      "scope":  "project",
                       "project":  "Dissertation.ElenchusAtScale",
                       "kind":  "instructions",
                       "name":  "CLAUDE",
                       "path":  "Dissertation.ElenchusAtScale\\CLAUDE.md"
+                  },
+                  {
+                      "scope":  "project",
+                      "project":  "Dissertation.LeaseFencedAgentMesh",
+                      "kind":  "instructions",
+                      "name":  "CLAUDE",
+                      "path":  "Dissertation.LeaseFencedAgentMesh\\CLAUDE.md"
                   },
                   {
                       "scope":  "project",
@@ -128,6 +135,13 @@
                       "kind":  "instructions",
                       "name":  "CLAUDE",
                       "path":  "Dissertation.SyntheticExchangeTheory\\CLAUDE.md"
+                  },
+                  {
+                      "scope":  "project",
+                      "project":  "FootSac.Unity",
+                      "kind":  "instructions",
+                      "name":  "CLAUDE",
+                      "path":  "FootSac.Unity\\CLAUDE.md"
                   },
                   {
                       "scope":  "project",
@@ -495,6 +509,27 @@
                   },
                   {
                       "scope":  "project",
+                      "project":  "MindAttic.MeshViewer",
+                      "kind":  "instructions",
+                      "name":  "CLAUDE",
+                      "path":  "MindAttic.MeshViewer\\CLAUDE.md"
+                  },
+                  {
+                      "scope":  "project",
+                      "project":  "MindAttic.MessageBus",
+                      "kind":  "hook",
+                      "name":  "inject-digest",
+                      "path":  "MindAttic.MessageBus\\.claude\\hooks\\inject-digest.ps1"
+                  },
+                  {
+                      "scope":  "project",
+                      "project":  "MindAttic.MessageBus",
+                      "kind":  "instructions",
+                      "name":  "CLAUDE",
+                      "path":  "MindAttic.MessageBus\\CLAUDE.md"
+                  },
+                  {
+                      "scope":  "project",
                       "project":  "MindAttic.Psst",
                       "kind":  "hook",
                       "name":  "inject-digest",
@@ -506,20 +541,6 @@
                       "kind":  "instructions",
                       "name":  "CLAUDE",
                       "path":  "MindAttic.Psst\\CLAUDE.md"
-                  },
-                  {
-                      "scope":  "project",
-                      "project":  "MindAttic.Relay",
-                      "kind":  "hook",
-                      "name":  "inject-digest",
-                      "path":  "MindAttic.Relay\\.claude\\hooks\\inject-digest.ps1"
-                  },
-                  {
-                      "scope":  "project",
-                      "project":  "MindAttic.Relay",
-                      "kind":  "instructions",
-                      "name":  "CLAUDE",
-                      "path":  "MindAttic.Relay\\CLAUDE.md"
                   },
                   {
                       "scope":  "project",
@@ -583,6 +604,27 @@
                       "kind":  "instructions",
                       "name":  "CLAUDE",
                       "path":  "MindPuck.Unity\\CLAUDE.md"
+                  },
+                  {
+                      "scope":  "project",
+                      "project":  "Mods.BattletechUCU.SeamlessCoop",
+                      "kind":  "command",
+                      "name":  "deploy",
+                      "path":  "Mods.BattletechUCU.SeamlessCoop\\.claude\\commands\\deploy.md"
+                  },
+                  {
+                      "scope":  "project",
+                      "project":  "Mods.BattletechUCU.SeamlessCoop",
+                      "kind":  "instructions",
+                      "name":  "CLAUDE",
+                      "path":  "Mods.BattletechUCU.SeamlessCoop\\CLAUDE.md"
+                  },
+                  {
+                      "scope":  "project",
+                      "project":  "Mods.BattletechUCU.Shared",
+                      "kind":  "instructions",
+                      "name":  "CLAUDE",
+                      "path":  "Mods.BattletechUCU.Shared\\CLAUDE.md"
                   },
                   {
                       "scope":  "project",
@@ -957,6 +999,13 @@
                   },
                   {
                       "scope":  "project",
+                      "project":  "TrekUI",
+                      "kind":  "instructions",
+                      "name":  "CLAUDE",
+                      "path":  "TrekUI\\CLAUDE.md"
+                  },
+                  {
+                      "scope":  "project",
                       "project":  "Tutor",
                       "kind":  "command",
                       "name":  "deploy",
@@ -1115,20 +1164,6 @@
                       "kind":  "instructions",
                       "name":  "CLAUDE",
                       "path":  "Unreal.SpaceGod\\CLAUDE.md"
-                  },
-                  {
-                      "scope":  "project",
-                      "project":  "SyntheticExchangeTheory",
-                      "kind":  "hook",
-                      "name":  "quickload-on-do",
-                      "path":  "Dissertations\\SyntheticExchangeTheory\\.claude\\hooks\\quickload-on-do.ps1"
-                  },
-                  {
-                      "scope":  "project",
-                      "project":  "SyntheticExchangeTheory",
-                      "kind":  "instructions",
-                      "name":  "CLAUDE",
-                      "path":  "Dissertations\\SyntheticExchangeTheory\\CLAUDE.md"
                   },
                   {
                       "scope":  "project",
@@ -1822,6 +1857,32 @@
                       "scope":  "global",
                       "project":  "global",
                       "kind":  "command",
+                      "name":  "split",
+                      "path":  "C:\\Users\\ryand\\.claude\\commands\\split.md",
+                      "portableSource":  "MindAttic.Agency\\shared\\abilities\\split.md",
+                      "renderedFor":  [
+                                          "claude",
+                                          "codex (shared/codex-command-catalog.md)",
+                                          "kimi"
+                                      ]
+                  },
+                  {
+                      "scope":  "global",
+                      "project":  "global",
+                      "kind":  "command",
+                      "name":  "switch",
+                      "path":  "C:\\Users\\ryand\\.claude\\commands\\switch.md",
+                      "portableSource":  "MindAttic.Agency\\shared\\abilities\\switch.md",
+                      "renderedFor":  [
+                                          "claude",
+                                          "codex (shared/codex-command-catalog.md)",
+                                          "kimi"
+                                      ]
+                  },
+                  {
+                      "scope":  "global",
+                      "project":  "global",
+                      "kind":  "command",
                       "name":  "test",
                       "path":  "C:\\Users\\ryand\\.claude\\commands\\test.md",
                       "portableSource":  "MindAttic.Agency\\shared\\abilities\\test.md",
@@ -1848,6 +1909,19 @@
                       "scope":  "global",
                       "project":  "global",
                       "kind":  "command",
+                      "name":  "tour",
+                      "path":  "C:\\Users\\ryand\\.claude\\commands\\tour.md",
+                      "portableSource":  "MindAttic.Agency\\shared\\abilities\\tour.md",
+                      "renderedFor":  [
+                                          "claude",
+                                          "codex (shared/codex-command-catalog.md)",
+                                          "kimi"
+                                      ]
+                  },
+                  {
+                      "scope":  "global",
+                      "project":  "global",
+                      "kind":  "command",
                       "name":  "undock",
                       "path":  "C:\\Users\\ryand\\.claude\\commands\\undock.md",
                       "portableSource":  "MindAttic.Agency\\shared\\abilities\\undock.md",
@@ -1864,6 +1938,19 @@
                       "name":  "unstuck",
                       "path":  "C:\\Users\\ryand\\.claude\\commands\\unstuck.md",
                       "portableSource":  "MindAttic.Agency\\shared\\abilities\\unstuck.md",
+                      "renderedFor":  [
+                                          "claude",
+                                          "codex (shared/codex-command-catalog.md)",
+                                          "kimi"
+                                      ]
+                  },
+                  {
+                      "scope":  "global",
+                      "project":  "global",
+                      "kind":  "command",
+                      "name":  "viewer",
+                      "path":  "C:\\Users\\ryand\\.claude\\commands\\viewer.md",
+                      "portableSource":  "MindAttic.Agency\\shared\\abilities\\viewer.md",
                       "renderedFor":  [
                                           "claude",
                                           "codex (shared/codex-command-catalog.md)",
@@ -2264,6 +2351,32 @@
                                           ]
                       },
                       {
+                          "name":  "split",
+                          "aliases":  [
+
+                                      ],
+                          "source":  "MindAttic.Agency\\shared\\abilities\\split.md",
+                          "claudeOnly":  false,
+                          "renderedFor":  [
+                                              "claude",
+                                              "codex (shared/codex-command-catalog.md)",
+                                              "kimi"
+                                          ]
+                      },
+                      {
+                          "name":  "switch",
+                          "aliases":  [
+
+                                      ],
+                          "source":  "MindAttic.Agency\\shared\\abilities\\switch.md",
+                          "claudeOnly":  false,
+                          "renderedFor":  [
+                                              "claude",
+                                              "codex (shared/codex-command-catalog.md)",
+                                              "kimi"
+                                          ]
+                      },
+                      {
                           "name":  "test",
                           "aliases":  [
 
@@ -2290,6 +2403,19 @@
                                           ]
                       },
                       {
+                          "name":  "tour",
+                          "aliases":  [
+
+                                      ],
+                          "source":  "MindAttic.Agency\\shared\\abilities\\tour.md",
+                          "claudeOnly":  false,
+                          "renderedFor":  [
+                                              "claude",
+                                              "codex (shared/codex-command-catalog.md)",
+                                              "kimi"
+                                          ]
+                      },
+                      {
                           "name":  "undock",
                           "aliases":  [
 
@@ -2308,6 +2434,19 @@
 
                                       ],
                           "source":  "MindAttic.Agency\\shared\\abilities\\unstuck.md",
+                          "claudeOnly":  false,
+                          "renderedFor":  [
+                                              "claude",
+                                              "codex (shared/codex-command-catalog.md)",
+                                              "kimi"
+                                          ]
+                      },
+                      {
+                          "name":  "viewer",
+                          "aliases":  [
+
+                                      ],
+                          "source":  "MindAttic.Agency\\shared\\abilities\\viewer.md",
                           "claudeOnly":  false,
                           "renderedFor":  [
                                               "claude",

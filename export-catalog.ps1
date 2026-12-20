@@ -86,11 +86,11 @@ $dirs = Get-ChildItem -LiteralPath $WorkspaceRoot -Recurse -Directory -Force -Er
     # sitting next to its repo) has its own .git *file* pointing at the real repo's worktrees
     # folder, not a .git directory; it disappears once its agent finishes, so cataloging it as its
     # own "project" makes every regeneration noisy and points at paths that won't exist tomorrow.
-    -not (Test-Path (Join-Path $_.FullName '.git') -PathType Leaf) -and
-    ((Test-Path (Join-Path $_.FullName '.git')) -or (Test-Path (Join-Path $_.FullName '.claude')))
+    -not (Test-Path -LiteralPath (Join-Path $_.FullName '.git') -PathType Leaf) -and
+    ((Test-Path -LiteralPath (Join-Path $_.FullName '.git')) -or (Test-Path -LiteralPath (Join-Path $_.FullName '.claude')))
   }
 foreach($d in $dirs) {
-  foreach($f in Get-ChildItem (Join-Path $d.FullName '.claude\commands') -File -ErrorAction SilentlyContinue){ Add-File 'project' $d.Name 'command' $f.FullName }
+  foreach($f in Get-ChildItem -LiteralPath (Join-Path $d.FullName '.claude\commands') -File -ErrorAction SilentlyContinue){ Add-File 'project' $d.Name 'command' $f.FullName }
   $skillsRoot = Join-Path $d.FullName '.claude\skills'
   foreach($f in Get-ChildItem $skillsRoot -File -Recurse -Filter 'SKILL.md' -ErrorAction SilentlyContinue){
     # Every skill file is named SKILL.md, so the file's own basename never distinguishes one

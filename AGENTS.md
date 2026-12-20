@@ -69,6 +69,11 @@ protocol. Common commands are implemented once, at the global level, so every re
   else is a message to that member's running CLI, or opens one on their login with it. An alias
   several members share asks "Did you mean X or Y?" before doing anything. Names, initials and emails
   should stay unique (M.ORCH-T1445).
+- `/switch <repo>` — a real global command (source `shared/abilities/switch.md`, MAT-T696): retargets
+  this CLI to another workspace repo by moving its working folder there, which is all the Orchestrator's
+  gates, the dashboard tab label and the ticket scope go by. `switch-repo.ps1` resolves the name (a
+  path, the folder name, the part after the last dot, or a unique piece of it); nothing in the old repo
+  is committed, stashed or discarded. `/switch` alone shows the current repo.
 - `/show`, `/bootstrap`, `/queue` — implemented directly by the shared runner
   (`prose-agent.ps1`); invoke it by path rather than duplicating its logic.
 
