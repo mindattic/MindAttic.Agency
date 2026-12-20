@@ -60,7 +60,7 @@ param(
     [string]$GlobalAgyRoot = "$env:USERPROFILE\.gemini\config",
     [string]$ClaudeAccountsRoot = "$env:USERPROFILE\.claude-accounts",
     [int]$LogUserInputTimeout = 300,
-    [int]$QuickloadTimeout = 120,
+    [int]$QuickloadTimeout = 300,
     [switch]$WhatIf
 )
 
@@ -267,7 +267,7 @@ function Add-TestGateHooks($root, [string]$suffix, [hashtable]$matchers) {
         if (Test-HasTestGate $existing) { continue }
         $group = [pscustomobject]@{
             matcher = $matchers[$eventName]
-            hooks   = @([pscustomobject]@{ type = 'command'; command = "python `"$testGatePath`"$suffix"; timeout = 10 })
+            hooks   = @([pscustomobject]@{ type = 'command'; command = "python `"$testGatePath`"$suffix"; timeout = 300 })
         }
         # Branch on the property, not the value: an empty "<Event>": [] unrolls to $null here.
         if (-not $hasEvent) {
@@ -383,7 +383,7 @@ if (Test-Path -LiteralPath $kimiConfigPath) {
         Write-Output "Kimi: test gate already wired"
     } else {
         $blocks = foreach ($e in @('UserPromptSubmit', 'SubagentStart', 'PreToolUse')) {
-            "[[hooks]]`nevent = `"$e`"`ncommand = 'python `"$testGatePath`" kimi'`ntimeout = 10`n"
+            "[[hooks]]`nevent = `"$e`"`ncommand = 'python `"$testGatePath`" kimi'`ntimeout = 300`n"
         }
         $updated = $raw.TrimEnd() + "`n`n" + ($blocks -join "`n")
         Write-Output "Kimi: wired the test gate in $kimiConfigPath"
@@ -404,14 +404,14 @@ if (Test-Path -LiteralPath $agyHooksPath) {
     $hasPre = $std.PSObject.Properties.Name -contains 'PreToolUse'
     $pre = if ($hasPre) { $std.PreToolUse } else { $null }
     if (-not (Test-HasTestGate $pre)) {
-        $g = [pscustomobject]@{ matcher = ''; hooks = @([pscustomobject]@{ type = 'command'; command = "python $testGatePath agy PreToolUse"; timeout = 10 }) }
+        $g = [pscustomobject]@{ matcher = ''; hooks = @([pscustomobject]@{ type = 'command'; command = "python $testGatePath agy PreToolUse"; timeout = 300 }) }
         if (-not $hasPre) { $std | Add-Member -NotePropertyName PreToolUse -NotePropertyValue @($g) } else { $std.PreToolUse = @($std.PreToolUse) + $g }
         $n++
     }
     $hasInv = $std.PSObject.Properties.Name -contains 'PreInvocation'
     $inv = if ($hasInv) { $std.PreInvocation } else { $null }
     if (-not (Test-HasTestGate $inv)) {
-        $h = [pscustomobject]@{ type = 'command'; command = "python $testGatePath agy PreInvocation"; timeout = 10 }
+        $h = [pscustomobject]@{ type = 'command'; command = "python $testGatePath agy PreInvocation"; timeout = 300 }
         if (-not $hasInv) { $std | Add-Member -NotePropertyName PreInvocation -NotePropertyValue @($h) } else { $std.PreInvocation = @($std.PreInvocation) + $h }
         $n++
     }
@@ -452,7 +452,7 @@ function Add-CommitGateHooks($root, [string]$suffix, [hashtable]$matchers) {
         if (Test-HasCommitGate $existing) { continue }
         $group = [pscustomobject]@{
             matcher = $matchers[$eventName]
-            hooks   = @([pscustomobject]@{ type = 'command'; command = "python `"$commitGatePath`"$suffix"; timeout = 10 })
+            hooks   = @([pscustomobject]@{ type = 'command'; command = "python `"$commitGatePath`"$suffix"; timeout = 300 })
         }
         # Branch on the property, not the value: an empty "<Event>": [] unrolls to $null here.
         if (-not $hasEvent) {
@@ -508,7 +508,7 @@ if (Test-Path -LiteralPath $kimiConfigPath) {
         Write-Output "Kimi: commit gate already wired"
     } else {
         $blocks = foreach ($e in @('PreToolUse', 'PostToolUse', 'SubagentStart', 'SubagentStop')) {
-            "[[hooks]]`nevent = `"$e`"`ncommand = 'python `"$commitGatePath`" kimi'`ntimeout = 10`n"
+            "[[hooks]]`nevent = `"$e`"`ncommand = 'python `"$commitGatePath`" kimi'`ntimeout = 300`n"
         }
         $updated = $raw.TrimEnd() + "`n`n" + ($blocks -join "`n")
         Write-Output "Kimi: wired the commit gate in $kimiConfigPath"
@@ -526,7 +526,7 @@ if (Test-Path -LiteralPath $agyHooksPath) {
     $hasPre = $std.PSObject.Properties.Name -contains 'PreToolUse'
     $pre = if ($hasPre) { $std.PreToolUse } else { $null }
     if (-not (Test-HasCommitGate $pre)) {
-        $g = [pscustomobject]@{ matcher = ''; hooks = @([pscustomobject]@{ type = 'command'; command = "python $commitGatePath agy PreToolUse"; timeout = 10 }) }
+        $g = [pscustomobject]@{ matcher = ''; hooks = @([pscustomobject]@{ type = 'command'; command = "python $commitGatePath agy PreToolUse"; timeout = 300 }) }
         if (-not $hasPre) { $std | Add-Member -NotePropertyName PreToolUse -NotePropertyValue @($g) } else { $std.PreToolUse = @($std.PreToolUse) + $g }
         Write-Output "agy: wired the commit gate in $agyHooksPath"
         if (-not $WhatIf) { Save-Json $agyHooksPath $agy 'agy' }
