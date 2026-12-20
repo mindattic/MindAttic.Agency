@@ -762,4 +762,4 @@ _Nothing recorded yet._
 | MAT-T739 | 2026-12-19 | feature | open | Electron deploy and test plumbing works as one: wire its stories together and prove the feature's acceptance end to end | — |
 | MAT-T740 | 2026-12-19 | fix | closed | install-hooks.ps1 (MindAttic.Agency and its mindattic-agent-standard mirror) registers test-gate, commit-gate and quickload with a 300s timeout, so a RAM-pegged machine doesn't drop them | 566e171 113cd30 |
 | MAT-T741 | 2026-12-19 | fix | open | Bughunt every workspace repo (127) and fix every real bug found, owner's /goal 2026-12-19 | — |
-| MAT-T742 | 2026-12-20 | chore | open | Recover after the 2026-12-20 machine crash killed ~50 subagents: clear stale git locks, then build and commit every repo's leftover work under its own ticket, and check in the regenerated USER_STORIES.md files | — |
+| MAT-T742 | 2026-12-20 | chore | closed | Recover after the 2026-12-20 machine crash killed ~50 subagents: clear stale git locks, then build and commit every repo's leftover work under its own ticket, and check in the regenerated USER_STORIES.md files | 7f46a08 |
