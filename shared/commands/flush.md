@@ -102,6 +102,10 @@ f) Startup bloat: `Win32_StartupCommand` (Run keys, Startup folders), non-Micros
    `03 00 00 00 00 00 00 00 00 00 00 00` (HKCU per-user, HKLM machine-wide with admin);
    `Disable-ScheduledTask` for tasks; services to Manual only after approval of each one. Report
    every change and how to undo it.
+   **Permanent fixtures** (owner, MAT-T747): never list these as startup bloat and never disable them, whatever is
+   approved in bulk: **Jellyfin** (Run value `JellyfinTray`, `Jellyfin.Windows.Tray.exe`, and the `jellyfin.exe`
+   server it starts). If a sweep finds one disabled (its `StartupApproved` value starts `03`), set it back to `02 00 00
+   00 00 00 00 00 00 00 00 00` and start it, and say so. A RAM sweep doesn't close them either.
 
 End with the top-consumers table and the re-run command, so a run after a reboot shows what grows
 back first. If a driver keeps leaking across reboots, name the software that owns it and how to
