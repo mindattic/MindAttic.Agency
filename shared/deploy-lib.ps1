@@ -245,7 +245,8 @@ function Install-DeployFolder {
     anything else in the folder stays. With no manifest yet the folder is merged, nothing deleted. Paths under -Keep
     are never deleted or overwritten (a build's copy of one lands only where the folder has none yet). Only processes running an exe the swap deletes or overwrites are stopped (an app
     running from a kept folder, like the Launcher's Run\ copies, keeps running). Writes the new manifest and removes
-    the stage. Returns the target.
+    the stage. Returns the target. An empty stage throws before anything is touched. Each file the swap replaces or
+    deletes is first moved into <target>.old-<pid>, and a swap that fails puts them all back and throws (MAT-T800).
     #>
     param(
         [Parameter(Mandatory)][string]$Stage,
@@ -258,6 +259,8 @@ function Install-DeployFolder {
     $stageFull = (Resolve-Path -LiteralPath $Stage).Path.TrimEnd('\')
     $new = @(Get-ChildItem -LiteralPath $stageFull -Recurse -File -Force | ForEach-Object { $_.FullName.Substring($stageFull.Length + 1) } |
         Where-Object { $_ -ne $manifestName -and -not (& $isKept $_) })
+    if (-not $new.Count) { throw "Install-DeployFolder: the build put no files in $stageFull; $Target was left as it is." }
+    $Target = $Target.TrimEnd('\')
     $manifest = Join-Path $Target $manifestName
     $old = if (Test-Path -LiteralPath $manifest) { @(Get-Content -LiteralPath $manifest | Where-Object { $_ }) } else { @() }
     if ((Test-Path -LiteralPath $Target) -and -not (Test-Path -LiteralPath $manifest)) {
@@ -273,22 +276,56 @@ function Install-DeployFolder {
         Where-Object { try { $_.Path -and $touched.Contains($_.Path) } catch { $false } } |
         Stop-Process -Force -ErrorAction SilentlyContinue
 
+    $seed = @(Get-ChildItem -LiteralPath $stageFull -Recurse -File -Force | ForEach-Object { $_.FullName.Substring($stageFull.Length + 1) } |
+        Where-Object { (& $isKept $_) -and -not (Test-Path -LiteralPath (Join-Path $Target $_)) })
+    # Move, not copy: a rename is instant, and works even on a DLL some other process has loaded.
+    $aside = "$Target.old-$PID"
+    if (Test-Path -LiteralPath $aside) { throw "Install-DeployFolder: $aside is left from a failed swap and may hold the only copy of some files. Check it and move it away, then deploy again." }
+    $moved = New-Object 'System.Collections.Generic.List[string]'
+    $added = New-Object 'System.Collections.Generic.List[string]'
+    try {
+        foreach ($r in @($gone) + @($new) + @($manifestName)) {
+            $p = Join-Path $Target $r
+            if (-not (Test-Path -LiteralPath $p -PathType Leaf)) { continue }
+            $to = Join-Path $aside $r
+            New-Item -ItemType Directory -Force (Split-Path -Parent $to) -ErrorAction Stop | Out-Null
+            Move-Item -LiteralPath $p -Destination $to -Force -ErrorAction Stop
+            $moved.Add($r)
+        }
+        foreach ($r in @($new) + @($seed)) {
+            $dest = Join-Path $Target $r
+            New-Item -ItemType Directory -Force (Split-Path -Parent $dest) -ErrorAction Stop | Out-Null
+            $added.Add($r)
+            Copy-Item -LiteralPath (Join-Path $stageFull $r) -Destination $dest -Force -ErrorAction Stop
+        }
+        $added.Add($manifestName)
+        Set-Content -LiteralPath $manifest -Value $new -Encoding UTF8 -ErrorAction Stop
+    } catch {
+        $why = $_.Exception.Message
+        foreach ($r in $added) { Remove-Item -LiteralPath (Join-Path $Target $r) -Force -ErrorAction SilentlyContinue }
+        $lost = @(foreach ($r in $moved) {
+            try { Move-Item -LiteralPath (Join-Path $aside $r) -Destination (Join-Path $Target $r) -Force -ErrorAction Stop } catch { $r }
+        })
+        if ($lost.Count) { throw "Install-DeployFolder: the swap into $Target failed ($why), and $($lost.Count) old file(s) could not be put back; they are in $aside." }
+        Remove-Item -LiteralPath $aside -Recurse -Force -ErrorAction SilentlyContinue
+        throw "Install-DeployFolder: the swap into $Target failed and the old files were put back: $why"
+    }
     foreach ($r in $gone) {
-        $p = Join-Path $Target $r
-        if (Test-Path -LiteralPath $p -PathType Leaf) { Remove-Item -LiteralPath $p -Force }
-        $d = Split-Path -Parent $p
-        while ($d.Length -gt $Target.TrimEnd('\').Length -and (Test-Path -LiteralPath $d) -and -not (Get-ChildItem -LiteralPath $d -Force)) {
+        $d = Split-Path -Parent (Join-Path $Target $r)
+        while ($d.Length -gt $Target.Length -and (Test-Path -LiteralPath $d) -and -not (Get-ChildItem -LiteralPath $d -Force)) {
             Remove-Item -LiteralPath $d -Force; $d = Split-Path -Parent $d
         }
     }
-    $seed = @(Get-ChildItem -LiteralPath $stageFull -Recurse -File -Force | ForEach-Object { $_.FullName.Substring($stageFull.Length + 1) } |
-        Where-Object { (& $isKept $_) -and -not (Test-Path -LiteralPath (Join-Path $Target $_)) })
-    foreach ($r in @($new) + @($seed)) {
-        $dest = Join-Path $Target $r
-        New-Item -ItemType Directory -Force (Split-Path -Parent $dest) | Out-Null
-        Copy-Item -LiteralPath (Join-Path $stageFull $r) -Destination $dest -Force
+    # A DLL still loaded somewhere can't be deleted yet: a .swap-done file marks what's left as safe for a later deploy to
+    # delete. An aside folder without one is from a swap that was killed midway, so it is reported and never deleted.
+    if (Test-Path -LiteralPath $aside) { Set-Content -LiteralPath (Join-Path $aside '.swap-done') -Value 'ok' -ErrorAction SilentlyContinue }
+    foreach ($d in Get-ChildItem -LiteralPath (Split-Path -Parent $Target) -Directory -Force -ErrorAction SilentlyContinue) {
+        if (-not $d.Name.StartsWith("$(Split-Path -Leaf $Target).old-", [StringComparison]::OrdinalIgnoreCase)) { continue }
+        $mark = Join-Path $d.FullName '.swap-done'
+        if (-not (Test-Path -LiteralPath $mark)) { Write-Warning "$($d.FullName) holds files from a deploy that was cut off; delete it once $Target works."; continue }
+        Get-ChildItem -LiteralPath $d.FullName -Force | Where-Object { $_.Name -ne '.swap-done' } | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+        if (-not (Get-ChildItem -LiteralPath $d.FullName -Force | Where-Object { $_.Name -ne '.swap-done' })) { Remove-Item -LiteralPath $d.FullName -Recurse -Force -ErrorAction SilentlyContinue }
     }
-    Set-Content -LiteralPath $manifest -Value $new -Encoding UTF8
     Remove-Item -LiteralPath $stageFull -Recurse -Force -ErrorAction SilentlyContinue
     return $Target
 }
@@ -991,7 +1028,8 @@ function Invoke-AppRun {
         }
         Write-Host "== Run $label : $exe $($runArgs -join ' ')" -ForegroundColor Cyan
         $sp = @{ FilePath = $exe; WorkingDirectory = $target }
-        if ($runArgs.Count) { $sp.ArgumentList = $runArgs }
+        # Start-Process joins the arguments with spaces and quotes none of them.
+        if ($runArgs.Count) { $sp.ArgumentList = @($runArgs | ForEach-Object { if ("$_" -match '\s' -and "$_" -notmatch '"') { '"' + ("$_" -replace '(\\+)$', '$1$1') + '"' } else { $_ } }) }
         Start-Process @sp
     }
 }
