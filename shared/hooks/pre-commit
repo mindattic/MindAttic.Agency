@@ -20,11 +20,25 @@ poll="${MINDATTIC_COMMIT_LOCK_POLL:-1}"
 base=$(git rev-parse -q --verify HEAD 2>/dev/null || echo none)
 token=$(printf '%s:%s:%s' "$PPID" "$GIT_AUTHOR_DATE" "$base" | tr ' ' '_')
 
+# Nothing staged and no merge: git is about to stop with "nothing to commit" and runs neither commit-msg nor post-commit,
+# so a lock taken now would only make the next commit wait out the stale timeout (MAT-T805). A message-only --amend or an
+# --allow-empty commit looks the same here and goes ahead without the lock.
+if [ "$base" != none ] && [ ! -e "$(git rev-parse --git-path MERGE_HEAD)" ] && git diff --cached --quiet HEAD 2>/dev/null; then
+  exit 0
+fi
+
 while :; do
   if mkdir "$lockdir" 2>/dev/null; then
     printf '%s %s %s\n' "$$" "$(date +%s)" "$token" > "$lockdir/owner.$$" 2>/dev/null &&
       mv -f "$lockdir/owner.$$" "$lockdir/owner" 2>/dev/null ||
       rm -rf "$lockdir" 2>/dev/null  # a lock no one can match would only wait out the stale timeout (MAT-T561)
+    # Git read HEAD before this hook ran, so a commit that landed while this one waited makes git refuse it at the very end
+    # ("cannot lock ref 'HEAD'"), again without post-commit. Stop here instead, with the lock freed (MAT-T805).
+    if [ "$(git rev-parse -q --verify HEAD 2>/dev/null || echo none)" != "$base" ]; then
+      rm -rf "$lockdir" 2>/dev/null
+      echo "commit stopped: another commit landed in this checkout while this one waited its turn. Nothing was lost; run the same commit again." >&2
+      exit 1
+    fi
     exit 0
   fi
   ts=$(awk '{print $2}' "$lockdir/owner" 2>/dev/null)
