@@ -61,6 +61,12 @@ Describe 'test-gate.py matcher: refuses test runners and soaks, allows builds (M
         @{ cmd = '"C:/Program Files/Unity/Editor/Unity.exe" -batchmode -runTests -testPlatform EditMode' }
         @{ cmd = 'python tools/harness.py campaign 3' }
         @{ cmd = 'python tools/run_balance.py' }
+        @{ cmd = '$out = dotnet test 2>&1' }
+        @{ cmd = 'if ($LASTEXITCODE -eq 0) { dotnet test }' }
+        @{ cmd = 'foreach ($p in $list) { dotnet test $p }' }
+        @{ cmd = 'try{pytest}catch{}' }
+        @{ cmd = 'npm --prefix ${DIR} test' }
+        @{ cmd = 'make -C tests check' }
     ) {
         Test-Denied -Session 's-match' -Command $cmd | Should -BeTrue
     }
@@ -77,6 +83,13 @@ Describe 'test-gate.py matcher: refuses test runners and soaks, allows builds (M
         @{ cmd = "git commit -F - <<'EOF'`ndotnet test passes`nEOF" }
         @{ cmd = 'grep -n test file.txt' }
         @{ cmd = 'tickets ticket show MAT-T121' }
+        @{ cmd = 'echo ${pytest}' }
+        @{ cmd = 'rm {jest,vitest}.config.js' }
+        @{ cmd = '$cmd = "dotnet test"' }
+        @{ cmd = 'if ($x) { "dotnet test failed" }' }
+        @{ cmd = 'git commit -m "if (x) { dotnet test } is refused"' }
+        @{ cmd = 'make -C tests all' }
+        @{ cmd = 'mvn -pl test package' }
     ) {
         Test-Denied -Session 's-match' -Command $cmd | Should -BeFalse
     }
@@ -108,6 +121,10 @@ Describe 'test-gate.py permission: only the user''s latest prompt can ask for te
         @{ prompt = 'run the tests' }
         @{ prompt = 'please run tests and fix what fails' }
         @{ prompt = 'rerun the full test suite' }
+        @{ prompt = "don't forget to build and run the tests" }
+        @{ prompt = "don't commit until you run the tests" }
+        @{ prompt = "don't push without having run the tests" }
+        @{ prompt = 'did you run the tests? if not, run the tests' }
     ) {
         Send-Prompt 's-ask' $prompt
         Test-Denied -Session 's-ask' -Command 'dotnet test' | Should -BeFalse
@@ -119,6 +136,11 @@ Describe 'test-gate.py permission: only the user''s latest prompt can ask for te
         @{ prompt = 'do not run tests, just build' }
         @{ prompt = 'Tests run only when the user says so (`/run tests`)' }
         @{ prompt = '/testing' }
+        @{ prompt = "you shouldn't have run the tests" }
+        @{ prompt = "don't build or run tests" }
+        @{ prompt = "I don't think you should run tests" }
+        @{ prompt = 'why did you run the tests?' }
+        @{ prompt = 'commit without having to run tests' }
     ) {
         Send-Prompt 's-no' $prompt
         Test-Denied -Session 's-no' -Command 'dotnet test' | Should -BeTrue

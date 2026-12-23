@@ -33,12 +33,39 @@ REFUSAL = ("GOLDEN RULE (MAT-T121): test suites and soaks run only when the user
 
 # ---- what the user asked for -------------------------------------------------------------------------------------
 
-# The negation must sit right before "run", with at most three filler words between that keep it a refusal ("don't run",
-# "I do not want you to run", "you must not run", MAT-T608), so "don't forget to run the tests", "never mind, run the
-# tests" and "don't commit until you run the tests" still ask: forget, commit and until aren't filler.
-NEGATION_FILLER = r"(?:you|i|we|me|us|to|want|wish|need|ever|even|go|ahead|and|bother|try|actually|really|please|be|it)"
-NEGATION = re.compile(r"\b(?:don['’]?t|do\s+not|never|no\s+need\s+to|skip|avoid|must\s+not|mustn['’]?t|should\s+not|"
-                      r"shouldn['’]?t|won['’]?t|will\s+not|can['’]?t|cannot)\s+(?:" + NEGATION_FILLER + r"\s+){0,3}$", re.I)
+# The negation must sit right before "run", with at most five filler words between that keep it a refusal ("don't run",
+# "I do not want you to run", "I don't think you should run", "you shouldn't have run", MAT-T608, MAT-T806), so "don't
+# forget to run the tests", "never mind, run the tests" and "don't commit until you run the tests" still ask: forget,
+# commit and until aren't filler. "Don't you think we should run the tests" asks too.
+NEGATION_FILLER = (r"(?:you|i|we|me|us|to|want|wish|need|ever|even|go|ahead|and|bother|try|actually|really|please|be|it|"
+                   r"think|should|have(?=\s+to\b|\s+$))")
+DONT = (r"(?:don['’]?t(?!\s+you\s+think\b)|do\s+not|never|no\s+need\s+to|must\s+not|mustn['’]?t|should\s+not|"
+        r"shouldn['’]?t)")
+CANT = r"(?:won['’]?t|will\s+not|can['’]?t|cannot)"
+FILLERS = r"(?:" + NEGATION_FILLER + r"\s+){0,5}"
+NEGATION = re.compile(r"\b(?:" + DONT + "|" + CANT + r"|skip|avoid)\s+" + FILLERS + "$", re.I)
+# "don't build or run tests", "do not commit, push or run the tests", "don't build and run tests": one negation covers
+# both verbs. A word that turns the sentence around ("don't forget to build and run", "never mind the docs and run",
+# "don't commit until it builds and run") ends its reach, and so does a comma before "and".
+TURN = (r"(?:forget|fail|neglect|hesitate|worry|mind|wait|stop|lazy|shy|afraid|until|unless|till?|before|after|without|"
+        r"but|then|just|instead|yet|so|fix)")
+VERB_WORD = r"(?!" + TURN + r"\b)[\w'’-]+"
+NEGATED_PAIR = re.compile(r"\b(?:(?:" + DONT + "|" + CANT + r")[^\S\n]+(?:" + VERB_WORD + r"[^\S\n]*,?[^\S\n]+){1,6}?n?or|"
+                          + DONT + r"[^\S\n]+(?:" + VERB_WORD + r"[^\S\n]+){1,6}?and)[^\S\n]+" + FILLERS + "$", re.I)
+# "commit without having to run tests" refuses; "don't commit without having run the tests" is a double negative that asks.
+WITHOUT = re.compile(r"\bwithout\s+(?:(?:you|us|me|having|needing|to|have|ever|even|first)\s+){0,4}$", re.I)
+NOT_WORD = re.compile(r"\b(?:" + DONT + "|" + CANT + r")\b[^.;!?\n]*$", re.I)
+# "why did you run the tests?" asks about a run that already happened.
+PAST_RUN = re.compile(r"\bdid\s+(?:you|we|i|it|he|she|they|(?:the|that|this)\s+\w+)\s+"
+                      r"(?:(?:even|ever|actually|really|just|last|already|also|have\s+to|need\s+to)\s+){0,3}$", re.I)
+
+def negated(before):
+    """Whether the text before a "run (the) tests" turns it into something other than a request."""
+    if NEGATION.search(before) or NEGATED_PAIR.search(before) or PAST_RUN.search(before):
+        return True
+    m = WITHOUT.search(before)
+    return bool(m and not NOT_WORD.search(before[:m.start()]))
+
 ASK_PHRASES = [
     # "run tests", "run the tests", "run all the tests", "run the unit tests", "run the full test suite", "rerun tests"
     re.compile(r"\b(?:re-?)?run\s+(?:the\s+|all\s+(?:of\s+)?(?:the\s+)?|my\s+|our\s+)?(?:full\s+|whole\s+|entire\s+|unit\s+|core\s+)*"
@@ -64,7 +91,7 @@ def asks_for_tests(prompt):
     plain = re.sub(r"```.*?```|`[^`\n]*`|\"[^\"\n]*\"|“[^”\n]*”|<[^>\n]+>", " ", text, flags=re.S)
     for rx in ASK_PHRASES:
         for m in rx.finditer(plain):
-            if not NEGATION.search(plain[max(0, m.start() - 40):m.start()]):
+            if not negated(plain[max(0, m.start() - 120):m.start()]):
                 return True
     return False
 
@@ -110,6 +137,12 @@ WRAPPERS = [
     r"stdbuf(?:\s+-\S+)*\s+",
     r"xvfb-run(?:\s+-[efnpsw]\s+(?:\"[^\"]*\"|'[^']*'|\S+)|\s+-\S+)*\s+",
     r"[A-Za-z_][A-Za-z0-9_]*=(?:\"[^\"]*\"|'[^']*'|\S*)\s+",  # VAR=x cmd
+    r"if\b\s*(?:!\s*)?|(?:elif|elseif|while|until)\b\s*(?:!\s*)?",  # the condition of an if or a loop runs too
+    r"param\s*\([^()]*\)\s*",
+    r"\[[\w.\[\]]+\]\s*(?=[(@$&])",                             # PowerShell cast: [void](...), [string[]]$x = ...
+    r"@(?=\()",                                              # PowerShell @( ... )
+    # $out = cmd, $x, $y = cmd, $r.Out += cmd; a quoted value is a string, not a command.
+    r"\$(?!env:)\w[\w:.]*(?:\s*,\s*\$\w[\w:.]*)*\s*\+?=(?!=)\s*(?![\s(@]*[\"'])",
     r"\$env:[A-Za-z_][A-Za-z0-9_]*\s*=\s*(?:\"[^\"]*\"|'[^']*'|\S*)\s*",
     r"cmd(?:\.exe)?\s+/[ckCK]\s+",
     r"(?:powershell|pwsh)(?:\.exe)?(?:\s+-(?:NoProfile|nop|NoLogo|NonInteractive|noni|NoExit|Sta|Mta)\b"
@@ -139,6 +172,28 @@ SHELL_BODY_RX = re.compile(
 QUOTED_RX = re.compile(r"(?<!\w)\"[^\"]*\"|(?<!\w)'[^']*'(?!\w)")
 SEP_RX = re.compile(r"[;\n|]|&&|(?<![<>&])&(?![>&])|\$\(|\b(?:then|do|else)\b")
 
+# What stands before a script block that has no space inside it, "%{pytest}" or "try{pytest}"; anything else like that is
+# a brace expansion or a literal.
+BLOCK_HEAD_RX = re.compile(r"(?:^|[)%&|;(\n]|(?<![\w$.-])(?:try|else|finally|do|begin|process|end|catch|default|foreach|"
+                           r"foreach-object|where-object|measure-command|invoke-command|function\s+[\w:-]+)|"
+                           r"\s-scriptblock)\s*$", re.I)
+
+def block_braces(masked):
+    """Positions of the braces around a script block or command group ("if ($x) { dotnet test }"). Left out: ${var},
+    @{ hashtable }, {{ template }}, brace expansion ({a,b}, {1..3}), {} and unpaired braces."""
+    out, stack = set(), []
+    for i, c in enumerate(masked):
+        if c == "{":
+            stack.append(i)
+        elif c == "}" and stack:
+            o = stack.pop()
+            if masked[o - 1:o] in ("$", "@", "{") or masked[o + 1] == "{":
+                continue
+            body = re.sub(r"\"[^\"]*\"|'[^']*'", "", masked[o + 1:i])
+            if re.search(r"\s", body) or (body and not re.search(r",|\.\.", body) and BLOCK_HEAD_RX.search(masked[max(0, o - 80):o])):
+                out.update((o, i))
+    return out
+
 def unwrap_shells(command):
     for _ in range(4):
         # A double-quoted body runs to its unescaped closing quote: `bash -c "cd \"C:\My Dir\" && dotnet test"` ended at
@@ -167,10 +222,16 @@ def split_commands(command):
     text = unwrap_shells(strip_bodies(command))
     masked = mask_quotes(text)
     start = 0
-    for m in SEP_RX.finditer(masked):
-        yield text[start:m.start()]
-        start = m.end()
-    yield text[start:]
+    braces = block_braces(masked)
+    after_block = False   # just past a script block's brace, where a leading quoted string is data ("switch ($k) { 'jest' { ... } }")
+    for s, e in sorted([m.span() for m in SEP_RX.finditer(masked)] + [(i, i + 1) for i in braces]):
+        seg = text[start:s]
+        if not (after_block and seg.lstrip()[:1] in ("'", '"')):
+            yield seg
+        after_block = s in braces and (text[s] == "}" or bool(seg.strip()))
+        start = e
+    if not (after_block and text[start:].lstrip()[:1] in ("'", '"')):
+        yield text[start:]
 
 def segments(command):
     """Each command a shell call runs, wrappers stripped and the program's leading path dropped, so patterns can
@@ -249,9 +310,17 @@ def write_state(kind, key, value):
         return
     STATE_DIR.mkdir(parents=True, exist_ok=True)
     p = state_path(kind, key)
-    tmp = p.with_suffix(".tmp")
+    tmp = Path(f"{p}.{os.getpid()}.tmp")
     tmp.write_text(json.dumps(value), encoding="utf-8")
-    os.replace(tmp, p)
+    for i in range(20):   # Windows: a reader or scanner holding p for a moment makes the replace fail; retry briefly
+        try:
+            os.replace(tmp, p)
+            return
+        except PermissionError:
+            if i == 19:
+                tmp.unlink()
+                raise
+            time.sleep(0.02)
 
 def sweep():
     try:
