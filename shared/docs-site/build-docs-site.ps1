@@ -150,10 +150,13 @@ $htmlAttr = [regex]'(\b(?:src|href)\s*=\s*")([^"]+)(")'
 $anchorId = [regex]'\{#([^}\s]+)\}'
 
 # A link that leaves the repo (e.g. ../MindAttic.HouseRules.md) has no public page; keep its text only.
+# The link text is rewritten too: a linked image, [![shot](assets/shot.png)](https://...), has its own target there.
 function MdLinkEval($m, $sr, $st) {
+    $text = $mdLink.Replace($m.Groups[2].Value, { param($n) MdLinkEval $n $sr $st })
     $t = RewriteTarget $m.Groups[3].Value $sr $st
-    if ($null -eq $t) { return $m.Groups[2].Value }
-    $m.Groups[1].Value + $t + $m.Groups[4].Value
+    if ($null -eq $t) { return $text }
+    $open = $m.Groups[1].Value; $at = $m.Groups[2].Index - $m.Index
+    $open.Substring(0, $at) + $text + $open.Substring($at + $m.Groups[2].Length) + $t + $m.Groups[4].Value
 }
 function KeepEval($m, $sr, $st) {
     $t = RewriteTarget $m.Groups[2].Value $sr $st

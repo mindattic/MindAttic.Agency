@@ -184,13 +184,14 @@ function Invoke-RepoRelease([string]$repo) {
 }
 
 function Invoke-RepoReleaseLogged([string]$repo, [string]$name, [string]$log) {
-    # run.ps1's own override block too, as run.ps1 itself applies it: a Plan or Keep set only there counts (MAT-T593).
-    $ov = Get-AppRunOverride -Repo $repo -Override (Get-RunPs1Override -Repo $repo)
-    $plan = if ($ov.Plan) { [hashtable]$ov.Plan } else { Get-Plan $repo }
-    if (-not $plan) { return [pscustomobject]@{ Repo = $name; Result = 'skipped'; Detail = 'nothing deployable (library, mod or docs repo)' } }
-    $target = Get-DeployTarget -RepoName $name -AppsRoot $AppsRoot
-    $how = $plan.Kind
+    $how = 'reading its build plan'
     try {
+        # run.ps1's own override block too, as run.ps1 itself applies it: a Plan or Keep set only there counts (MAT-T593).
+        $ov = Get-AppRunOverride -Repo $repo -Override (Get-RunPs1Override -Repo $repo)
+        $plan = if ($ov.Plan) { [hashtable]$ov.Plan } else { Get-Plan $repo }
+        if (-not $plan) { return [pscustomobject]@{ Repo = $name; Result = 'skipped'; Detail = 'nothing deployable (library, mod or docs repo)' } }
+        $target = Get-DeployTarget -RepoName $name -AppsRoot $AppsRoot
+        $how = $plan.Kind
         if ($Android) {
             if ($plan.Kind -ne 'unity') { return [pscustomobject]@{ Repo = $name; Result = 'skipped'; Detail = "-Android is for Unity repos, not $($plan.Kind)" } }
             if ($DryRun) { return [pscustomobject]@{ Repo = $name; Result = 'would release (unity, Android)'; Detail = $target } }

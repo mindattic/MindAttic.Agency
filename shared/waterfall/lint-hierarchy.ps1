@@ -28,7 +28,8 @@ $kids = @{}
 foreach ($t in $all) { if ($t.parent) { if (-not $kids.ContainsKey($t.parent)) { $kids[$t.parent] = @() }; $kids[$t.parent] += $t } }
 $targets = @($all | Where-Object { $_.status -eq 'open' -and ($_.level -eq 'epic' -or $_.level -eq 'feature' -or ($_.labels -contains 'epic')) })
 
-$codeRx   = '(?i)(\.(cs|ps1|psm1|py|ts|js|json|md|xaml|csproj|sln|yml|yaml|uasset|cpp|h)\b)|([A-Za-z]:\\)|(\\[A-Za-z0-9_.]+\\)|(/v[0-9]+/)|([A-Z][a-z0-9]+[A-Z][A-Za-z0-9]*\.[A-Z][A-Za-z0-9]+)|(\w+\(\))'
+# Matched case-sensitively (-cmatch), so "Foo.Bar" means a class-like name, not "mindattic.com" or "itch.io".
+$codeRx   = '((?i:\.(cs|ps1|psm1|py|ts|js|json|md|xaml|csproj|sln|yml|yaml|uasset|cpp|h)\b))|([A-Za-z]:\\)|(\\[A-Za-z0-9_.]+\\)|(/v[0-9]+/)|([A-Z][a-z0-9]+[A-Z][A-Za-z0-9]*\.[A-Z][A-Za-z0-9]+)|(\w+\(\))'
 $bucketRx = '(?i)\b(loose ends|misc|miscellaneous|cleanup|clean-up|hygiene|known bug fixes|docs match reality|odds and ends|leftovers|tech debt)\b'
 $verbRx   = '(?i)^(fix|refactor|rename|migrate|move|update|cleanup|clean up|remove|delete|tidy)\b'
 $polishRx = '(?i)polish'
@@ -38,7 +39,7 @@ $rows = foreach ($t in $targets) {
     $name = if ($t.name) { $t.name } else { '' }
     $text = "$name $($t.summary)"
     $flags = @()
-    if ($name -match $codeRx -or ($lvl -eq 'epic' -and $t.summary -match $codeRx)) { $flags += 'code' }
+    if ($name -cmatch $codeRx -or ($lvl -eq 'epic' -and $t.summary -cmatch $codeRx)) { $flags += 'code' }
     if ($text -match $bucketRx -and -not ($lvl -eq 'feature' -and $name -match $polishRx)) { $flags += 'bucket' }
     if ($name -match $verbRx) { $flags += 'verb' }
     $single = $false

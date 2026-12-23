@@ -82,6 +82,7 @@ foreach ($dir in Get-ChildItem $AppsRoot -Directory) {
         $missed += "$name (no exe found)"; continue
     } elseif ($ov.OpenUrl) {
         $target = Write-AppReleaseLauncher -Target $dir.FullName -RepoName $name -Plan $plan -Override $ov
+        if (-not $target) { $missed += "$name (its Release exe '$exeName' not found)"; continue }
     } else {
         $target = $exe
         $runArgs = (@($ov.ReleaseArgs | Where-Object { $_ -ne $null -and $_ -ne '' }) | ForEach-Object { Format-Arg $_ }) -join ' '

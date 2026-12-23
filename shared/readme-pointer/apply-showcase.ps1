@@ -57,20 +57,18 @@ function Set-Showcase([string]$text, [string]$line) {
     $block = $Open + $nl + $line + $nl + $Close
     $existing = [regex]::Match($text, '(?s)' + [regex]::Escape($Open) + '.*?' + [regex]::Escape($Close))
     if ($existing.Success) { return $text.Substring(0, $existing.Index) + $block + $text.Substring($existing.Index + $existing.Length) }
-    $lines = [regex]::Split($text, '\r?\n')
-    $fence = $null; $h1 = -1; $offset = 0
-    for ($i = 0; $i -lt $lines.Count; $i++) {
-        $l = $lines[$i]
+    $fence = $null; $h1 = $null
+    # Each line with its own ending, so the H1's position is right in a file that mixes CRLF and LF.
+    foreach ($m in [regex]::Matches($text, '([^\n]*?)(?:\r?\n|\z)')) {
+        $l = $m.Groups[1].Value
         if ($l -match '^\s{0,3}(`{3,}|~{3,})') {
             $tick = $Matches[1]
             if (-not $fence) { $fence = $tick } elseif ($tick[0] -eq $fence[0] -and $tick.Length -ge $fence.Length) { $fence = $null }
-        } elseif (-not $fence -and $l -match '^\s{0,3}#\s') { $h1 = $i; break }
-        $offset += $l.Length + $nl.Length
+        } elseif (-not $fence -and $l -match '^\s{0,3}#\s') { $h1 = $m; break }
     }
-    if ($h1 -lt 0) { return $block + $nl + $nl + $text }
-    $at = $offset + $lines[$h1].Length
-    $rest = $text.Substring([Math]::Min($at + $nl.Length, $text.Length)).TrimStart("`r", "`n")
-    $text.Substring(0, $at) + $nl + $nl + $block + $nl + $nl + $rest
+    if (-not $h1) { return $block + $nl + $nl + $text }
+    $rest = $text.Substring($h1.Index + $h1.Length).TrimStart("`r", "`n")
+    $text.Substring(0, $h1.Index + $h1.Groups[1].Length) + $nl + $nl + $block + $nl + $nl + $rest
 }
 
 function Invoke-Git([string]$root) {

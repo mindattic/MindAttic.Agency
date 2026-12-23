@@ -115,12 +115,19 @@ $mdLink = [regex]'(!?\[((?:[^\[\]]|\[[^\]]*\])*)\]\(\s*<?)([^)\s>]+)(>?(?:\s+(?:
 $refDef = [regex]'^(\s{0,3}\[[^\]]+\]:\s*<?)(\S+?)(>?(\s.*)?)$'
 $htmlAttr = [regex]'(\b(?:src|href)\s*=\s*")([^"]+)(")'
 
+# The link text is converted too: a linked image, [![shot](assets/shot.png)](https://...), has its own target there.
+function Convert-MdLink($m) {
+    $text = $mdLink.Replace($m.Groups[2].Value, { param($n) Convert-MdLink $n })
+    $open = $m.Groups[1].Value; $at = $m.Groups[2].Index - $m.Index
+    $open.Substring(0, $at) + $text + $open.Substring($at + $m.Groups[2].Length) + (Convert-Target $m.Groups[3].Value) + $m.Groups[4].Value
+}
+
 function Convert-Line([string]$line) {
     # Inline code spans (odd indexes after a capturing split) are left as written.
     $segs = [regex]::Split($line, '(`+[^`]*`+)')
     for ($i = 0; $i -lt $segs.Count; $i += 2) {
         $s = $segs[$i]
-        $s = $mdLink.Replace($s, { param($m) $m.Groups[1].Value + (Convert-Target $m.Groups[3].Value) + $m.Groups[4].Value })
+        $s = $mdLink.Replace($s, { param($m) Convert-MdLink $m })
         $s = $htmlAttr.Replace($s, { param($m) $m.Groups[1].Value + (Convert-Target $m.Groups[2].Value) + $m.Groups[3].Value })
         $segs[$i] = $s
     }

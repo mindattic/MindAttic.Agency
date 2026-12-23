@@ -173,7 +173,7 @@ foreach ($s in (Get-List $b 'screenshots')) {
 $h = New-Object System.Text.StringBuilder
 function W([string]$s) { [void]$h.AppendLine($s) }
 
-$title = "$name · $tagline"
+$title = "$name $([char]0xB7) $tagline"
 $desc = $summary
 $ogImage = if ($shots.Count) { $siteUrl + $shots[0].File } else { $siteUrl + 'theme/logo.svg' }
 $kindLabel = $kinds[$kind]
@@ -394,7 +394,7 @@ W '</html>'
 
 $utf8 = New-Object Text.UTF8Encoding $false
 [IO.File]::WriteAllText((Join-Path $Out 'index.html'), $h.ToString(), $utf8)
-$notFound = "<!doctype html><html lang=""en""><head><meta charset=""utf-8""><meta name=""viewport"" content=""width=device-width, initial-scale=1""><title>$(Enc $name) · not found</title><meta http-equiv=""refresh"" content=""0; url=$siteUrl""><link rel=""stylesheet"" href=""/$Repo/theme/skylight.css""></head><body data-kind=""$kind""><main class=""wrap"" style=""padding:120px 16px;text-align:center""><h1>Not here.</h1><p><a href=""$siteUrl"">Back to $(Enc $name)</a> or <a href=""$(Enc $wikiUrl)"">read the docs</a>.</p></main></body></html>"
+$notFound = "<!doctype html><html lang=""en""><head><meta charset=""utf-8""><meta name=""viewport"" content=""width=device-width, initial-scale=1""><title>$(Enc $name) &middot; not found</title><meta http-equiv=""refresh"" content=""0; url=$siteUrl""><link rel=""stylesheet"" href=""/$Repo/theme/skylight.css""></head><body data-kind=""$kind""><main class=""wrap"" style=""padding:120px 16px;text-align:center""><h1>Not here.</h1><p><a href=""$siteUrl"">Back to $(Enc $name)</a> or <a href=""$(Enc $wikiUrl)"">read the docs</a>.</p></main></body></html>"
 [IO.File]::WriteAllText((Join-Path $Out '404.html'), $notFound, $utf8)
 [IO.File]::WriteAllText((Join-Path $Out 'robots.txt'), "User-agent: *`nAllow: /`n", $utf8)
 [IO.File]::WriteAllText((Join-Path $Out '.nojekyll'), '', $utf8)
