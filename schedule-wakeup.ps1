@@ -88,15 +88,19 @@ This script:
   Extra flags appended to the CLI invocation verbatim (e.g. -ExtraCliArgs '--model','opus').
   Nothing is added by default - in particular this script never silently adds a
   permission-bypass flag; the caller decides whether the resumed CLI needs one.
+  Two or more values (here or in -EnvOverrides) need `& .\schedule-wakeup.ps1 ...` or
+  `powershell -Command "& ..."`: `powershell -File` can't pass a list.
 
 .PARAMETER EnvOverrides
   Optional "KEY=VALUE" pairs set as process env vars in the wrapper before the CLI runs (e.g. to
   point an isolated-CODEX_HOME test rig at a scratch directory instead of a live, concurrently-used
   one - the same safe-testing convention MAT-T94/95/100 used for Codex).
+  The wakeup runs on the login that scheduled it: this process's CLAUDE_CONFIG_DIR (claude), CODEX_HOME
+  (codex) or KIMI_CODE_HOME (kimi) is carried over unless it's set here.
 
 .PARAMETER Cancel
-  Instead of scheduling anything, deletes the named scheduled task (cleanup helper for a wakeup
-  that's no longer needed). All other parameters are ignored when -Cancel is used.
+  Instead of scheduling anything, deletes the named scheduled task and its wrapper script (cleanup
+  helper for a wakeup that's no longer needed). All other parameters are ignored when -Cancel is used.
 
 .EXAMPLE
   powershell -NoProfile -ExecutionPolicy Bypass -File schedule-wakeup.ps1 `
@@ -106,18 +110,22 @@ This script:
 .EXAMPLE
   # Isolated test rig: point the resumed Codex invocation at a scratch CODEX_HOME instead of the
   # real, possibly-concurrently-used one.
-  powershell -NoProfile -ExecutionPolicy Bypass -File schedule-wakeup.ps1 -Cli codex `
+  & .\schedule-wakeup.ps1 -Cli codex `
     -WorkDir C:\scratch\codex-wakeup-test -DelayMinutes 2 -Prompt "Say hello." `
     -EnvOverrides 'CODEX_HOME=C:\scratch\codex-wakeup-test\codexhome' `
     -ExtraCliArgs '--dangerously-bypass-approvals-and-sandbox', '--skip-git-repo-check'
 #>
 
 $ErrorActionPreference = 'Stop'
+$wrapperRoot = Join-Path $env:LOCALAPPDATA 'MindAttic\ScheduledWakeups'
 
 if ($Cancel) {
   Write-Output "Cancelling scheduled task '$Cancel' ..."
   schtasks /delete /tn $Cancel /f
   if ($LASTEXITCODE -ne 0) { throw "schtasks /delete failed for '$Cancel' (exit $LASTEXITCODE)." }
+  # The wrapper holds the prompt and only deletes itself when it fires.
+  $wrapperPath = Join-Path $wrapperRoot "$Cancel.ps1"
+  if (Test-Path -LiteralPath $wrapperPath) { Remove-Item -LiteralPath $wrapperPath -Force }
   Write-Output "Cancelled."
   return
 }
@@ -131,7 +139,7 @@ if (-not (Test-Path -LiteralPath $WorkDir -PathType Container)) {
 if ($PSCmdlet.ParameterSetName -eq 'At') {
   $fireTime = [datetime]::Parse($At)
   # A time of day alone ("9:30pm" run at 10pm) means the next one, tomorrow, not "now" (MAT-T603).
-  if ($At -match '^\s*\d{1,2}(:\d{2}){1,2}\s*([aApP]\.?[mM]\.?)?\s*$' -and $fireTime -le (Get-Date)) {
+  if ($At -match '^\s*\d{1,2}((:\d{2}){1,2}\s*([ap]\.?m\.?)?|\s*[ap]\.?m\.?)\s*$' -and $fireTime -le (Get-Date)) {
     $fireTime = $fireTime.AddDays(1)
   }
 } else {
@@ -160,7 +168,6 @@ if ([string]::IsNullOrWhiteSpace($LogDir)) {
   $LogDir = [IO.Path]::GetFullPath($LogDir)
 }
 
-$wrapperRoot = Join-Path $env:LOCALAPPDATA 'MindAttic\ScheduledWakeups'
 New-Item -ItemType Directory -Path $wrapperRoot -Force | Out-Null
 $wrapperPath = Join-Path $wrapperRoot "$TaskName.ps1"
 $logFileName = "$TaskName.log"
@@ -191,6 +198,12 @@ switch ($Cli) {
   'agy'    { $invokeLine = "& agy -p `$promptArg$extraArgsLiteral 2>&1 | $sink" }
 }
 
+# The task starts with the user's own environment, so without this a wakeup runs on the default login, not this one.
+$homeVar = @{ claude = 'CLAUDE_CONFIG_DIR'; codex = 'CODEX_HOME'; kimi = 'KIMI_CODE_HOME' }[$Cli]
+if ($homeVar -and -not ($EnvOverrides -like "$homeVar=*")) {
+  $homeValue = [Environment]::GetEnvironmentVariable($homeVar)
+  if ($homeValue) { $EnvOverrides += "$homeVar=$homeValue" }
+}
 $envLines = ($EnvOverrides | ForEach-Object {
   $k, $v = $_.Split('=', 2)
   "`$env:$k = '$($v -replace "'", "''")'"
@@ -206,8 +219,10 @@ if (-not (Test-Path -LiteralPath `$logDir)) { New-Item -ItemType Directory -Path
 `$logFile = Join-Path `$logDir '$logFileName'
 `$prompt = [System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String('$promptB64'))
 # Windows PowerShell 5.1 splits a native command's argument at embedded double quotes, so a prompt with quoted
-# text reached the CLI as several arguments and its dashed words as options (MAT-T573): escape them for the CLI.
-`$promptArg = `$prompt -replace '"', '\"'
+# text reached the CLI as several arguments and its dashed words as options (MAT-T573): escape them for the CLI,
+# doubling the backslashes before a quote, and the trailing ones when 5.1 will wrap the argument in quotes.
+`$promptArg = `$prompt -replace '(\\*)"', '`$1`$1\"'
+if (`$promptArg -match '\s') { `$promptArg = `$promptArg -replace '(\\+)\z', '`$1`$1' }
 "=== MindAttic scheduled wakeup fired at `$(Get-Date -Format o) ===" | Set-Content -LiteralPath `$logFile -Encoding utf8
 "CLI: $Cli" | Add-Content -LiteralPath `$logFile -Encoding utf8
 "WorkDir: $($WorkDir -replace "'", "''")" | Add-Content -LiteralPath `$logFile -Encoding utf8

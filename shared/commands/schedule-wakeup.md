@@ -44,10 +44,13 @@ Per-CLI non-interactive invocation, confirmed from each CLI's own `--help`/`exec
 
 Useful extras: `-ExtraCliArgs` passes through additional flags verbatim (nothing is added by
 default - in particular this never silently adds a permission-bypass flag; decide that per call).
+Two or more values need `& .\schedule-wakeup.ps1 ...` (or `powershell -Command "& ..."`), since
+`powershell -File` can't pass a list.
 `-EnvOverrides 'KEY=VALUE'` sets process env vars before the CLI runs (e.g. pointing an isolated
 test rig's `CODEX_HOME` at a scratch directory instead of a live one - the same safe-testing
-convention MAT-T94/95/100 used). `-Cancel <TaskName>` deletes a scheduled wakeup that's no longer
-needed. Full parameter docs are in the script's own comment-based help (`Get-Help
+convention MAT-T94/95/100 used). The wakeup runs on the login that scheduled it: this CLI's
+`CLAUDE_CONFIG_DIR`, `CODEX_HOME` or `KIMI_CODE_HOME` is carried over unless `-EnvOverrides` sets it.
+`-Cancel <TaskName>` deletes a scheduled wakeup that's no longer needed, and its wrapper script. Full parameter docs are in the script's own comment-based help (`Get-Help
 schedule-wakeup.ps1 -Full`).
 
 **Tested end-to-end (MAT-T103, 2026-11-06)**: scheduled against `codex exec` with an isolated
