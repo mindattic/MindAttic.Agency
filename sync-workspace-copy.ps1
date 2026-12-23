@@ -46,7 +46,8 @@ function Test-Shared([string]$rel) {
 
 Push-Location $PSScriptRoot
 try {
-    $files = @(git -c core.quotepath=off ls-files | Where-Object { Test-Shared $_ })
+    # Without the ones deleted here but not committed yet: git still lists those, and the orphan pass below removes them.
+    $files = @(git -c core.quotepath=off ls-files | Where-Object { (Test-Shared $_) -and (Test-Path -LiteralPath $_ -PathType Leaf) })
 } finally {
     Pop-Location
 }

@@ -268,14 +268,14 @@ function Format-ClaudeCommand($Ability) {
     return ($fm -join "`n") + "`n`n" + $Ability.Body.TrimEnd() + "`n"
 }
 
-New-Item -ItemType Directory -Force -Path $commandsDir | Out-Null
+if (-not $WhatIf) { New-Item -ItemType Directory -Force -Path $commandsDir | Out-Null }
 $renderedNames = [System.Collections.Generic.List[string]]::new()
 foreach ($a in ($abilities | Where-Object { -not $_.Template })) {
     $content = Format-ClaudeCommand $a
     foreach ($n in (@($a.Name) + @($a.Aliases))) {
         $dest = Join-Path $commandsDir "$n.md"
         $renderedNames.Add($n)
-        if ((Test-Path -LiteralPath $dest) -and ([IO.File]::ReadAllText($dest) -eq $content)) { continue }
+        if ((Test-Path -LiteralPath $dest) -and ([IO.File]::ReadAllText($dest) -ceq $content)) { continue }
         Write-Output "claude: shared/commands/$n.md <- shared/abilities/$($a.Name).md"
         if (-not $WhatIf) { [IO.File]::WriteAllText($dest, $content, $utf8) }
     }
@@ -288,8 +288,8 @@ foreach ($f in Get-ChildItem -LiteralPath $commandsDir -Filter '*.md' -File -Err
 # Deploy shared/commands/*.md into $GlobalClaudeRoot\commands: MD5-compare, back up a changed file
 # before overwriting it, same approach share-scripts.ps1 already uses for the scripts it manages.
 $globalCommands = Join-Path $GlobalClaudeRoot 'commands'
-New-Item -ItemType Directory -Force -Path $globalCommands | Out-Null
-foreach ($cmd in Get-ChildItem -LiteralPath $commandsDir -Filter '*.md' -File) {
+if (-not $WhatIf) { New-Item -ItemType Directory -Force -Path $globalCommands | Out-Null }
+foreach ($cmd in Get-ChildItem -LiteralPath $commandsDir -Filter '*.md' -File -ErrorAction SilentlyContinue) {
     $dest = Join-Path $globalCommands $cmd.Name
     if ((Test-Path -LiteralPath $dest) -and (Get-Md5 $dest) -eq (Get-Md5 $cmd.FullName)) { continue }
     Write-Output "claude: ~/.claude/commands/$($cmd.Name) <- $($cmd.FullName)"
@@ -380,11 +380,11 @@ Write-Output "render-abilities: read $($roles.Count) roles from $rolesDir"
 
 if ($roles.Count -gt 0) {
     $globalAgents = Join-Path $GlobalClaudeRoot 'agents'
-    New-Item -ItemType Directory -Force -Path $globalAgents | Out-Null
+    if (-not $WhatIf) { New-Item -ItemType Directory -Force -Path $globalAgents | Out-Null }
     foreach ($r in ($roles | Sort-Object Name)) {
         $content = Format-ClaudeAgent $r
         $dest = Join-Path $globalAgents "$($r.Name).md"
-        if ((Test-Path -LiteralPath $dest) -and ([IO.File]::ReadAllText($dest) -eq $content)) { continue }
+        if ((Test-Path -LiteralPath $dest) -and ([IO.File]::ReadAllText($dest) -ceq $content)) { continue }
         Write-Output "claude: ~/.claude/agents/$($r.Name).md <- shared/roles/$($r.File.Name)"
         if ($WhatIf) { continue }
         if (Test-Path -LiteralPath $dest) {
@@ -463,7 +463,7 @@ if (@($abilities | Where-Object { $_.Template }).Count -gt 0) {
     }
 }
 $codexContent = ($codexLines -join "`n").TrimEnd() + "`n"
-if (-not (Test-Path -LiteralPath $codexCatalogPath) -or ([IO.File]::ReadAllText($codexCatalogPath) -ne $codexContent)) {
+if (-not (Test-Path -LiteralPath $codexCatalogPath) -or ([IO.File]::ReadAllText($codexCatalogPath) -cne $codexContent)) {
     Write-Output "codex: shared/codex-command-catalog.md regenerated ($($abilities.Count) abilities)"
     if (-not $WhatIf) { [IO.File]::WriteAllText($codexCatalogPath, $codexContent, $utf8) }
 }
@@ -489,11 +489,11 @@ Write-Output '       line to it by hand, e.g. "Codex: see mindattic-agent-standa
 # =================================================================================================
 if (Test-Path -LiteralPath $CodexHome) {
     $codexSkillsDir = Join-Path $CodexHome 'skills'
-    New-Item -ItemType Directory -Force -Path $codexSkillsDir | Out-Null
+    if (-not $WhatIf) { New-Item -ItemType Directory -Force -Path $codexSkillsDir | Out-Null }
     $renderedCodex = [System.Collections.Generic.List[string]]::new()
     foreach ($a in ($abilities | Where-Object { -not $_.Template -and -not $_.ClaudeOnly })) {
         $dir = Join-Path $codexSkillsDir $a.Name
-        New-Item -ItemType Directory -Force -Path $dir | Out-Null
+        if (-not $WhatIf) { New-Item -ItemType Directory -Force -Path $dir | Out-Null }
         $descBits = [System.Collections.Generic.List[string]]::new()
         $descBits.Add($a.Description)
         if ($a.ArgumentHint) { $descBits.Add("Argument hint: $($a.ArgumentHint).") }
@@ -502,7 +502,7 @@ if (Test-Path -LiteralPath $CodexHome) {
         $skill = '---' + "`n" + "name: $($a.Name)" + "`n" + 'description: "' + (ConvertTo-YamlQuoted ($descBits -join ' ')) + '"' + "`n" + '---' + "`n`n" + $bodyText + "`n"
         $dest = Join-Path $dir 'SKILL.md'
         $renderedCodex.Add($a.Name)
-        if ((Test-Path -LiteralPath $dest) -and ([IO.File]::ReadAllText($dest) -eq $skill)) { continue }
+        if ((Test-Path -LiteralPath $dest) -and ([IO.File]::ReadAllText($dest) -ceq $skill)) { continue }
         Write-Output "codex: ~/.codex/skills/$($a.Name)/SKILL.md <- shared/abilities/$($a.Name).md"
         if (-not $WhatIf) { [IO.File]::WriteAllText($dest, $skill, $utf8) }
     }
@@ -532,11 +532,11 @@ if (Test-Path -LiteralPath $CodexHome) {
 # =================================================================================================
 if (Test-Path -LiteralPath $KimiHome) {
     $kimiSkillsDir = Join-Path $KimiHome 'skills'
-    New-Item -ItemType Directory -Force -Path $kimiSkillsDir | Out-Null
+    if (-not $WhatIf) { New-Item -ItemType Directory -Force -Path $kimiSkillsDir | Out-Null }
     $renderedKimi = [System.Collections.Generic.List[string]]::new()
     foreach ($a in ($abilities | Where-Object { -not $_.Template -and -not $_.ClaudeOnly })) {
         $dir = Join-Path $kimiSkillsDir $a.Name
-        New-Item -ItemType Directory -Force -Path $dir | Out-Null
+        if (-not $WhatIf) { New-Item -ItemType Directory -Force -Path $dir | Out-Null }
         $descBits = [System.Collections.Generic.List[string]]::new()
         $descBits.Add($a.Description)
         if ($a.ArgumentHint) { $descBits.Add("Argument hint: $($a.ArgumentHint).") }
@@ -545,7 +545,7 @@ if (Test-Path -LiteralPath $KimiHome) {
         $skill = '---' + "`n" + "name: $($a.Name)" + "`n" + 'description: "' + (ConvertTo-YamlQuoted ($descBits -join ' ')) + '"' + "`n" + '---' + "`n`n" + $bodyText + "`n"
         $dest = Join-Path $dir 'SKILL.md'
         $renderedKimi.Add($a.Name)
-        if ((Test-Path -LiteralPath $dest) -and ([IO.File]::ReadAllText($dest) -eq $skill)) { continue }
+        if ((Test-Path -LiteralPath $dest) -and ([IO.File]::ReadAllText($dest) -ceq $skill)) { continue }
         Write-Output "kimi: ~/.kimi-code/skills/$($a.Name)/SKILL.md <- shared/abilities/$($a.Name).md"
         if (-not $WhatIf) { [IO.File]::WriteAllText($dest, $skill, $utf8) }
     }
@@ -569,11 +569,11 @@ if (Test-Path -LiteralPath $KimiHome) {
 # =================================================================================================
 if (Test-Path -LiteralPath $AgyHome) {
     $agySkillsDir = Join-Path $AgyHome 'skills'
-    New-Item -ItemType Directory -Force -Path $agySkillsDir | Out-Null
+    if (-not $WhatIf) { New-Item -ItemType Directory -Force -Path $agySkillsDir | Out-Null }
     $renderedAgy = [System.Collections.Generic.List[string]]::new()
     foreach ($a in ($abilities | Where-Object { -not $_.Template -and -not $_.ClaudeOnly })) {
         $dir = Join-Path $agySkillsDir $a.Name
-        New-Item -ItemType Directory -Force -Path $dir | Out-Null
+        if (-not $WhatIf) { New-Item -ItemType Directory -Force -Path $dir | Out-Null }
         $descBits = [System.Collections.Generic.List[string]]::new()
         $descBits.Add((ConvertTo-AgyModelActivatedText $a.Description))
         if ($a.ArgumentHint) { $descBits.Add("Argument hint: $($a.ArgumentHint).") }
@@ -583,7 +583,7 @@ if (Test-Path -LiteralPath $AgyHome) {
         $skill = '---' + "`n" + "name: $($a.Name)" + "`n" + 'description: "' + (ConvertTo-YamlQuoted ($descBits -join ' ')) + '"' + "`n" + '---' + "`n`n" + $bodyText + "`n"
         $dest = Join-Path $dir 'SKILL.md'
         $renderedAgy.Add($a.Name)
-        if ((Test-Path -LiteralPath $dest) -and ([IO.File]::ReadAllText($dest) -eq $skill)) { continue }
+        if ((Test-Path -LiteralPath $dest) -and ([IO.File]::ReadAllText($dest) -ceq $skill)) { continue }
         Write-Output "agy: ~/.gemini/config/skills/$($a.Name)/SKILL.md <- shared/abilities/$($a.Name).md"
         if (-not $WhatIf) { [IO.File]::WriteAllText($dest, $skill, $utf8) }
     }

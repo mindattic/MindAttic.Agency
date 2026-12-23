@@ -114,9 +114,17 @@ function Get-Milestone([string]$name, $toolInput, [string]$ticket) {
   return 0
 }
 
+# File.ReadLines refuses a file another process holds open for writing, as a live transcript can be.
+function Read-SharedLines([string]$path) {
+  $reader = New-Object IO.StreamReader (New-Object IO.FileStream $path, 'Open', 'Read', 'ReadWrite, Delete')
+  try { while ($null -ne ($line = $reader.ReadLine())) { $line } } finally { $reader.Dispose() }
+}
+
 function Read-Agent([IO.FileInfo]$file) {
   $metaPath = [IO.Path]::ChangeExtension($file.FullName, $null).TrimEnd('.') + '.meta.json'
-  $meta = if (Test-Path -LiteralPath $metaPath) { $serializer.DeserializeObject([IO.File]::ReadAllText($metaPath)) } else { $null }
+  # A half-written meta file only costs the description and type.
+  $meta = $null
+  if (Test-Path -LiteralPath $metaPath) { try { $meta = $serializer.DeserializeObject((@(Read-SharedLines $metaPath) -join "`n")) } catch { } }
   $sessionDir = $file.Directory.Parent
   $agent = [ordered]@{
     id = $file.BaseName -replace '^agent-', ''
@@ -133,7 +141,7 @@ function Read-Agent([IO.FileInfo]$file) {
   $needPrompt = $true
   $lastStop = $null
   $lastKind = $null
-  foreach ($line in [IO.File]::ReadLines($file.FullName)) {
+  foreach ($line in Read-SharedLines $file.FullName) {
     # Only the opening prompt and assistant turns matter; skip the rest without parsing it.
     if (-not $needPrompt -and $line.IndexOf('"type":"assistant"') -lt 0) { continue }
     try { $o = $serializer.DeserializeObject($line) } catch { continue }
@@ -215,19 +223,23 @@ $claudeRoots = if ($ClaudeRoot) { @($ClaudeRoot) } else {
 $seenRoots = @{}
 $projectsDirs = foreach ($r in $claudeRoots) {
   if ([string]::IsNullOrWhiteSpace($r)) { continue }
-  $key = [IO.Path]::GetFullPath($r).TrimEnd('\').ToLowerInvariant()
+  # Every login's projects folder can be a link to one shared folder: compare where it really is.
+  $dir = Get-Item -LiteralPath (Join-Path $r 'projects') -Force -ErrorAction SilentlyContinue
+  if (-not $dir) { continue }
+  $real = if ($dir.LinkType) { @($dir.Target)[0] } else { $dir.FullName }
+  $key = $real.TrimEnd('\').ToLowerInvariant()
   if ($seenRoots.ContainsKey($key)) { continue }
   $seenRoots[$key] = $true
-  Join-Path $r 'projects'
+  $dir.FullName
 }
-$files = @(Get-ChildItem -Path @($projectsDirs) -Directory -ErrorAction SilentlyContinue |
+$files = @($projectsDirs | ForEach-Object { Get-ChildItem -LiteralPath $_ -Directory -ErrorAction SilentlyContinue } |
   ForEach-Object { Get-ChildItem -Path $_.FullName -Directory -ErrorAction SilentlyContinue } |
   Where-Object { -not $Session -or $_.Name.StartsWith($Session) } |
   ForEach-Object { Get-ChildItem -Path (Join-Path $_.FullName 'subagents') -Filter 'agent-*.jsonl' -File -ErrorAction SilentlyContinue } |
   Where-Object { $_.LastWriteTime -ge $cutoff })
 
 $agents = foreach ($f in $files) {
-  $a = Read-Agent $f
+  try { $a = Read-Agent $f } catch { Write-Warning "skipped $($f.FullName): $($_.Exception.Message)"; continue }
   $idle = ($now - $a.lastActivity).TotalMinutes
   $a.state = if ($a.finished) { 'done' } elseif ($idle -ge $stallMinutes) { 'stalled?' } else { 'working' }
   $a.percent = Get-Percent $a

@@ -30,7 +30,8 @@ foreach ($p in @($Name, (Join-Path $WorkspaceRoot $Name))) {
     if ([IO.Path]::IsPathRooted($p) -and (Test-Path -LiteralPath $p -PathType Container)) {
         $full = (Resolve-Path -LiteralPath $p).Path
         if (Test-Path -LiteralPath (Join-Path $full '.git')) { Write-Output $full; exit 0 }
-        Write-Output "$full is not a git repo (no .git)."; exit 1
+        # A plain workspace folder ("docs") may still name a repo ("MindAttic.Docs"): go on to matching.
+        if ([IO.Path]::IsPathRooted($Name)) { Write-Output "$full is not a git repo (no .git)."; exit 1 }
     }
 }
 

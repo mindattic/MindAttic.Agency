@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([string]$WorkspaceRoot,[string]$GlobalClaudeRoot = "$env:USERPROFILE\.claude",[string]$KimiHome = "$env:USERPROFILE\.kimi-code",[string]$AgyHome = "$env:USERPROFILE\.gemini\config",[string]$OutputPath)
+param([string]$WorkspaceRoot,[string]$GlobalClaudeRoot = "$env:USERPROFILE\.claude",[string]$KimiHome = "$env:USERPROFILE\.kimi-code",[string]$AgyHome = "$env:USERPROFILE\.gemini\config",[string]$OutputPath,[string]$CodexHome = "$env:USERPROFILE\.codex")
 $ErrorActionPreference='Stop'
 if ([string]::IsNullOrWhiteSpace($WorkspaceRoot)) { $WorkspaceRoot = Split-Path -Parent $PSScriptRoot }
 if ([string]::IsNullOrWhiteSpace($OutputPath)) { $OutputPath = Join-Path $PSScriptRoot 'command-catalog.json' }
@@ -59,11 +59,10 @@ foreach ($af in (Get-ChildItem -LiteralPath $abilitiesDir -Filter '*.md' -File -
       if (Test-Path -LiteralPath (Join-Path $GlobalClaudeRoot "commands\$n.md")) { $renderedFor.Add('claude') ; break }
     }
     if (-not $m.ClaudeOnly) {
+      if (Test-Path -LiteralPath (Join-Path $CodexHome "skills\$($m.Name)\SKILL.md")) { $renderedFor.Add('codex') }
       if ($codexCatalogExists) { $renderedFor.Add('codex (shared/codex-command-catalog.md)') }
       if (Test-Path -LiteralPath (Join-Path $KimiHome "skills\$($m.Name)\SKILL.md")) { $renderedFor.Add('kimi') }
-    }
-    if (Test-Path -LiteralPath $AgyHome) {
-      # agy's own confirmed command/skill convention isn't wired up yet (MAT-T96) - never claimed here.
+      if (Test-Path -LiteralPath (Join-Path $AgyHome "skills\$($m.Name)\SKILL.md")) { $renderedFor.Add('agy') }
     }
   }
   $renderedFor = @($renderedFor | Select-Object -Unique)

@@ -189,6 +189,8 @@ function Add-PreviewWeb([string]$PageUrl, [string]$UrlTag) {
             [void](Invoke-PreviewCdp 'Emulation.setTouchEmulationEnabled' @{ enabled = $mobile; maxTouchPoints = 5 })
             $nav = Invoke-PreviewCdp 'Page.navigate' @{ url = $PageUrl }
             if ($nav -match '"errorText":"([^"]+)"') { throw "Page.navigate failed for ${PageUrl}: $($Matches[1])" }
+            # A URL it can't parse (no scheme, say) comes back as a protocol error with no errorText.
+            if ($nav -match '^\{"id":\d+,"error"') { throw "Page.navigate failed for ${PageUrl}: $nav" }
             Start-Sleep -Milliseconds $WaitMs
             $shot = Invoke-PreviewCdp 'Page.captureScreenshot' @{ format = 'png'; optimizeForSpeed = $true
                 captureBeyondViewport = $false; fromSurface = $true }

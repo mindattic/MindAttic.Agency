@@ -69,12 +69,16 @@ Write-Output "tagged $fullName with: $($topics -join ', ')"
 # (its wip-topic filter can't match an archived repo either), so skip recording/updating it and
 # say so, rather than leaving a dead entry for the next sweep to find.
 $isArchived = $false
-$archivedCheck = gh api "repos/$fullName" --jq '.archived' 2>$null
+# Under 'Stop' Windows PowerShell turns gh's stderr into a terminating error even with 2>$null.
+$archivedCheck = & { $ErrorActionPreference = 'Continue'; gh api "repos/$fullName" --jq '.archived' 2>$null }
 if ($LASTEXITCODE -eq 0 -and $archivedCheck -eq 'true') { $isArchived = $true }
 $manifest = Join-Path $WorkspaceRoot 'docs\workspace-repos.json'
 if ($isArchived) {
   Write-Output "$fullName is archived on GitHub - skipping docs\workspace-repos.json."
 } elseif (Test-Path -LiteralPath $manifest) {
+  $raw = [IO.File]::ReadAllText($manifest)
+  $esc = [regex]::Escape($name)
+  if (-not $Kind -and $raw -match "(?s)`"Name`": `"$esc`",\s*`"Remote`": `"[^`"]*`",\s*`"Kind`": `"([^`"]+)`"") { $Kind = $Matches[1] }
   if (-not $Kind) {
     if (Test-Path -LiteralPath (Join-Path $target 'ProjectSettings\ProjectVersion.txt')) { $Kind = 'unity' }
     elseif (Get-ChildItem -LiteralPath $target -Filter *.uproject -ErrorAction SilentlyContinue) { $Kind = 'unreal' }
@@ -84,10 +88,8 @@ if ($isArchived) {
         Where-Object { $_.Name -notmatch 'Test' -and (Select-String -LiteralPath $_.FullName -Quiet -Pattern '<OutputType>\s*(Win)?Exe|Sdk="Microsoft\.NET\.Sdk\.Web') }) { $Kind = 'app' }
     else { $Kind = 'library' }
   }
-  $raw = [IO.File]::ReadAllText($manifest)
   $bom = $raw.StartsWith([string][char]0xFEFF)
   $nl = if ($raw.Contains("`r`n")) { "`r`n" } else { "`n" }
-  $esc = [regex]::Escape($name)
   if ($raw -match "(?s)`"Name`": `"$esc`",\s*`"Remote`": `"[^`"]*`"(,\s*`"Kind`": `"[^`"]*`")?") {
     $raw = [regex]::Replace($raw, "(?s)(`"Name`": `"$esc`",(\s*)`"Remote`": `"[^`"]*`")(,\s*`"Kind`": `"[^`"]*`")?", {
       param($m) "$($m.Groups[1].Value),$($m.Groups[2].Value)`"Kind`": `"$Kind`"" })
