@@ -762,7 +762,7 @@ READ_ONLY_FIRST = re.compile(r"^(?:git|tickets|workflow|orchestrator|ls|dir|cat|
 
 HEREDOC_RX = re.compile(r"<<-?\s*([\"']?)(\w+)\1([^\n]*)\n.*?\n\s*\2\s*(?=\n|$)", re.S)
 REDIRECT_RX = re.compile(r">>?\|?[ \t]*(&[\d-]|[^\s;|&<>()]+)")
-NO_FILE_RX = re.compile(r"^(?:&[\d-]|/dev/null|\$null|nul)$", re.I)
+NO_FILE_RX = re.compile(r"^(?:&[\d-]|/dev/(?:null|stdout|stderr|tty|fd/\d+)|\$null|nul)$", re.I)
 FIND_WRITES_RX = re.compile(r"^find(?:\.exe)?\b.*\s-(?:exec|execdir|ok|okdir|delete|fprint|fprint0|fprintf|fls)\b", re.I | re.S)
 GIT_WRITES = ("apply", "mv", "checkout", "restore")
 
