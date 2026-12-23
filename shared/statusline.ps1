@@ -63,7 +63,9 @@ if ($j -and $j.rate_limits) {
     # A reply from a window that has already reset is left out too: restamped with now, it hid the running window's
     # reading for 1h55m on Oct 19 (M.ORCH-T479), since the pacer saw a fresh file and never asked Claude itself.
     $stale = $false
-    $new = $j.rate_limits.five_hour
+    # A login with no 5-hour window (Ultra) is judged by its 7-day window instead.
+    $window = if ($j.rate_limits.five_hour) { 'five_hour' } else { 'seven_day' }
+    $new = $j.rate_limits.$window
     # resets_at is normally epoch seconds, but parse defensively (MAT-T50): a payload that ever carries
     # it as an ISO date must not throw past this point and silently drop the whole usage write below; an
     # unparseable value is treated as already stale rather than skipping the M.ORCH-T479 check outright.
@@ -76,7 +78,7 @@ if ($j -and $j.rate_limits) {
     }
     if (-not $stale -and $new -and $null -ne $new.used_percentage -and (Test-Path -LiteralPath $file)) {
       try {
-        $old = (Get-Content -LiteralPath $file -Raw | ConvertFrom-Json).rate_limits.five_hour
+        $old = (Get-Content -LiteralPath $file -Raw | ConvertFrom-Json).rate_limits.$window
         $stale = $old -and "$($old.resets_at)" -eq "$($new.resets_at)" -and [double]$new.used_percentage -le [double]$old.used_percentage
       } catch { }
     }
@@ -99,8 +101,13 @@ if ($j -and $j.rate_limits) {
       $usage = [ordered]@{ rate_limits = $j.rate_limits; at = [DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ') }
       if ($account) { $usage.account = $account }
       $usage = $usage | ConvertTo-Json -Depth 5 -Compress
-      [IO.File]::WriteAllText("$file.$PID.tmp", $usage)
-      Move-Item -LiteralPath "$file.$PID.tmp" -Destination $file -Force
+      $tmp = "$file.$PID.tmp"
+      try {
+        [IO.File]::WriteAllText($tmp, $usage)
+        for ($i = 0; ; $i++) {   # a reader may hold the file for a moment
+          try { Move-Item -LiteralPath $tmp -Destination $file -Force -ErrorAction Stop; break } catch { if ($i -ge 4) { throw }; Start-Sleep -Milliseconds 20 }
+        }
+      } finally { Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue }
       # Tell MindAttic.Orchestrator's daemon at once, on its status inbox (M.ORCH-T892), so dashboards get the reading now
       # rather than at its next slow look at the file. Best effort: no daemon, a busy pipe or anything else is skipped within
       # ~50ms and never breaks the statusline. The pipe name is the daemon's (StatusStream.InboxPipeName): the Windows user

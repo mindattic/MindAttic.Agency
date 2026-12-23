@@ -33,7 +33,7 @@ If `<what>` is about tickets already open (it names IDs, or plainly belongs to o
 
 Call ListAgents once: its first line names this session ("This session is <name> [<ref>]"). That
 name is the reply address. Write the prompt below to a file in your scratchpad, filling in the `<...>` parts, then run
-`$p = (Get-Content -Raw <file>).Replace('"', "'"); orchestrator org start <Repo> <who> --prompt $p` in
+`$p = (Get-Content -Raw -Encoding UTF8 <file>).Replace('"', "'"); orchestrator org start <Repo> <who> --prompt $p` in
 PowerShell. Windows PowerShell splits a native argument at embedded double quotes, so they are swapped
 for single quotes first; anything quoted in pasted text still reads the same.
 

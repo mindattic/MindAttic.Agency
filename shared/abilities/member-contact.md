@@ -36,7 +36,7 @@ does this from the live member list; keep using it rather than hand-writing one 
   3. Otherwise start one on their login in this repo: write the text "Message from <your login's
      email>, sent from the session <name> [<ref>]: <message>. Answer it, and send your reply back
      with SendMessage to <name>." to a scratchpad file, then run
-     `$p = (Get-Content -Raw <file>).Replace('"', "'"); orchestrator org start <Repo> <email> --prompt $p`
+     `$p = (Get-Content -Raw -Encoding UTF8 <file>).Replace('"', "'"); orchestrator org start <Repo> <email> --prompt $p`
      (the repo is the one the current directory is in; MindAttic.Agency in the workspace root).
   4. Tell the user in one line where it went. Their reply arrives here as a notification. Don't wait
      or poll for it.

@@ -35,7 +35,7 @@ ask to reach {{NAME}} ({{EMAIL}}).
      unstarted tickets, just enough to even the shares) and carry on; when it moves nothing and
      nothing of yours is left, SendMessage <name>: 'pair <Repo>: {{EMAIL}}'s share is done'."
      If a running peer session is plainly {{NAME}}'s in <Repo>, SendMessage it that text; otherwise run
-     `$p = (Get-Content -Raw <file>).Replace('"', "'"); orchestrator org start <Repo> {{EMAIL}} --prompt $p`.
+     `$p = (Get-Content -Raw -Encoding UTF8 <file>).Replace('"', "'"); orchestrator org start <Repo> {{EMAIL}} --prompt $p`.
   4. Your own share starts when the user types `/allocate -repo=<Repo>` here: the Orchestrator's gate
      only lets the user switch /allocate on in this CLI (a Skill call from `pair` is refused), so ask
      them to, in step 5's message. Once it runs, follow the same working-together rules as the brief,
@@ -53,7 +53,7 @@ ask to reach {{NAME}} ({{EMAIL}}).
   3. Otherwise start one on their login in this repo: write the text "Message from <your login's
      email>, sent from the session <name> [<ref>]: <message>. Answer it, and send your reply back
      with SendMessage to <name>." to a scratchpad file, then run
-     `$p = (Get-Content -Raw <file>).Replace('"', "'"); orchestrator org start <Repo> {{EMAIL}} --prompt $p`
+     `$p = (Get-Content -Raw -Encoding UTF8 <file>).Replace('"', "'"); orchestrator org start <Repo> {{EMAIL}} --prompt $p`
      (the repo is the one the current directory is in; MindAttic.Agency in the workspace root).
   4. Tell the user in one line where it went. Their reply arrives here as a notification. Don't wait
      or poll for it.

@@ -17,7 +17,8 @@
 # time, or fails for any reason (the server is down, the entry or its passwordFile is missing), is appended to
 # %LOCALAPPDATA%\MindAttic\ClaudeActivity\spool.jsonl with its own timestamp, and the next run that reaches the
 # database inserts it (at least once: a run killed while draining can insert a queued row twice). So nothing is
-# lost while mindattic-01 is unreachable.
+# lost while mindattic-01 is unreachable. A queued row the database itself refuses is set aside in rejected.jsonl
+# beside the spool, so it doesn't hold up the rows behind it.
 param([string]$SettingsPath, [string]$StateDir, [string]$DatabasesPath)
 try {
     # The hook JSON is UTF-8; [Console]::In would decode it with the OEM codepage on PowerShell 5.1.
@@ -65,13 +66,15 @@ try {
         }
         catch { }
     }
-    function Add-Spool([string[]]$lines) {
-        if (-not $lines -or $lines.Count -eq 0) { return }
+    # Returns whether the lines are in the file; callers must swallow that, since this hook's output reaches the CLI.
+    function Add-Spool([string[]]$lines, [string]$file = $spool) {
+        if (-not $lines -or $lines.Count -eq 0) { return $true }
         Initialize-StateDir
         $text = ($lines -join "`n") + "`n"
         for ($i = 0; $i -lt 20; $i++) {          # another CLI's hook may hold the file for a moment
-            try { [IO.File]::AppendAllText($spool, $text, (New-Object Text.UTF8Encoding $false)); return } catch { Start-Sleep -Milliseconds 25 }
+            try { [IO.File]::AppendAllText($file, $text, (New-Object Text.UTF8Encoding $false)); return $true } catch { Start-Sleep -Milliseconds 25 }
         }
+        return $false
     }
     function Write-LastError([string]$message) {
         try { Initialize-StateDir; [IO.File]::WriteAllText((Join-Path $StateDir 'last-error.txt'), ("{0} {1}`r`n" -f [datetime]::UtcNow.ToString('s'), $message)) } catch { }
@@ -118,7 +121,7 @@ try {
     }
     $line = $row | ConvertTo-Json -Compress
 
-    if ($cfg.Target -eq 'Spool') { Add-Spool @($line); exit 0 }
+    if ($cfg.Target -eq 'Spool') { [void](Add-Spool @($line)); exit 0 }
 
     try {
         Add-Type -AssemblyName System.Data
@@ -165,17 +168,26 @@ try {
                     try { $q = $queued[$i] | ConvertFrom-Json } catch { }
                     if (-not $q -or -not $q.content) { continue }                     # a torn line can never be inserted: drop it
                     try { & $insert $q; $done++ }
-                    catch { $left = @($queued[$i..($queued.Count - 1)]); break }
+                    catch {
+                        # Refused on a working connection with time left: this row is the problem, not the server.
+                        if ("$($conn.State)" -eq 'Open' -and -not (Expired) -and (Add-Spool @($queued[$i]) (Join-Path $StateDir 'rejected.jsonl'))) {
+                            Write-LastError "a queued prompt was set aside in rejected.jsonl: $($_.Exception.Message)"; continue
+                        }
+                        $left = @($queued[$i..($queued.Count - 1)]); break
+                    }
                 }
-                Add-Spool $left
-                Remove-Item -LiteralPath $claim -Force -ErrorAction SilentlyContinue
+                if (Add-Spool $left) { Remove-Item -LiteralPath $claim -Force -ErrorAction SilentlyContinue }
+                else {
+                    # The spool stayed locked: keep the rows still to do in the claim, which a later run drains as left behind.
+                    try { [IO.File]::WriteAllLines($claim, $left, (New-Object Text.UTF8Encoding $false)) } catch { }
+                }
             }
         }
         finally { $conn.Close() }
     }
     catch {
         Write-LastError $_.Exception.Message
-        if ($line) { Add-Spool @($line) }
+        if ($line) { [void](Add-Spool @($line)) }
     }
 }
 catch {

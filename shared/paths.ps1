@@ -22,7 +22,7 @@ function Get-MindAtticSetupValue([string]$Name) {
     if (-not $env:LOCALAPPDATA) { return $null }
     $file = Join-Path $env:LOCALAPPDATA 'MindAttic\Setup\setup.json'
     if (-not (Test-Path -LiteralPath $file)) { return $null }
-    try { $v = (Get-Content -LiteralPath $file -Raw | ConvertFrom-Json).$Name } catch { return $null }
+    try { $v = (Get-Content -LiteralPath $file -Raw -Encoding UTF8 | ConvertFrom-Json).$Name } catch { return $null }
     if ($v) { return [string]$v }
     return $null
 }

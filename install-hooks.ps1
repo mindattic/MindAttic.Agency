@@ -237,21 +237,29 @@ function Test-HasTestGate($groups) {
 # Repoints every <script> command (test-gate.py, commit-gate.py) whose path isn't the current mirror's (MAT-T655): a
 # workspace that moved (C:\MindAttic\Projects to C:\Projects\MindAttic) left the old path, which the already-wired checks
 # still counted, so every prompt or tool call was blocked by a hook that can't open its file. Returns how many it repointed.
-function Update-GatePaths($root, [string]$script, [string]$path) {
+# -Unquoted is for agy, whose commands must not be quoted and whose non-tool events are flat handler arrays.
+function Update-GatePaths($root, [string]$script, [string]$path, [switch]$Unquoted) {
     if ($null -eq $root -or $null -eq $root.hooks) { return 0 }
     $fixed = 0
     $pattern = '"[^"]*' + [regex]::Escape($script) + '"|\S*' + [regex]::Escape($script)
+    $new = if ($Unquoted) { $path } else { "`"$path`"" }
     foreach ($prop in @($root.hooks.PSObject.Properties)) {
         foreach ($g in @($prop.Value)) {
             if ($null -eq $g) { continue }
-            foreach ($h in @($g.hooks)) {
+            foreach ($h in @($g.hooks) + $g) {
                 if ($null -eq $h -or "$($h.command)" -notlike "*$script*") { continue }
-                $now = [regex]::Replace("$($h.command)", $pattern, { param($m) "`"$path`"" })
+                $now = [regex]::Replace("$($h.command)", $pattern, { param($m) $new })
                 if ($now -ne "$($h.command)") { $h.command = $now; $fixed++ }
             }
         }
     }
     return $fixed
+}
+
+# The same for Kimi's config.toml, as text: the path keeps the quotes that are around it.
+function Update-GatePathText([string]$raw, [string]$script, [string]$path) {
+    $pattern = '[A-Za-z]:(?:(?!\s[A-Za-z]:)[^"''\r\n])*?[\\/]' + [regex]::Escape($script)
+    return [regex]::Replace($raw, $pattern, { param($m) $path })
 }
 
 function Update-TestGatePaths($root) { return Update-GatePaths $root 'test-gate.py' $testGatePath }
@@ -368,9 +376,11 @@ foreach ($cf in $claudeFiles) {
 
 if (Test-Path -LiteralPath $codexHooksPath) {
     $codexHooks = Read-Json $codexHooksPath
+    $repointed = Update-TestGatePaths $codexHooks
+    if ($repointed -gt 0) { Write-Output "Codex: repointed $repointed test-gate command(s) to $testGatePath in $codexHooksPath" }
     $n = Add-TestGateHooks $codexHooks ' codex' @{ UserPromptSubmit = ''; SubagentStart = ''; PreToolUse = '' }
-    if ($n -gt 0) {
-        Write-Output "Codex: wired the test gate on $n event(s) in $codexHooksPath"
+    if ($n -gt 0 -or $repointed -gt 0) {
+        if ($n -gt 0) { Write-Output "Codex: wired the test gate on $n event(s) in $codexHooksPath" }
         if (-not $WhatIf) { Save-Json $codexHooksPath $codexHooks 'codex' }
     } else {
         Write-Output "Codex: test gate already wired"
@@ -380,7 +390,16 @@ if (Test-Path -LiteralPath $codexHooksPath) {
 if (Test-Path -LiteralPath $kimiConfigPath) {
     $raw = "$(Get-Content -LiteralPath $kimiConfigPath -Raw -Encoding UTF8)"  # "" (not $null) for an empty file
     if ($raw -match 'test-gate\.py') {
-        Write-Output "Kimi: test gate already wired"
+        $updated = Update-GatePathText $raw 'test-gate.py' $testGatePath
+        if ($updated -cne $raw) {
+            Write-Output "Kimi: repointed the test gate to $testGatePath in $kimiConfigPath"
+            if (-not $WhatIf) {
+                Backup-File $kimiConfigPath 'kimi'
+                [System.IO.File]::WriteAllText($kimiConfigPath, $updated, (New-Object System.Text.UTF8Encoding $false))
+            }
+        } else {
+            Write-Output "Kimi: test gate already wired"
+        }
     } else {
         $blocks = foreach ($e in @('UserPromptSubmit', 'SubagentStart', 'PreToolUse')) {
             "[[hooks]]`nevent = `"$e`"`ncommand = 'python `"$testGatePath`" kimi'`ntimeout = 300`n"
@@ -400,6 +419,8 @@ if (Test-Path -LiteralPath $agyHooksPath) {
     if ($null -eq $agy.'mindattic-standard') { $agy | Add-Member -NotePropertyName 'mindattic-standard' -NotePropertyValue ([pscustomobject]@{}) }
     $std = $agy.'mindattic-standard'
     $n = 0
+    $repointed = Update-GatePaths ([pscustomobject]@{ hooks = $std }) 'test-gate.py' $testGatePath -Unquoted
+    if ($repointed -gt 0) { Write-Output "agy: repointed $repointed test-gate command(s) to $testGatePath in $agyHooksPath" }
     # agy: tool events take the matcher wrapper, other events are flat handler arrays; commands stay unquoted.
     $hasPre = $std.PSObject.Properties.Name -contains 'PreToolUse'
     $pre = if ($hasPre) { $std.PreToolUse } else { $null }
@@ -415,8 +436,8 @@ if (Test-Path -LiteralPath $agyHooksPath) {
         if (-not $hasInv) { $std | Add-Member -NotePropertyName PreInvocation -NotePropertyValue @($h) } else { $std.PreInvocation = @($std.PreInvocation) + $h }
         $n++
     }
-    if ($n -gt 0) {
-        Write-Output "agy: wired the test gate on $n event(s) in $agyHooksPath"
+    if ($n -gt 0 -or $repointed -gt 0) {
+        if ($n -gt 0) { Write-Output "agy: wired the test gate on $n event(s) in $agyHooksPath" }
         if (-not $WhatIf) { Save-Json $agyHooksPath $agy 'agy' }
     } else {
         Write-Output "agy: test gate already wired"
@@ -493,9 +514,11 @@ foreach ($cf in $claudeFiles) {
 
 if (Test-Path -LiteralPath $codexHooksPath) {
     $codexHooks = Read-Json $codexHooksPath
+    $repointed = Update-GatePaths $codexHooks 'commit-gate.py' $commitGatePath
+    if ($repointed -gt 0) { Write-Output "Codex: repointed $repointed commit-gate command(s) to $commitGatePath in $codexHooksPath" }
     $n = Add-CommitGateHooks $codexHooks ' codex' @{ PreToolUse = ''; PostToolUse = ''; SubagentStart = ''; SubagentStop = '' }
-    if ($n -gt 0) {
-        Write-Output "Codex: wired the commit gate on $n event(s) in $codexHooksPath"
+    if ($n -gt 0 -or $repointed -gt 0) {
+        if ($n -gt 0) { Write-Output "Codex: wired the commit gate on $n event(s) in $codexHooksPath" }
         if (-not $WhatIf) { Save-Json $codexHooksPath $codexHooks 'codex' }
     } else {
         Write-Output "Codex: commit gate already wired"
@@ -505,7 +528,16 @@ if (Test-Path -LiteralPath $codexHooksPath) {
 if (Test-Path -LiteralPath $kimiConfigPath) {
     $raw = "$(Get-Content -LiteralPath $kimiConfigPath -Raw -Encoding UTF8)"  # "" (not $null) for an empty file
     if ($raw -match 'commit-gate\.py') {
-        Write-Output "Kimi: commit gate already wired"
+        $updated = Update-GatePathText $raw 'commit-gate.py' $commitGatePath
+        if ($updated -cne $raw) {
+            Write-Output "Kimi: repointed the commit gate to $commitGatePath in $kimiConfigPath"
+            if (-not $WhatIf) {
+                Backup-File $kimiConfigPath 'kimi'
+                [System.IO.File]::WriteAllText($kimiConfigPath, $updated, (New-Object System.Text.UTF8Encoding $false))
+            }
+        } else {
+            Write-Output "Kimi: commit gate already wired"
+        }
     } else {
         $blocks = foreach ($e in @('PreToolUse', 'PostToolUse', 'SubagentStart', 'SubagentStop')) {
             "[[hooks]]`nevent = `"$e`"`ncommand = 'python `"$commitGatePath`" kimi'`ntimeout = 300`n"
@@ -523,12 +555,16 @@ if (Test-Path -LiteralPath $agyHooksPath) {
     $agy = Read-Json $agyHooksPath
     if ($null -eq $agy.'mindattic-standard') { $agy | Add-Member -NotePropertyName 'mindattic-standard' -NotePropertyValue ([pscustomobject]@{}) }
     $std = $agy.'mindattic-standard'
+    $repointed = Update-GatePaths ([pscustomobject]@{ hooks = $std }) 'commit-gate.py' $commitGatePath -Unquoted
+    if ($repointed -gt 0) { Write-Output "agy: repointed $repointed commit-gate command(s) to $commitGatePath in $agyHooksPath" }
     $hasPre = $std.PSObject.Properties.Name -contains 'PreToolUse'
     $pre = if ($hasPre) { $std.PreToolUse } else { $null }
     if (-not (Test-HasCommitGate $pre)) {
         $g = [pscustomobject]@{ matcher = ''; hooks = @([pscustomobject]@{ type = 'command'; command = "python $commitGatePath agy PreToolUse"; timeout = 300 }) }
         if (-not $hasPre) { $std | Add-Member -NotePropertyName PreToolUse -NotePropertyValue @($g) } else { $std.PreToolUse = @($std.PreToolUse) + $g }
         Write-Output "agy: wired the commit gate in $agyHooksPath"
+        if (-not $WhatIf) { Save-Json $agyHooksPath $agy 'agy' }
+    } elseif ($repointed -gt 0) {
         if (-not $WhatIf) { Save-Json $agyHooksPath $agy 'agy' }
     } else {
         Write-Output "agy: commit gate already wired"
