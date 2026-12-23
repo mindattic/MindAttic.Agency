@@ -220,7 +220,7 @@ writes the waterfall to `docs/waterfall/`.
 
 ## Build up (MAT-T484)
 
-Repos are built one at a time, simplest first, in the order of `docs/buildup/BUILD_ORDER.md` (Prose, Gadfly, GridGame
+Repos are built one at a time, simplest first, in the order of `docs/buildup/BUILD_ORDER.md` (Prose, Gadfly, Convergence
 and SpaceGod last; `tickets order` writes it); a leaf another repo `requires` is pulled forward. Each repo goes through
 these steps (`docs/build-up.md`): **reason** (`tickets reason <ID>` and `tickets gaps <ID>` on each open container:
 architecture first, then the stories between stories, proposals reviewed); **comb** (`tickets ledger <repo>` ->
@@ -461,7 +461,7 @@ project, not just ones the user asks to save:
 3. **Place it.** `<repo>/artifacts/<Title>.html` in the one MindAttic project repo the artifact
    is for. An artifact that isn't about any single project (a general reference page, a tool
    demo) goes in the workspace-root `artifacts/` folder instead. If the repo's `artifacts/`
-   folder is already used for something else (e.g. GridGameCaravan's `tools/labcheck.py`
+   folder is already used for something else (e.g. TownWalker's `tools/labcheck.py`
    screenshots), the HTML file sits alongside it — same folder, no collision, since the filename
    comes from the title.
 4. **Commit it with the ticket for the work that produced it.** New work and its artifact are one

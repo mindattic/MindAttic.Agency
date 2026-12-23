@@ -1,11 +1,11 @@
 # Unity vs Unreal: building the same Manalith twice
 
-On 2026-11-22 the same Meshy "Midnight Geode" FBX became the Manalith in two engines: GridGame (Unity 6000.4,
+On 2026-11-22 the same Meshy "Midnight Geode" FBX became the Manalith in two engines: Convergence (Unity 6000.4,
 built-in pipeline, GG-T679/GG-T680) and SpaceGod (Unreal, C++, US-T458/US-T460). Both builds follow one spec,
 `docs/MANALITH_VISUAL_SPEC.md`, kept word for word in both repos. This page records what lined up, what had to be
 translated, and what still doesn't match. It comes from both builders' engine notes (MAT-T186).
 
-Reference frames: `Unity.GridGame/docs/images/manalith-unity-00.png` and `SpaceGod/docs/images/manalith-unreal-00.png`.
+Reference frames: `Convergence.Game/docs/images/somnolith-unity-00.png` and `SpaceGod/docs/images/manalith-unreal-00.png`.
 
 ## The spec idea that made it work
 
@@ -16,7 +16,7 @@ the body's root (Unreal).
 
 ## Side by side
 
-| Spec item | Unity (GridGame) | Unreal (SpaceGod) | Lined up? |
+| Spec item | Unity (Convergence) | Unreal (SpaceGod) | Lined up? |
 |---|---|---|---|
 | **Mesh import** | Decimated in Blender 3.3 to 40k tris; FBX on Git LFS; an asset postprocessor rule (Resources textures default to sRGB, no mips) | Decimated in Blender 3.3 to 60k faces and recentred; imported by `UnrealEditor-Cmd -run=pythonscript` launched from PowerShell (Git Bash's MSYS mangles `/Game` paths) | Yes, after decimating both. The 1.2M-tri original was too heavy for either |
 | **Units / axes** | Metres, Y-up, left-handed. View +z (toward the viewer) is world −z | Centimetres, Z-up, left-handed. SpaceGod has a Unity-convention compatibility layer for axes and handedness | Yes. Because of that layer, `Euler(15,0,25)` means the same rotation in both, rotation order included |

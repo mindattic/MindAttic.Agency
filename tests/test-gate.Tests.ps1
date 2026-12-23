@@ -103,7 +103,7 @@ Describe 'test-gate.py permission: only the user''s latest prompt can ask for te
         @{ prompt = '/test' }
         @{ prompt = '/tests' }
         @{ prompt = '/run tests' }
-        @{ prompt = '/test Unity.GridGame' }
+        @{ prompt = '/test Convergence.Game' }
         @{ prompt = '<command-name>/test</command-name>' }
         @{ prompt = 'run the tests' }
         @{ prompt = 'please run tests and fix what fails' }

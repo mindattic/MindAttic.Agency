@@ -538,7 +538,7 @@ project, not just ones the user asks to save:
 3. **Place it.** `<repo>/artifacts/<Title>.html` in the one MindAttic project repo the artifact
    is for. An artifact that isn't about any single project (a general reference page, a tool
    demo) goes in the workspace-root `artifacts/` folder instead. If the repo's `artifacts/`
-   folder is already used for something else (e.g. GridGameCaravan's `tools/labcheck.py`
+   folder is already used for something else (e.g. TownWalker's `tools/labcheck.py`
    screenshots), the HTML file sits alongside it — same folder, no collision, since the filename
    comes from the title.
 4. **Commit it with the ticket for the work that produced it.** New work and its artifact are one

@@ -16,7 +16,7 @@ up, one repo at a time.
 `tickets order` writes `docs/buildup/BUILD_ORDER.md` and `build-order.json` at the workspace root (`--out <dir>` writes
 them elsewhere for a dry run): every repo ranked by complexity (thousands of lines of tracked source, the code the comb must account for, plus open leaf
 tickets, the work still to build). Repos are built in that order, one at a time, the first being the pilot. The four
-most complex products and their satellites (Prose, Gadfly, GridGame, SpaceGod) are pinned last.
+most complex products and their satellites (Prose, Gadfly, Convergence, SpaceGod) are pinned last.
 
 - **Pull forward.** When a leaf requires a leaf in another repo, that leaf is built first, wherever its repo sits in
   the order. The platform is therefore built as products need it, not all at once. Pull forward also covers any story

@@ -197,7 +197,7 @@ Web apps that need a public host run on the one Hetzner server `mindattic-01`; G
 
 ### Outside this tree
 - MAT-T319 (portfolio reset, 2026-11-27) and its phases MAT-T323..T325: the reset's own record.
-- MAT-T358: GridGame.Unity's rename coordination task, part of GG-T2261 in GridGame.Unity's tree.
+- MAT-T358: the Convergence rename coordination task, related to GG-T2261 in Convergence.Game's tree.
 
 ## 5. Non-functional requirements
 - Windows PowerShell 5.1 compatible scripts; Python 3 hooks; no other runtime required.
