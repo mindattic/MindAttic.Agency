@@ -23,11 +23,13 @@ param(
     [string[]]$Groups,
     [switch]$NoDiscover,
     [int]$DiscoverMinMB = 250,
-    [string]$SourcesFile = (Join-Path $PSScriptRoot 'cruft-sources.json'),
+    [string]$SourcesFile,
     [string]$OutDir = "$env:LOCALAPPDATA\MindAttic\Flush"
 )
 
 $ErrorActionPreference = 'SilentlyContinue'
+# Not a param default: $PSScriptRoot is still empty there under `powershell -File`.
+if (-not $SourcesFile) { $SourcesFile = Join-Path $PSScriptRoot 'cruft-sources.json' }
 $GB = 1GB
 $now = Get-Date
 $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole('Administrators')
@@ -48,6 +50,32 @@ foreach ($scope in 'Process', 'User', 'Machine') {
     }
 }
 
+# A folder with every junction or symlink on its way followed: %LOCALAPPDATA%\Temp may be a junction to R:\Temp, and the
+# keep checks compare path text, so both spellings have to become the same one. $null when a link can't be followed.
+function Resolve-RealPath([string]$path) {
+    $full = [IO.Path]::GetFullPath($path).TrimEnd('\')
+    for ($hop = 0; $hop -lt 16; $hop++) {
+        $parts = $full.Split('\')
+        $cur = $parts[0]
+        $next = $null
+        for ($i = 1; $i -lt $parts.Count; $i++) {
+            $cur = "$cur\$($parts[$i])"
+            $it = Get-Item -LiteralPath $cur -Force
+            if (-not $it -or -not ($it.Attributes -band [IO.FileAttributes]::ReparsePoint) -or -not $it.LinkType) { continue }
+            $to = @($it.Target)[0]
+            if (-not $to) { return $null }
+            if (-not [IO.Path]::IsPathRooted($to)) { $to = Join-Path (Split-Path -Parent $cur) $to }
+            $rest = if ($i + 1 -lt $parts.Count) { '\' + ($parts[($i + 1)..($parts.Count - 1)] -join '\') } else { '' }
+            $next = [IO.Path]::GetFullPath($to.TrimEnd('\') + $rest).TrimEnd('\')
+            break
+        }
+        if (-not $next) { return $full }
+        $full = $next
+    }
+    return $null
+}
+foreach ($p in @($pinned.Keys)) { $real = Resolve-RealPath $p; if ($real) { $pinned[$real] = $pinned[$p] } }
+
 function Get-TempKeep([IO.FileSystemInfo]$item) {
     $n = $item.Name
     if ($n -eq 'claude' -or $n -match 'MindAttic|Orchestrator|TermHost') { return $true }
@@ -61,6 +89,8 @@ function Get-Files([string]$path, [ref]$denied) {
     $item = Get-Item -LiteralPath $path -Force
     if (-not $item) { return @() }
     if (-not $item.PSIsContainer) { return @($item) }
+    # A junction leads to files that live elsewhere: never list, count or delete those.
+    if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { return @() }
     $files = Get-ChildItem -LiteralPath $path -Recurse -Force -File -ErrorVariable errs
     if ($errs) { $denied.Value += $errs.Count }
     $files
@@ -76,7 +106,7 @@ function Measure-Source($src) {
         $roots = @($env:TEMP, $env:TMP, (Join-Path $env:LOCALAPPDATA 'Temp'), (Join-Path $env:WINDIR 'Temp'))
         foreach ($d in $drives) { foreach ($n in 'Temp', 'Tmp') { $roots += Join-Path $d.RootDirectory.FullName $n } }
         foreach ($root in $roots | Where-Object { $_ -and (Test-Path -LiteralPath $_ -PathType Container) } |
-                ForEach-Object { (Resolve-Path -LiteralPath $_).ProviderPath.TrimEnd('\') } | Sort-Object -Unique) {
+                ForEach-Object { Resolve-RealPath (Resolve-Path -LiteralPath $_).ProviderPath } | Where-Object { $_ } | Sort-Object -Unique) {
             $r.Dirs += $root
             foreach ($top in Get-ChildItem -LiteralPath $root -Force) {
                 $files = Get-Files $top.FullName ([ref]$denied)
@@ -95,8 +125,10 @@ function Measure-Source($src) {
     } else {
         foreach ($p in $src.paths) {
             foreach ($hit in Resolve-Path -Path ([Environment]::ExpandEnvironmentVariables($p)) -ErrorAction SilentlyContinue) {
-                $r.Dirs += $hit.ProviderPath
-                $paths += , @(Get-Files $hit.ProviderPath ([ref]$denied))
+                $real = Resolve-RealPath $hit.ProviderPath
+                if (-not $real) { continue }
+                $r.Dirs += $real
+                $paths += , @(Get-Files $real ([ref]$denied))
             }
         }
     }
@@ -142,7 +174,7 @@ if ($Apply) {
             if (-not (Test-Path -LiteralPath $dir -PathType Container)) { continue }
             $dirCutoff = $now.AddHours(-$(if ($r.Src.minAgeHours) { [int]$r.Src.minAgeHours } else { 24 }))
             Get-ChildItem -LiteralPath $dir -Recurse -Force -Directory | Sort-Object { $_.FullName.Length } -Descending |
-                Where-Object { $_.FullName -notmatch $guard -and $_.LastWriteTime -lt $dirCutoff -and -not (Get-ChildItem -LiteralPath $_.FullName -Force | Select-Object -First 1) -and
+                Where-Object { $_.FullName -notmatch $guard -and -not ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) -and $_.LastWriteTime -lt $dirCutoff -and -not (Get-ChildItem -LiteralPath $_.FullName -Force | Select-Object -First 1) -and
                     ($r.Src.kind -ne 'temp' -or -not (Get-TempKeep (Get-Item -LiteralPath (Join-Path $dir ($_.FullName.Substring($dir.Length + 1).Split('\')[0])) -Force))) } |
                 ForEach-Object { Remove-Item -LiteralPath $_.FullName -Force }
         }
