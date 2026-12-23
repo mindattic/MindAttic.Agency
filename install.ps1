@@ -7,7 +7,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 if ([string]::IsNullOrWhiteSpace($WorkspaceRoot)) { $WorkspaceRoot = Split-Path -Parent $PSScriptRoot }
-$shared = Join-Path $WorkspaceRoot 'mindattic-agent-standard'
+$shared = $PSScriptRoot
 $excluded = @('.git','.vs','_dropbox','codex-standard')
 $projects = Get-ChildItem -LiteralPath $WorkspaceRoot -Directory -Force |
   Where-Object { $excluded -notcontains $_.Name -and ((Test-Path (Join-Path $_.FullName '.git')) -or (Test-Path (Join-Path $_.FullName '.claude'))) }
@@ -15,15 +15,15 @@ $projects = Get-ChildItem -LiteralPath $WorkspaceRoot -Directory -Force |
 $agentText = @"
 # MindAttic project agent entrypoint
 
-Read the shared protocol at ``..\mindattic-agent-standard\AGENTS.md`` and this project's own
+Read the shared protocol at ``..\MindAttic.Agency\AGENTS.md`` and this project's own
 documentation. Common prompt commands are implemented by the shared runner; do not add a second
 copy under a provider-specific command folder.
 "@
 $commandText = @"
 # Portable command
 
-Invoke ``..\mindattic-agent-standard\prose-agent.ps1`` with the command name and ``-RepoRoot (Get-Location)``.
-See ``..\mindattic-agent-standard\README.md``.
+Invoke ``..\MindAttic.Agency\prose-agent.ps1`` with the command name and ``-RepoRoot (Get-Location)``.
+See ``..\MindAttic.Agency\README.md``.
 "@
 $globalCommandDir = Join-Path $GlobalClaudeRoot 'commands'
 $globalNames = @(Get-ChildItem $globalCommandDir -File -ErrorAction SilentlyContinue | ForEach-Object { [IO.Path]::GetFileNameWithoutExtension($_.Name) } | Where-Object { $_ -match '^[A-Za-z0-9._-]+$' })

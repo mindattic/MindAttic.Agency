@@ -68,10 +68,11 @@ $ErrorActionPreference = 'Stop'
 if ([string]::IsNullOrWhiteSpace($WorkspaceRoot)) { $WorkspaceRoot = Split-Path -Parent $PSScriptRoot }
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 
-# Same pattern install-commit-hooks.ps1 uses: the live wiring points at the workspace-root mirror
-# (mindattic-agent-standard/shared/hooks), which sync-workspace-copy.ps1 keeps byte-identical to
-# this repo's own shared/hooks/ -- the canonical, git-tracked source.
-$mirrorHooks = Join-Path $WorkspaceRoot 'mindattic-agent-standard\shared\hooks'
+# The live wiring points at MindAttic.Agency's own shared/hooks. Only a workspace without that checkout uses the old
+# copy at the workspace root (mindattic-agent-standard), which is on its way out (MAT-T815).
+$agencyShared = Join-Path $WorkspaceRoot 'MindAttic.Agency\shared'
+$copyShared = Join-Path $WorkspaceRoot 'mindattic-agent-standard\shared'
+$mirrorHooks = Join-Path $(if (Test-Path -LiteralPath (Join-Path $agencyShared 'hooks')) { $agencyShared } else { $copyShared }) 'hooks'
 $hookFiles = @('rl-check.py', 'log-user-input.ps1')
 foreach ($f in $hookFiles) {
     $p = Join-Path $mirrorHooks $f
@@ -94,6 +95,31 @@ function Save-Json([string]$path, $value, [string]$owner) {
     Backup-File $path $owner
     $json = $value | ConvertTo-Json -Depth 30
     [System.IO.File]::WriteAllText($path, $json + [Environment]::NewLine, (New-Object System.Text.UTF8Encoding $false))
+}
+
+# -- Everything wired to the old workspace copy moves to MindAttic.Agency (MAT-T815) ----------------------------
+# As text, so every other key and the formatting stay as they are: statusline, prompt log, quickload, pull, both gates.
+if ($mirrorHooks.StartsWith($agencyShared, [StringComparison]::OrdinalIgnoreCase)) {
+    $wired = @(@{ Path = (Join-Path $GlobalClaudeRoot 'settings.json'); Owner = 'claude' },
+        @{ Path = (Join-Path $GlobalCodexRoot 'hooks.json'); Owner = 'codex' },
+        @{ Path = (Join-Path $GlobalKimiRoot 'config.toml'); Owner = 'kimi' },
+        @{ Path = (Join-Path $GlobalAgyRoot 'hooks.json'); Owner = 'agy' })
+    foreach ($d in Get-ChildItem -LiteralPath $ClaudeAccountsRoot -Directory -ErrorAction SilentlyContinue) {
+        $wired += @{ Path = (Join-Path $d.FullName 'settings.json'); Owner = "claude-$($d.Name)" }
+    }
+    $from = $copyShared.Replace('\', '/') + '/'
+    $to = $agencyShared.Replace('\', '/') + '/'
+    foreach ($w in $wired) {
+        if (-not (Test-Path -LiteralPath $w.Path)) { continue }
+        $raw = "$(Get-Content -LiteralPath $w.Path -Raw -Encoding UTF8)"
+        $updated = [regex]::Replace($raw, [regex]::Escape($from), $to.Replace('$', '$$'), 'IgnoreCase')
+        $updated = [regex]::Replace($updated, [regex]::Escape($from.Replace('/', '\\')), $to.Replace('/', '\\').Replace('$', '$$'), 'IgnoreCase')
+        if ($updated -ceq $raw) { continue }
+        Write-Output "$($w.Owner): moved from the workspace copy to MindAttic.Agency in $($w.Path)"
+        if ($WhatIf) { continue }
+        Backup-File $w.Path $w.Owner
+        [System.IO.File]::WriteAllText($w.Path, $updated, (New-Object System.Text.UTF8Encoding $false))
+    }
 }
 
 # The old loose-file absolute paths this replaces, and their new shared replacement -- both

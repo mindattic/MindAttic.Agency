@@ -28,12 +28,17 @@ foreach ($repo in $repos) {
   foreach ($hook in $hookNames) {
     # The shim finds the workspace when it runs, from the repo's own .git (a linked worktree's common dir is the main
     # checkout's): the repo is a child of the workspace, or the workspace root repo itself. No absolute path, so a
-    # tracked .githooks copy works on every machine whatever folder setup chose (MAT-T547).
+    # tracked .githooks copy works on every machine whatever folder setup chose (MAT-T547). MindAttic.Agency's hook runs;
+    # the old workspace copy's only where Agency isn't checked out (MAT-T815).
     $marker = $hook.Marker
     $shim = "#!/bin/sh`n$marker`n" +
       "d=`"`$(cd `"`$(git rev-parse --git-common-dir)/..`" && pwd)`"`n" +
-      "[ -f `"`$d/mindattic-agent-standard/shared/hooks/$($hook.Name)`" ] || d=`"`$(dirname `"`$d`")`"`n" +
-      "exec sh `"`$d/mindattic-agent-standard/shared/hooks/$($hook.Name)`" `"`$@`"`n"
+      "p=`"`$(dirname `"`$d`")`"`n" +
+      "for s in `"`$d/MindAttic.Agency`" `"`$p/MindAttic.Agency`" `"`$d/mindattic-agent-standard`" `"`$p/mindattic-agent-standard`"; do`n" +
+      "  [ -f `"`$s/shared/hooks/$($hook.Name)`" ] && exec sh `"`$s/shared/hooks/$($hook.Name)`" `"`$@`"`n" +
+      "done`n" +
+      "echo `"$($hook.Name): the shared hook isn't there; clone MindAttic.Agency into the workspace`" >&2`n" +
+      "exit 1`n"
     $target = Join-Path $hooksDir $hook.Name
 
     if ((Test-Path -LiteralPath $target) -and -not ((Get-Content -LiteralPath $target -Raw) -match [regex]::Escape($marker))) {

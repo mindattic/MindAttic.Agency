@@ -2,7 +2,7 @@
 
 First match wins: the user environment variable (MINDATTIC_WORKSPACE, MINDATTIC_TEMP, MINDATTIC_RELEASE), then
 %LOCALAPPDATA%\\MindAttic\\Setup\\setup.json ({Workspace, TempFolder, ReleaseFolder}), then (workspace only) walking up from
-this file to the folder that holds mindattic-agent-standard\\shared, then today's default (D:\\Projects\\MindAttic, R:\\, <Temp folder>\\Apps).
+this file to the folder that holds MindAttic.Agency\\shared (or the old copy, mindattic-agent-standard\\shared), then today's default (D:\\Projects\\MindAttic, R:\\, <Temp folder>\\Apps).
 """
 import json, os
 from pathlib import Path
@@ -30,7 +30,7 @@ def workspace_root():
     if v:
         return _path(v)
     for d in Path(__file__).resolve().parents:
-        if (d / "mindattic-agent-standard" / "shared").is_dir():
+        if (d / "MindAttic.Agency" / "shared").is_dir() or (d / "mindattic-agent-standard" / "shared").is_dir():
             return d
     return Path(DEFAULT_WORKSPACE)
 

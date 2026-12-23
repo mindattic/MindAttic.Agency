@@ -7,7 +7,8 @@
     First match wins:
       1. the user environment variable (MINDATTIC_WORKSPACE, MINDATTIC_TEMP, MINDATTIC_RELEASE)
       2. %LOCALAPPDATA%\MindAttic\Setup\setup.json ({ Workspace, TempFolder, ReleaseFolder })
-      3. the workspace only: walking up from this file to the folder that holds mindattic-agent-standard\shared
+      3. the workspace only: walking up from this file to the folder that holds MindAttic.Agency\shared, or
+         the old copy, mindattic-agent-standard\shared
       4. today's default: D:\Projects\MindAttic, R:\, and <Temp folder>\Apps for the Release folder
     Paths come back without a trailing backslash, except a drive root (R:\).
 #>
@@ -33,7 +34,7 @@ function Get-MindAtticWorkspace {
     if ($v) { return ConvertTo-MindAtticPath $v }
     $d = $PSScriptRoot
     while ($d) {
-        if (Test-Path -LiteralPath (Join-Path $d 'mindattic-agent-standard\shared')) { return ConvertTo-MindAtticPath $d }
+        if ((Test-Path -LiteralPath (Join-Path $d 'MindAttic.Agency\shared')) -or (Test-Path -LiteralPath (Join-Path $d 'mindattic-agent-standard\shared'))) { return ConvertTo-MindAtticPath $d }
         $d = Split-Path -Parent $d
     }
     return 'D:\Projects\MindAttic'

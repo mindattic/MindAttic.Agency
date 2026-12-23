@@ -133,7 +133,9 @@ to every CLI's own convention, rather than hand-maintained per provider:
   fast-forwards a clean checkout behind its repo-pushed stale marker `.git/mindattic/origin-head` and only notes
   a dirty or diverged one) — previously loose,
   untracked files with no backup. `install-hooks.ps1` repoints Claude's `settings.json`, Codex's
-  `hooks.json`, Kimi's `config.toml`, and agy's `hooks.json` at this one shared copy. The context
+  `hooks.json`, Kimi's `config.toml`, and agy's `hooks.json` at this repo's `shared/hooks`, as do every repo's commit
+  hooks (`install-commit-hooks.ps1`): an edit here is live for every CLI at once, so save a hook only when it works. The
+  old workspace copy, `mindattic-agent-standard/`, is used only where this repo isn't checked out (MAT-T815). The context
   gate is not shipped here: MindAttic.Orchestrator generates and installs it (`orchestrator` setup,
   `AgentGate.cs`) at `~/.claude/context-gate.py` (+ `context_gate_impl.py`), and every CLI's hook
   points at that live copy (MAT-T558).
@@ -215,7 +217,7 @@ resolver, `shared/paths.ps1` (`Get-MindAtticWorkspace`, `Get-MindAtticTemp`, `Ge
 flat Release build per app in `<Release folder>\<repo>`. First match wins: the user environment variable
 `MINDATTIC_WORKSPACE` / `MINDATTIC_TEMP` / `MINDATTIC_RELEASE`, then `Workspace` / `TempFolder` / `ReleaseFolder` in
 `%LOCALAPPDATA%\MindAttic\Setup\setup.json`, then (workspace only) the folder above this script that holds
-`mindattic-agent-standard\shared`, then the defaults `D:\Projects\MindAttic`, `R:\` and `<Temp folder>\Apps`
+`MindAttic.Agency\shared` (or the old copy, `mindattic-agent-standard\shared`), then the defaults `D:\Projects\MindAttic`, `R:\` and `<Temp folder>\Apps`
 (`R:\Apps`; it was `<Temp folder>\MindAttic\Apps`). In prose, say "the workspace root" or "the Temp folder" and give a rig path only as an
 example.
 
