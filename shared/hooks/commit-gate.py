@@ -760,8 +760,29 @@ def bash_mark(data):
 READ_ONLY_FIRST = re.compile(r"^(?:git|tickets|workflow|orchestrator|ls|dir|cat|type|head|tail|grep|rg|find|echo|pwd|"
                              r"Get-ChildItem|Get-Content|Select-String|Test-Path|Write-Output|Write-Host|wc|which|where)(?:\.exe)?\b", re.I)
 
+HEREDOC_RX = re.compile(r"<<-?\s*([\"']?)(\w+)\1([^\n]*)\n.*?\n\s*\2\s*(?=\n|$)", re.S)
+REDIRECT_RX = re.compile(r">>?\|?[ \t]*(&[\d-]|[^\s;|&<>()]+)")
+NO_FILE_RX = re.compile(r"^(?:&[\d-]|/dev/null|\$null|nul)$", re.I)
+FIND_WRITES_RX = re.compile(r"^find(?:\.exe)?\b.*\s-(?:exec|execdir|ok|okdir|delete|fprint|fprint0|fprintf|fls)\b", re.I | re.S)
+GIT_WRITES = ("apply", "mv", "checkout", "restore")
+
+def writes_files(command):
+    """A redirect to a real file, a find that runs or deletes, or a git subcommand that writes the worktree."""
+    # Heredoc bodies go but the rest of the opening line stays (`cat <<EOF > f`); quoted text is filled, so a ">" in it doesn't count.
+    bare = QUOTED_RX.sub(lambda m: m.group(0)[0] + "x" * (len(m.group(0)) - 2) + m.group(0)[0],
+                         strip_bodies(HEREDOC_RX.sub(r"\3\n", command)))
+    if any(not NO_FILE_RX.match(t) for t in REDIRECT_RX.findall(bare)):
+        return True
+    for seg in segments(bare):
+        m = GIT_SEG_RX.match(seg)
+        if FIND_WRITES_RX.match(seg) or (m and m.group(2).lower() in GIT_WRITES):
+            return True
+    return False
+
 def read_only(command):
     """A call that only reads (or only runs git/tickets): no need to look for files it wrote."""
+    if writes_files(command):
+        return False
     segs = [s for s in segments(command) if not re.match(r"^(?:cd|pushd|popd|Set-Location)\b", s, re.I)]
     return bool(segs) and all(READ_ONLY_FIRST.match(s) for s in segs)
 

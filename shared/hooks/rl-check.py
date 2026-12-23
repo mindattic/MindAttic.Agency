@@ -90,7 +90,8 @@ def main():
         reset = s.get("reset_time", "unknown")
         tokens_left = s.get("tokens_remaining", "?")
         pct_text = s.get("percent_text") or f"{pct:.1f}%"
-        banner(pct, f"{pct_text} used  |  Reset: {reset}  |  ~{tokens_left} tokens left{age_str}", 96)
+        banner(pct, f"{pct_text} used  |  Reset: {reset}  |  ~{tokens_left} tokens left{age_str}",
+               number(s.get("five_hour_stop_percent")) or 98)
 
     # MindAttic.Orchestrator's pacer: set while usage is outrunning what fits before the reset.
     # It refreshes every minute while running; an older note is stale advice, so skip it.

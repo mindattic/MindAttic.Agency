@@ -65,7 +65,7 @@ level=$(printf '%s\n' "$out" | sed 's/\x1b\[[0-9;]*m//g' | sed -n 's/^Level:[[:s
 case "$level" in
   epic|feature|story)
     if [ "${MINDATTIC_ALLOW_CONTAINER_COMMIT:-}" != "1" ] && \
-       printf '%s\n' "$out" | sed 's/\x1b\[[0-9;]*m//g' | head -n 2 | grep -q ' · open'; then
+       printf '%s\n' "$out" | sed 's/\x1b\[[0-9;]*m//g' | head -n 6 | tr '\r\n' '  ' | tr -s ' ' | grep -q ' · open · opened '; then
       cat >&2 <<EOF
 commit refused: $id is an open level:$level ticket, a container. Work lands on leaf level:task tickets
 (vision from above, build from below). File the task under it and commit against that:
