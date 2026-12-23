@@ -88,7 +88,9 @@ if ($isArchived) {
         Where-Object { $_.Name -notmatch 'Test' -and (Select-String -LiteralPath $_.FullName -Quiet -Pattern '<OutputType>\s*(Win)?Exe|Sdk="Microsoft\.NET\.Sdk\.Web') }) { $Kind = 'app' }
     else { $Kind = 'library' }
   }
-  $bom = $raw.StartsWith([string][char]0xFEFF)
+  # ReadAllText drops the BOM, and a culture-sensitive StartsWith ignores U+FEFF: look at the bytes.
+  $head = [IO.File]::ReadAllBytes($manifest)
+  $bom = $head.Length -ge 3 -and $head[0] -eq 0xEF -and $head[1] -eq 0xBB -and $head[2] -eq 0xBF
   $nl = if ($raw.Contains("`r`n")) { "`r`n" } else { "`n" }
   if ($raw -match "(?s)`"Name`": `"$esc`",\s*`"Remote`": `"[^`"]*`"(,\s*`"Kind`": `"[^`"]*`")?") {
     $raw = [regex]::Replace($raw, "(?s)(`"Name`": `"$esc`",(\s*)`"Remote`": `"[^`"]*`")(,\s*`"Kind`": `"[^`"]*`")?", {
@@ -105,7 +107,7 @@ if ($isArchived) {
 # left alone; only a bare no-argument invocation (the interactive menu) is restarted.
 if (-not $NoRestartLauncher) {
   . (Join-Path $PSScriptRoot 'shared\paths.ps1')
-  $exe = Join-Path (Get-MindAtticApps) 'MindAttic.Launcher\MindAttic.Launcher.exe'
+  $exe = [IO.Path]::Combine((Get-MindAtticApps), 'MindAttic.Launcher\MindAttic.Launcher.exe')
   $menus = @(Get-CimInstance Win32_Process -Filter "Name='MindAttic.Launcher.exe'" | Where-Object {
     # Strip exactly the exe token (quoted or not) in one pass. Two chained -replace calls here
     # would strip the exe AND the first argument when the exe path was quoted, so a bare one-word
