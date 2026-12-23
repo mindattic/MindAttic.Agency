@@ -105,7 +105,10 @@ f) Startup bloat: `Win32_StartupCommand` (Run keys, Startup folders), non-Micros
    every change and how to undo it.
    **Permanent fixtures** (owner, MAT-T747): never list these as startup bloat and never disable them, whatever is
    approved in bulk: **Jellyfin** (Run value `JellyfinTray`, `Jellyfin.Windows.Tray.exe`, and the `jellyfin.exe`
-   server it starts). If a sweep finds one disabled (its `StartupApproved` value starts `03`), set it back to `02 00 00
+   server it starts), **Steam** (Run value `Steam`, `steam.exe` and its helpers), **DisplayFusion** (Run value
+   `DisplayFusion`, `DisplayFusion.exe`, service `DisplayFusionService`), **Sizer** (`sizer.exe`: Run value and Startup
+   shortcut `Sizer`) and **Logitech G HUB** (Run value `LGHUB`, Startup shortcut `Logitech G HUB`, `lghub*.exe` and its
+   services) (MAT-T750). If a sweep finds one disabled (its `StartupApproved` value starts `03`), set it back to `02 00 00
    00 00 00 00 00 00 00 00 00` and start it, and say so. A RAM sweep doesn't close them either.
 
 End with the top-consumers table and the re-run command, so a run after a reboot shows what grows
