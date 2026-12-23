@@ -114,7 +114,10 @@ def rel_in(root, path):
     except Exception:
         return None
 
-def git(root, *args, timeout=5, env=None):
+# The CLI hooks and commit-msg are allowed 300 s: a short limit here only switched the gate off on a busy PC (MAT-T804).
+GIT_SECS = 45
+
+def git(root, *args, timeout=GIT_SECS, env=None):
     r = subprocess.run(["git", "-C", str(root)] + list(args), capture_output=True, timeout=timeout, env=env)
     if r.returncode != 0:
         raise RuntimeError("git " + " ".join(args) + " failed")
@@ -194,6 +197,7 @@ def load_actor(sid, agent):
     return read_json(actor_path(sid, agent), None) or {"sid": sid, "agent": agent, "ticket": None, "strength": 0}
 
 def save_actor(a):
+    a.pop("ended", None)   # it is acting again: a resumed session, or a subagent sent another message
     a["seen"] = now()
     write_json(actor_path(a.get("sid"), a.get("agent")), a)
 
@@ -258,8 +262,9 @@ def touches(root):
         p = e.get("p")
         if not p:
             continue
-        if e.get("k") == "clear":
-            by[p] = [x for x in by.get(p, []) if float(x.get("at") or 0) > float(e.get("at") or 0)]
+        if e.get("k") == "clear":   # "own": only the committer's touches, the file still holds another agent's hunks
+            by[p] = [x for x in by.get(p, []) if float(x.get("at") or 0) > float(e.get("at") or 0)
+                     or (e.get("own") and actor_key(x.get("s"), x.get("a")) != actor_key(e.get("s"), e.get("a")))]
         elif e.get("k") == "touch":
             by.setdefault(p, []).append(e)
     return by
@@ -406,10 +411,26 @@ def strip_bodies(command):
 def segments(command):
     return [s.strip() for s in re.split(r"[;\n|]|&&|\|\|", strip_bodies(command)) if s.strip()]
 
+QUOTED_RX = re.compile(r"\"[^\"]*\"|'[^']*'")
+QUOTED_KEEP_RX = re.compile(r"(?:^|[\\/])(?:tickets|workflow|orchestrator|git)(?:\.exe)?$|^" + ID + r"$|\$\(", re.I)
+RUNS_TEXT_RX = re.compile(r"(?:\s-l?c|\s/c|\s-Command|\beval|\biex|\bInvoke-Expression)\s*$", re.I)
+
+def bare_text(command):
+    """The command with quoted text blanked, so a note or commit message that mentions `tickets ticket close X` isn't read as
+    running it. Kept: a quoted program path or ticket ID, text holding $(...), and text handed to a shell (-c, eval)."""
+    body = strip_bodies(command)
+    def blank(m):
+        inner = m.group(0)[1:-1]
+        if QUOTED_KEEP_RX.search(inner) or RUNS_TEXT_RX.search(body[:m.start()]):
+            return m.group(0)
+        return m.group(0)[0] + " " * len(inner) + m.group(0)[0]
+    return QUOTED_RX.sub(blank, body)
+
 TICKETS_CMD = r"(?:^|[\s&\"'(/\\])(?:tickets|workflow)(?:\.exe)?[\"']?\s+ticket\s+"
-CLOSE_RX = re.compile(TICKETS_CMD + r"close\s+(" + ID + r")", re.I)
-SURE_RX = re.compile(TICKETS_CMD + r"(?:working|close)\s+(" + ID + r")", re.I)
-GUESS_RX = re.compile(TICKETS_CMD + r"(?:show|note)\s+(" + ID + r")", re.I)
+OPTIONS = r"""(?:--[\w-]+(?:(?:=|\s+)(?:"[^"]*"|'[^']*'|[^\s"']+))?\s+)*["']?"""   # options may come before the ID
+CLOSE_RX = re.compile(TICKETS_CMD + r"close\s+" + OPTIONS + "(" + ID + r")", re.I)
+SURE_RX = re.compile(TICKETS_CMD + r"(?:working|close)\s+" + OPTIONS + "(" + ID + r")", re.I)
+GUESS_RX = re.compile(TICKETS_CMD + r"(?:show|note)\s+" + OPTIONS + "(" + ID + r")", re.I)
 GIT_COMMIT_RX = re.compile(r"(?:^|[\s&\"'(])git(?:\.exe)?[\"']?(?:\s+(?:-C\s+(?:\"[^\"]*\"|'[^']*'|\S+)|-c\s+\S+|--\S+))*\s+commit\b", re.I)
 SUBJECT_ID_RX = re.compile(r"\((" + ID + r")\)")
 MSG_ARG_RX = re.compile(r"""(?:^|\s)(?:-m|--message)(?:=|\s*)(?:"((?:[^"\\]|\\.)*)"|'([^']*)'|@'[^\S\n]*\n(.*?)\n'@|@"[^\S\n]*\n(.*?)\n"@)""", re.S)
@@ -624,7 +645,7 @@ def unpushed_trailers(root):
     out = {}
     for base in ("@{upstream}", "origin/main", "origin/master"):
         try:
-            text = git(root, "log", f"--format=%(trailers:key={MESH_TRAILER},valueonly)", f"{base}..HEAD", timeout=5)
+            text = git(root, "log", f"--format=%(trailers:key={MESH_TRAILER},valueonly)", f"{base}..HEAD")
         except Exception:
             continue
         for line in text.splitlines():
@@ -637,7 +658,7 @@ def unpushed_trailers(root):
 def push_guard(command, repos):
     """Why a `git push` is refused: one of the commits it sends is stamped with a mesh claim that has since moved on (another
     machine holds it, or its generation changed), or the mesh can't be asked about one. Closed tickets aren't checked."""
-    if not GIT_PUSH_RX.search(strip_bodies(command)) or mesh_override(command) or not mesh_configured():
+    if not GIT_PUSH_RX.search(bare_text(command)) or mesh_override(command) or not mesh_configured():
         return None
     for root in repos:
         for tid, stamps in list(unpushed_trailers(root).items())[:6]:
@@ -663,7 +684,7 @@ def push_guard(command, repos):
 def close_guard(command, sid, agent, me_actor, actors):
     if FORCE_CLOSE_RX.search(command):
         return None
-    for seg in segments(command):
+    for seg in segments(bare_text(command)):
         m = CLOSE_RX.search(seg)
         if not m:
             continue
@@ -701,11 +722,30 @@ def close_guard(command, sid, agent, me_actor, actors):
 
 EDIT_TOOLS = ("Edit", "Write", "MultiEdit", "NotebookEdit", "edit", "write_file", "replace")
 
+AGY_TOOLS = {"run_command": "Bash", "write_to_file": "Write", "replace_file_content": "Edit",
+             "multi_replace_file_content": "MultiEdit"}
+
+def agy_call(call):
+    """agy's toolCall {name, args} as a tool name and input in the shape the other CLIs send."""
+    args = dict(call.get("args")) if isinstance(call.get("args"), dict) else {}
+    if args.get("CommandLine"):
+        args.setdefault("command", args["CommandLine"])
+    if args.get("TargetFile"):
+        args.setdefault("file_path", args["TargetFile"])
+    name = str(call.get("name") or "")
+    return AGY_TOOLS.get(name, name), args
+
 def edit_target(tin):
     fp = first_str(tin.get("file_path"), tin.get("notebook_path"), tin.get("path"), tin.get("absolute_path"))
     root = repo_root(fp) if fp else None
     rel = rel_in(root, fp) if root else None
     return root, rel
+
+def is_clean(root, rel):
+    try:
+        return not git(root, "status", "--porcelain=v1", "--", rel).strip()
+    except Exception:
+        return False
 
 def record_touch(root, rel, sid, agent, a):
     tid = a.get("ticket") if int(a.get("strength") or 0) >= SURE else None
@@ -724,6 +764,17 @@ def read_only(command):
     """A call that only reads (or only runs git/tickets): no need to look for files it wrote."""
     segs = [s for s in segments(command) if not re.match(r"^(?:cd|pushd|popd|Set-Location)\b", s, re.I)]
     return bool(segs) and all(READ_ONLY_FIRST.match(s) for s in segs)
+
+def drop_marks(sid, agent=None):
+    """Removes the running-shell marks of an agent that has ended (every agent of the session without one): a call that was
+    denied or interrupted never gets the PostToolUse that removes its own."""
+    for f in STATE_DIR.glob("bash-*.json"):
+        o = read_json(f)
+        if isinstance(o, dict) and o.get("sid") == sid and (agent is None or o.get("agent") == agent):
+            try:
+                f.unlink()
+            except Exception:
+                pass
 
 def attribute_shell(data, sid, agent, a, actors):
     mark = bash_mark(data)
@@ -744,15 +795,16 @@ def attribute_shell(data, sid, agent, a, actors):
             o = read_json(f)
             # A mark older than half an hour is a call whose PostToolUse never came (interrupted): not running now.
             if o and actor_key(o.get("sid"), o.get("agent")) != actor_key(sid, agent) and end - float(o.get("start") or 0) <= 1800:
-                others.append(float(o.get("start") or 0))
+                others.append((float(o.get("start") or 0), {str(Path(r)).lower() for r in (o.get("repos") or [])}))
     except Exception:
         pass
     for root in [Path(r) for r in (m.get("repos") or [])]:
         try:
-            dirty = zlist(git(root, "status", "--porcelain=v1", "-z", "-unormal", timeout=4))
+            dirty = zlist(git(root, "status", "--porcelain=v1", "-z", "-uall"))
         except Exception:
             continue
         log = touches(root)
+        here = [t for t, repos in others if str(root).lower() in repos]   # a call in some other repo can't have written this
         events, i = [], 0
         while i < len(dirty):
             entry = dirty[i]
@@ -768,7 +820,7 @@ def attribute_shell(data, sid, agent, a, actors):
                 continue   # deleted: no mtime to place it by
             if not (start - 2 <= mt <= end + 2):
                 continue
-            if any(s <= mt + 2 for s in others):
+            if any(s <= mt + 2 for s in here):
                 continue   # another agent's shell call ran then too: can't tell whose it is
             if any(actor_key(e.get("s"), e.get("a")) != actor_key(sid, agent) and abs(float(e.get("at") or 0) - mt) <= 3
                    for e in log.get(rel, [])):
@@ -798,13 +850,33 @@ def current_branch(root):
     except Exception:
         return None
 
-def rewrite_reason(command, branch_of=lambda: None):
-    """What a command does that rewrites the worktree or moves HEAD apart from the index, or None. branch_of() names the
-    checked-out branch (for update-ref refs/heads/<current>)."""
+def segment_roots(command, cwd):
+    """For each of the command's segments, the repo a git call there works in: its own -C, else the last cd, else cwd.
+    False: in no repo; None: can't tell (a variable in the path)."""
+    def under(base, d):
+        d = native(d)
+        if base is None or re.search(r"[$`%]", d):
+            return None if not Path(d).is_absolute() or re.search(r"[$`%]", d) else Path(d)
+        return Path(d) if Path(d).is_absolute() else base / d
+    cur, out = (Path(native(cwd)) if cwd else None), []
+    for seg in segments(quiet_quotes(command)):
+        m = re.match(r"^(?:cd|pushd|Set-Location|sl)\s+(?:-LiteralPath\s+|-Path\s+|/d\s+)?(\"[^\"]+\"|'[^']+'|\S+)", seg, re.I)
+        if m:
+            cur = under(cur, m.group(1))
+        at = cur
+        g = GIT_SEG_RX.match(seg)
+        for c in re.findall(r"\s-C\s+(\"[^\"]*\"|'[^']*'|\S+)", g.group(1)) if g else []:
+            at = under(at, c)
+        out.append(None if at is None or (g and re.search(r"--(?:git-dir|work-tree)", g.group(1))) else (repo_root(at) or False))
+    return out
+
+def rewrite_reasons(command, branch_of=lambda i: None):
+    """Yields (segment number, what it does) for each part of a command that rewrites the worktree or moves HEAD apart from the
+    index. branch_of(i) names the branch checked out where segment i runs (for update-ref refs/heads/<current>)."""
     segs = segments(quiet_quotes(command))
     index_set = False
     tree_made = False
-    for seg in segs:
+    for i, seg in enumerate(segs):
         if INDEX_ENV_RX.search(seg) and not GIT_SEG_RX.match(seg):
             index_set = True   # PowerShell: $env:GIT_INDEX_FILE='...'; git read-tree ...
         m = GIT_SEG_RX.match(seg)
@@ -816,28 +888,27 @@ def rewrite_reason(command, branch_of=lambda: None):
         pos = [w for w in words if not w.startswith("-")]
         if sub == "stash":
             if not pos or pos[0].lower() not in ("list", "show"):
-                return "git stash (rewrites the worktree and index)"
+                yield i, "git stash (rewrites the worktree and index)"
         elif sub == "reset":
             if any(w in ("--hard", "--merge", "--keep") for w in words):
-                return "git reset " + next(w for w in words if w in ("--hard", "--merge", "--keep"))
+                yield i, "git reset " + next(w for w in words if w in ("--hard", "--merge", "--keep"))
         elif sub == "read-tree":
             own_index = index_set or bool(INDEX_ENV_RX.search(seg[:m.start(2)]))
             if not own_index or any(w == "-u" or (w.startswith("-") and not w.startswith("--") and "u" in w) for w in words):
-                return "git read-tree on the shared index"
+                yield i, "git read-tree on the shared index"
         elif sub == "checkout-index":
-            return "git checkout-index (writes the worktree)"
+            yield i, "git checkout-index (writes the worktree)"
         elif sub == "symbolic-ref":
             if (pos and pos[0].upper() == "HEAD") and (len(pos) > 1 or any(w in ("-d", "--delete") for w in words)):
-                return "git symbolic-ref HEAD (moves HEAD)"
+                yield i, "git symbolic-ref HEAD (moves HEAD)"
         elif sub == "commit-tree":
             tree_made = True
         elif sub == "update-ref":
             ref = pos[0] if pos else ""
-            if ref.upper() == "HEAD" or (ref.startswith("refs/heads/") and ref == "refs/heads/" + (branch_of() or "")):
-                return f"git update-ref {ref} (moves HEAD without the index)"
+            if ref.upper() == "HEAD" or (ref.startswith("refs/heads/") and ref == "refs/heads/" + (branch_of(i) or "")):
+                yield i, f"git update-ref {ref} (moves HEAD without the index)"
             if tree_made and ref.startswith("refs/heads/"):
-                return f"git commit-tree then update-ref {ref}"
-    return None
+                yield i, f"git commit-tree then update-ref {ref}"
 
 def live_in_checkout(root, me, my_ticket, actors):
     """Other agents live in this checkout: their uncommitted touches (same liveness as foreign_live) or a shell call of theirs
@@ -866,14 +937,16 @@ def live_in_checkout(root, me, my_ticket, actors):
         pass
     return out
 
-def rewrite_guard(command, repos, me, my_ticket, actors):
+def rewrite_guard(command, repos, me, my_ticket, actors, cwd=None):
     if rewrite_ok(command) or not repos:
         return None
     try:
-        what = rewrite_reason(command, lambda: current_branch(repos[0]))
-        if not what:
-            return None
-        for root in repos:
+        at = segment_roots(command, cwd)
+        def targets(i):
+            t = at[i] if i < len(at) else None
+            return repos if t is None else [t] if t else []   # can't tell which: check every repo the command names
+        for root, what in [(t, w) for i, w in rewrite_reasons(command, lambda i: current_branch((targets(i) or repos)[0]))
+                           for t in targets(i)]:
             others = live_in_checkout(root, me, my_ticket, actors)
             if others:
                 _, a, tid = others[0]
@@ -933,7 +1006,9 @@ def handle(data, provider="claude", event_arg=None):
             pend = read_json(sp, []) or []
             pend = [p for p in pend if now() - float(p.get("at") or 0) <= 300]
             if pend:
-                learn_ticket(a, pend.pop(0).get("ticket"), LIKELY)
+                kind = str(data.get("agent_type") or data.get("agentType") or "").strip().lower()
+                i = next((i for i, p in enumerate(pend) if kind and p.get("kind") == kind), 0)
+                learn_ticket(a, pend.pop(i).get("ticket"), LIKELY)
                 write_json(sp, pend)
         save_actor(a)
         return None
@@ -944,15 +1019,20 @@ def handle(data, provider="claude", event_arg=None):
                 if isinstance(x, dict):
                     x["ended"], x["ticket"], x["strength"] = now(), None, 0
                     write_json(f, x)
+            drop_marks(sid)
         else:
             a = load_actor(sid, agent)
             a["ended"], a["ticket"], a["strength"] = now(), None, 0
             write_json(actor_path(sid, agent), a)
+            if agent:
+                drop_marks(sid, agent)
         sweep()
         return None
     tool = data.get("tool_name") or ""
     tin = data.get("tool_input") if isinstance(data.get("tool_input"), dict) else {}
-    cwd = first_str(data.get("cwd"), data.get("workspaceRoot"), os.getcwd())
+    if not tool and isinstance(data.get("toolCall"), dict):
+        tool, tin = agy_call(data["toolCall"])
+    cwd = first_str(tin.get("Cwd"), data.get("cwd"), data.get("workspaceRoot"), os.getcwd())
     a = load_actor(sid, agent)
     me = actor_key(sid, agent)
 
@@ -987,12 +1067,11 @@ def handle(data, provider="claude", event_arg=None):
                             "`tickets ticket split <ID> --task \"...\"` / `tickets ticket new --parent <ID> --level task`) "
                             "and hand the subagent one task ID. Read-only roles (Explore, planner, reviewer, researcher) "
                             "may take a container.")
-        if ids:
-            p = STATE_DIR / f"spawn-{safe(sid)}.json"
-            with locked(p):
-                pend = [x for x in (read_json(p, []) or []) if now() - float(x.get("at") or 0) <= 300]
-                pend.append({"ticket": ids[0], "at": now()})
-                write_json(p, pend)
+        p = STATE_DIR / f"spawn-{safe(sid)}.json"
+        with locked(p):   # one without a ticket is queued too, or the next subagent to start would get its neighbour's
+            pend = [x for x in (read_json(p, []) or []) if now() - float(x.get("at") or 0) <= 300]
+            pend.append({"ticket": ids[0] if ids else None, "kind": kind or "general-purpose", "at": now()})
+            write_json(p, pend)
         save_actor(a)
         return None
 
@@ -1002,6 +1081,9 @@ def handle(data, provider="claude", event_arg=None):
         if root and rel:
             actors = all_actors()
             others = foreign_live(root, rel, me, a.get("ticket"), actors)
+            if others and is_clean(root, rel):   # that agent undid its change: nothing of it is left to protect
+                append_events(root, [{"k": "clear", "p": rel, "s": sid, "a": agent, "at": now()}])
+                others = []
             if provider == "agy":
                 record_touch(root, rel, sid, agent, a)   # agy wires PreToolUse only: no later event to record it on
             if others:
@@ -1023,27 +1105,29 @@ def handle(data, provider="claude", event_arg=None):
     if reason:
         save_actor(a)
         return deny(provider, event, reason)
-    for m in SURE_RX.finditer(strip_bodies(command)):
+    bare = bare_text(command)
+    for m in SURE_RX.finditer(bare):
         learn_ticket(a, m.group(1).upper(), SURE)
-    for m in GUESS_RX.finditer(strip_bodies(command)):
+    for m in GUESS_RX.finditer(bare):
         learn_ticket(a, m.group(1).upper(), GUESS)
-    for m in CLAIM_CMD_RX.finditer(strip_bodies(command)):
+    for m in CLAIM_CMD_RX.finditer(bare):
         drop_own_claims(sid, m.group(1).upper() if m.group(1) else None)   # a fresh claim: its generation is learned anew
     repos = repos_named(command, cwd)
-    reason = push_guard(command, repos) or rewrite_guard(command, repos, me, a.get("ticket"), actors)
+    reason = push_guard(command, repos) or rewrite_guard(command, repos, me, a.get("ticket"), actors, cwd)
     if reason:
         save_actor(a)
         return deny(provider, event, reason)
-    if GIT_COMMIT_RX.search(strip_bodies(command)):
+    if GIT_COMMIT_RX.search(bare):
         tid = commit_subject_id(command)
         learn_ticket(a, tid, SURE)
         p = STATE_DIR / f"commit-{safe(sid)}.json"
-        marks = [x for x in (read_json(p, []) or []) if now() - float(x.get("at") or 0) <= MARKER_SECS]
-        marks.append({"agent": agent, "ticket": tid, "repos": [str(r) for r in repos], "at": now()})
-        write_json(p, marks[-20:])
+        with locked(p):
+            marks = [x for x in (read_json(p, []) or []) if now() - float(x.get("at") or 0) <= MARKER_SECS]
+            marks.append({"agent": agent, "ticket": tid, "repos": [str(r) for r in repos], "at": now()})
+            write_json(p, marks[-20:])
     save_actor(a)
     mark = bash_mark(data)
-    if mark and repos:
+    if mark and repos and provider != "agy":   # agy has no PostToolUse to remove it
         write_json(mark, {"sid": sid, "agent": agent, "start": now(), "command": command[:4000],
                           "repos": [str(r) for r in repos]})
     return None
@@ -1065,6 +1149,10 @@ def commit_msg(msgfile):
     root = Path(git(os.getcwd(), "rev-parse", "--show-toplevel").strip())
     try:
         committed = zlist(git(root, "diff", "--cached", "--name-only", "-z", "HEAD"))
+    except subprocess.TimeoutExpired:
+        sys.stderr.write(f"COMMIT GATE (MAT-T804) warning: git took over {GIT_SECS} s to list this commit's files, so other "
+                         "agents' work was not checked. Look over what it took: git show --stat\n")
+        return 0
     except Exception:
         return 0   # first commit, or no HEAD: nothing to protect yet
     idx = os.environ.get("GIT_INDEX_FILE") or ".git/index"
@@ -1197,7 +1285,8 @@ def commit_msg(msgfile):
 
     try:
         t = now()
-        append_events(root, [{"k": "clear", "p": p, "s": sid, "a": agent, "t": ticket, "at": t} for p in committed])
+        append_events(root, [{"k": "clear", "p": p, "s": sid, "a": agent, "t": ticket, "at": t,
+                               **({"own": 1} if p in unstaged else {})} for p in committed])
     except Exception:
         pass
     return 0
@@ -1206,7 +1295,9 @@ def main():
     if len(sys.argv) > 2 and sys.argv[1] == "git-commit-msg":
         try:
             return commit_msg(sys.argv[2])
-        except Exception:
+        except Exception as e:
+            sys.stderr.write(f"COMMIT GATE (MAT-T804) warning: the shared-checkout check didn't run ({type(e).__name__}); "
+                             "committing anyway.\n")
             return 0   # fail open
     try:
         raw = sys.stdin.buffer.read().decode("utf-8", errors="replace")

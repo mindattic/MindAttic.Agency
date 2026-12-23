@@ -491,12 +491,14 @@ manual `git commit`):
 
 - **As a CLI hook** (wired by `install-hooks.ps1`): it records which agent (session plus subagent id) modified which
   path and for which ticket. Edit, Write, MultiEdit and NotebookEdit record their file. A shell call records the dirty
-  files whose mtime falls inside its run. It learns an agent's ticket from `tickets ticket working|close <ID>` and from
+  files whose mtime falls inside its run, unless another agent's shell call ran in that same repo at the time. It learns an agent's ticket from `tickets ticket working|close <ID>` and from
   `git commit ... (<ID>)`, which it trusts, then from the Agent prompt that spawned it, then from
   `tickets ticket show|note <ID>`. It warns, but doesn't refuse, before an edit to a file another live ticket is
   mid-work in. It **refuses `tickets ticket close <ID>`** from a session that doesn't hold the claim (`ticket_work`).
   It also refuses a close while another live subagent works that ticket and this one works a different one. A ticket
-  nobody claimed (manual work) closes freely.
+  nobody claimed (manual work) closes freely. Text in quotes (a note, a commit message) is never read as a command. The
+  guard on stash, hard reset and moving HEAD looks at the repo the git call works in, not at the CLI's own folder. An edit
+  to a file that is clean again forgets the undone changes recorded on it (MAT-T804).
 - **In git's `commit-msg` hook** (`shared/hooks/commit-msg`, after the ticket-ID check): it sees exactly the paths
   being committed. It **refuses a commit that carries uncommitted changes another agent made for a different, live
   ticket**, meaning one still open and either claimed or worked by an agent seen in the last 3 hours. It **refuses a
@@ -510,7 +512,7 @@ manual `git commit`):
   to close that ticket. `MINDATTIC_COMMIT_GATE=off` turns the gate off. Use the overrides only for those cases, never
   to get past a refusal you don't understand.
 - **It fails open.** Any error allows the call or the commit. With no other live agent in the checkout it refuses
-  nothing, so a solo user is never blocked. Its state lives in `~/.claude/session-context/commit-gate/`.
+  nothing, so a solo user is never blocked. A commit whose check couldn't run says so (MAT-T804). Its state lives in `~/.claude/session-context/commit-gate/`.
 - **Mesh fencing (M.ORCH-T2632).** In a mesh it stamps `Mesh-Claim: <ID> gen <n>` into the trailers of a commit for a
   mesh-claimed ticket, and refuses a commit, push or close whose claim generation moved on since this session first saw
   it (the lease lapsed and was granted again) or that another machine now holds. For a mesh-claimed ticket a mesh check
