@@ -14,7 +14,7 @@ BeforeAll {
     }
 
     function Save-Handoff([string]$Repo, [string]$Registry, [string]$Task) {
-        $json = Invoke-Runner @('save', '-RepoRoot', $Repo, '-RegistryRoot', $Registry, '-Task', $Task, '-Decisions', 'd1', '-State', 's1', '-Next', 'n1', '-Json')
+        $json = Invoke-Runner @('save', '-RepoRoot', $Repo, '-RegistryRoot', $Registry, '-Task', $Task, '-Decisions', 'd1', '-State', 's1', '-Next', 'n1', '-NoTickets', '-Json')
         if ($script:LastExit -ne 0) { throw "save exited $script:LastExit`n$json" }
         return ($json | ConvertFrom-Json)
     }
@@ -60,7 +60,7 @@ Describe 'quicksave shareable code' {
         New-Item -ItemType Directory -Path $script:Registry -Force | Out-Null
         Set-Content (Join-Path $script:Registry 'lively-oxen.json') '{"code":"lively-oxen","task":"taken"}'
 
-        $saveArgs = @('save', '-RepoRoot', $script:RepoA, '-RegistryRoot', $script:Registry, '-Task', 't', '-Next', 'n', '-Json')
+        $saveArgs = @('save', '-RepoRoot', $script:RepoA, '-RegistryRoot', $script:Registry, '-Task', 't', '-Next', 'n', '-NoTickets', '-Json')
         $out = & $script:Pwsh -NoProfile -ExecutionPolicy Bypass -File (Join-Path $tiny 'prose-agent.ps1') @saveArgs
         $LASTEXITCODE | Should -Be 0
         (($out -join "`n") | ConvertFrom-Json).code | Should -Be 'lively-yaks'
@@ -166,23 +166,26 @@ Describe 'handoff alias (MAT-T110)' {
         $a = Save-Handoff $script:RepoA $script:Registry 'first'
         $b = Save-Handoff $script:RepoB $script:Registry 'second'
         $null = Invoke-Runner @('alias', '-Type', 'handoff', '-Code', $a.code, '-Alias', 'SAME', '-RegistryRoot', $script:Registry)
-        { Invoke-Runner @('alias', '-Type', 'handoff', '-Code', $b.code, '-Alias', 'same', '-RegistryRoot', $script:Registry) } | Should -Throw
+        $null = Invoke-Runner @('alias', '-Type', 'handoff', '-Code', $b.code, '-Alias', 'same', '-RegistryRoot', $script:Registry)
+        $script:LastExit | Should -Not -Be 0
     }
 
     It 'refuses an unsupported type' {
         $saved = Save-Handoff $script:RepoA $script:Registry 'typed'
-        { Invoke-Runner @('alias', '-Type', 'ticket', '-Code', $saved.code, '-Alias', 'X', '-RegistryRoot', $script:Registry) } | Should -Throw
+        $null = Invoke-Runner @('alias', '-Type', 'ticket', '-Code', $saved.code, '-Alias', 'X', '-RegistryRoot', $script:Registry)
+        $script:LastExit | Should -Not -Be 0
     }
 
     It 'refuses a code with no pending handoff' {
-        { Invoke-Runner @('alias', '-Type', 'handoff', '-Code', 'nonexistent-yetis', '-Alias', 'X', '-RegistryRoot', $script:Registry) } | Should -Throw
+        $null = Invoke-Runner @('alias', '-Type', 'handoff', '-Code', 'nonexistent-yetis', '-Alias', 'X', '-RegistryRoot', $script:Registry)
+        $script:LastExit | Should -Not -Be 0
     }
 
-    It 'clears a nickname when -Alias is blank, freeing it for reuse' {
+    It 'clears a nickname when -Alias is left out, freeing it for reuse' {
         $a = Save-Handoff $script:RepoA $script:Registry 'cleared'
         $b = Save-Handoff $script:RepoB $script:Registry 'reused'
         $null = Invoke-Runner @('alias', '-Type', 'handoff', '-Code', $a.code, '-Alias', 'REUSE', '-RegistryRoot', $script:Registry)
-        $null = Invoke-Runner @('alias', '-Type', 'handoff', '-Code', $a.code, '-Alias', '', '-RegistryRoot', $script:Registry)
+        $null = Invoke-Runner @('alias', '-Type', 'handoff', '-Code', $a.code, '-RegistryRoot', $script:Registry)
         $out = Invoke-Runner @('alias', '-Type', 'handoff', '-Code', $b.code, '-Alias', 'REUSE', '-RegistryRoot', $script:Registry, '-Json')
         $script:LastExit | Should -Be 0
         ($out | ConvertFrom-Json).alias | Should -Be 'REUSE'

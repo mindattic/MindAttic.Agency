@@ -230,6 +230,20 @@ function Get-Queue {
   $out = @(); foreach ($e in ($raw | ConvertFrom-Json)) { $out += $e }; return $out
 }
 
+function Enter-RepoLock {
+  # One writer at a time per repo's .agent folder, across processes and logins: the queue and the save that drains it are
+  # read-modify-write (MAT-T808). The caller releases it in a finally; a holder that died leaves it abandoned, which is ours.
+  $full = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($stateDir).TrimEnd('\').ToLowerInvariant()
+  $sha = [Security.Cryptography.SHA256]::Create()
+  try { $hash = [BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($full))) -replace '-', '' } finally { $sha.Dispose() }
+  $mutex = New-Object System.Threading.Mutex $false, "Global\MindAttic.prose-agent.$hash"
+  try { $got = $mutex.WaitOne([TimeSpan]::FromMinutes(1)) } catch [System.Threading.AbandonedMutexException] { $got = $true }
+  if (-not $got) { $mutex.Dispose(); throw "Another process has held the handoff lock on $stateDir for a minute; try again." }
+  return $mutex
+}
+
+function Exit-RepoLock($mutex) { $mutex.ReleaseMutex(); $mutex.Dispose() }
+
 function Invoke-ProseCli([string[]]$cliArgs) {
   # Let the native call's own stdout stream through untouched (every caller relays it with
   # `| Write-Output`, MAT-T76); $LASTEXITCODE is left set by it for the caller to read directly,
@@ -267,28 +281,31 @@ switch ($Command) {
       }
     }
     New-Item -ItemType Directory -Path $stateDir -Force | Out-Null
-    $queued = @(Get-Queue)
-    $savedBy = if ($env:CLAUDE_CONFIG_DIR) { Split-Path -Leaf $env:CLAUDE_CONFIG_DIR } else { $env:USERNAME }
-    $updatedAt = [DateTime]::UtcNow.ToString('o')
-    $repoInfo = Get-RepoInfo $RepoRoot
-    # Claim the shareable code first (it's written into the registry atomically), then record the
-    # same handoff, code included, as this repo's local save.
-    $registered = [ordered]@{ protocolVersion='1.3'; updatedAt=$updatedAt; savedBy=$savedBy; repo=$repoInfo; tickets=$savedTickets; task=$Task; decisions=([string]$Decisions); state=([string]$State); next=$Next; queued=$queued; universe=$Universe }
-    $newCode = New-HandoffCode $registered
-    $payload = [ordered]@{ protocolVersion='1.3'; code=$newCode; updatedAt=$updatedAt; savedBy=$savedBy; repo=$repoInfo; tickets=$savedTickets; task=$Task; decisions=([string]$Decisions); state=([string]$State); next=$Next; queued=$queued; universe=$Universe }
-    # The new save is claimed and written in full before the prior one moves (MAT-T602): if either fails, the prior save is
-    # still the live one and the claimed code is given back, instead of no live handoff or a registry entry with none.
-    $pending = "$sessionPath.new"
-    try { $payload | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $pending -Encoding UTF8 }
-    catch {
-      Remove-Item -LiteralPath $pending -ErrorAction SilentlyContinue
-      Remove-Item -LiteralPath (Join-Path $RegistryRoot "$newCode.json") -ErrorAction SilentlyContinue
-      throw
-    }
-    # Never overwrite: archive the unconsumed prior save first (shift .NNN up, file it as .001).
-    if (Test-Path -LiteralPath $sessionPath) { Move-ToArchive $sessionPath }
-    Move-Item -LiteralPath $pending -Destination $sessionPath -Force
-    if ($queued.Count -gt 0) { Move-ToArchive $queuePath }
+    $lock = Enter-RepoLock
+    try {
+      $queued = @(Get-Queue)
+      $savedBy = if ($env:CLAUDE_CONFIG_DIR) { Split-Path -Leaf $env:CLAUDE_CONFIG_DIR } else { $env:USERNAME }
+      $updatedAt = [DateTime]::UtcNow.ToString('o')
+      $repoInfo = Get-RepoInfo $RepoRoot
+      # Claim the shareable code first (it's written into the registry atomically), then record the
+      # same handoff, code included, as this repo's local save.
+      $registered = [ordered]@{ protocolVersion='1.3'; updatedAt=$updatedAt; savedBy=$savedBy; repo=$repoInfo; tickets=$savedTickets; task=$Task; decisions=([string]$Decisions); state=([string]$State); next=$Next; queued=$queued; universe=$Universe }
+      $newCode = New-HandoffCode $registered
+      $payload = [ordered]@{ protocolVersion='1.3'; code=$newCode; updatedAt=$updatedAt; savedBy=$savedBy; repo=$repoInfo; tickets=$savedTickets; task=$Task; decisions=([string]$Decisions); state=([string]$State); next=$Next; queued=$queued; universe=$Universe }
+      # The new save is claimed and written in full before the prior one moves (MAT-T602): if either fails, the prior save is
+      # still the live one and the claimed code is given back, instead of no live handoff or a registry entry with none.
+      $pending = "$sessionPath.$PID.new"
+      try { $payload | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $pending -Encoding UTF8 }
+      catch {
+        Remove-Item -LiteralPath $pending -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath (Join-Path $RegistryRoot "$newCode.json") -ErrorAction SilentlyContinue
+        throw
+      }
+      # Never overwrite: archive the unconsumed prior save first (shift .NNN up, file it as .001).
+      if (Test-Path -LiteralPath $sessionPath) { Move-ToArchive $sessionPath }
+      Move-Item -LiteralPath $pending -Destination $sessionPath -Force
+      if ($queued.Count -gt 0) { Move-ToArchive $queuePath }
+    } finally { Exit-RepoLock $lock }
     $ticketNote = if ($savedTickets.Count -gt 0) { $savedTickets -join ', ' } else { 'none (-NoTickets)' }
     if ($Json) { $payload | ConvertTo-Json -Depth 8 } else { "Portable MindAttic handoff saved: $sessionPath`nHandoff code: $newCode  (quickload $newCode from any login's CLI)`nTickets: $ticketNote" }; exit 0
   }
@@ -445,24 +462,28 @@ switch ($Command) {
   }
   'queue' {
     # queue -Item "<text>"  add a bookmark · queue -List  show pending · queue -Drain  archive (after a save consumed them)
-    $q = @(Get-Queue)
-    if (-not [string]::IsNullOrWhiteSpace($Item)) {
-      New-Item -ItemType Directory -Path $stateDir -Force | Out-Null
-      $next = 1; if ($q.Count -gt 0) { $next = ([int](($q | Measure-Object -Property id -Maximum).Maximum)) + 1 }
-      $entry = [ordered]@{ id=$next; addedAt=[DateTime]::UtcNow.ToString('o'); item=$Item }
-      $q += [pscustomobject]$entry
-      ConvertTo-Json -InputObject @($q) -Depth 6 | Set-Content -LiteralPath $queuePath -Encoding UTF8
-      if ($Json) { ConvertTo-Json -InputObject $entry } else { "Queued [$next] $Item  ($($q.Count) pending)" }
+    $lock = Enter-RepoLock
+    try {
+      $q = @(Get-Queue)
+      if (-not [string]::IsNullOrWhiteSpace($Item)) {
+        New-Item -ItemType Directory -Path $stateDir -Force | Out-Null
+        $next = 1; if ($q.Count -gt 0) { $next = ([int](($q | Measure-Object -Property id -Maximum).Maximum)) + 1 }
+        $entry = [ordered]@{ id=$next; addedAt=[DateTime]::UtcNow.ToString('o'); item=$Item }
+        $q += [pscustomobject]$entry
+        ConvertTo-Json -InputObject @($q) -Depth 6 | Set-Content -LiteralPath "$queuePath.$PID.new" -Encoding UTF8
+        Move-Item -LiteralPath "$queuePath.$PID.new" -Destination $queuePath -Force
+        if ($Json) { ConvertTo-Json -InputObject $entry } else { "Queued [$next] $Item  ($($q.Count) pending)" }
+        exit 0
+      }
+      if ($Drain) {
+        if ($q.Count -eq 0) { if ($Json) { '{"status":"empty"}' } else { 'Queue already empty.' }; exit 0 }
+        Move-ToArchive $queuePath
+        if ($Json) { ConvertTo-Json -InputObject @{ drained=$q.Count } } else { "Drained $($q.Count) queued item(s) into the archive." }
+        exit 0
+      }
+      if ($Json) { ConvertTo-Json -InputObject @($q) -Depth 6 } elseif ($q.Count -eq 0) { 'Queue is empty.' } else { foreach ($e in $q) { "[$($e.id)] $($e.item)" } }
       exit 0
-    }
-    if ($Drain) {
-      if ($q.Count -eq 0) { if ($Json) { '{"status":"empty"}' } else { 'Queue already empty.' }; exit 0 }
-      Move-ToArchive $queuePath
-      if ($Json) { ConvertTo-Json -InputObject @{ drained=$q.Count } } else { "Drained $($q.Count) queued item(s) into the archive." }
-      exit 0
-    }
-    if ($Json) { ConvertTo-Json -InputObject @($q) -Depth 6 } elseif ($q.Count -eq 0) { 'Queue is empty.' } else { foreach ($e in $q) { "[$($e.id)] $($e.item)" } }
-    exit 0
+    } finally { Exit-RepoLock $lock }
   }
   'progress' {
     # Outside Prose, progress means subagent progress (the global /progress); Prose keeps its strand dashboard.
