@@ -1,7 +1,7 @@
 ﻿{
     "standard":  "MindAttic Agent Standard",
     "protocolVersion":  "1.0",
-    "generatedAt":  "2026-12-20T06:32:40.3440892Z",
+    "generatedAt":  "2026-12-23T07:31:34.4706446Z",
     "items":  [
                   {
                       "scope":  "project",
@@ -177,6 +177,27 @@
                       "kind":  "instructions",
                       "name":  "CLAUDE",
                       "path":  "Hardware.Claudia\\CLAUDE.md"
+                  },
+                  {
+                      "scope":  "project",
+                      "project":  "Hyperspace",
+                      "kind":  "command",
+                      "name":  "quickload",
+                      "path":  "Hyperspace\\.claude\\commands\\quickload.md"
+                  },
+                  {
+                      "scope":  "project",
+                      "project":  "Hyperspace",
+                      "kind":  "command",
+                      "name":  "quicksave",
+                      "path":  "Hyperspace\\.claude\\commands\\quicksave.md"
+                  },
+                  {
+                      "scope":  "project",
+                      "project":  "Hyperspace",
+                      "kind":  "hook",
+                      "name":  "quickload-on-do",
+                      "path":  "Hyperspace\\.claude\\hooks\\quickload-on-do.ps1"
                   },
                   {
                       "scope":  "project",
@@ -418,6 +439,62 @@
                   },
                   {
                       "scope":  "project",
+                      "project":  "mindattic.com",
+                      "kind":  "command",
+                      "name":  "deploy",
+                      "path":  "mindattic.com\\.claude\\commands\\deploy.md"
+                  },
+                  {
+                      "scope":  "project",
+                      "project":  "mindattic.com",
+                      "kind":  "skill",
+                      "name":  "commit",
+                      "path":  "mindattic.com\\.claude\\skills\\commit\\SKILL.md"
+                  },
+                  {
+                      "scope":  "project",
+                      "project":  "mindattic.com",
+                      "kind":  "skill",
+                      "name":  "discard",
+                      "path":  "mindattic.com\\.claude\\skills\\discard\\SKILL.md"
+                  },
+                  {
+                      "scope":  "project",
+                      "project":  "mindattic.com",
+                      "kind":  "skill",
+                      "name":  "revert",
+                      "path":  "mindattic.com\\.claude\\skills\\revert\\SKILL.md"
+                  },
+                  {
+                      "scope":  "project",
+                      "project":  "mindattic.com",
+                      "kind":  "skill",
+                      "name":  "run",
+                      "path":  "mindattic.com\\.claude\\skills\\run\\SKILL.md"
+                  },
+                  {
+                      "scope":  "project",
+                      "project":  "mindattic.com",
+                      "kind":  "hook",
+                      "name":  "inject-digest",
+                      "path":  "mindattic.com\\.claude\\hooks\\inject-digest.ps1"
+                  },
+                  {
+                      "scope":  "project",
+                      "project":  "mindattic.com",
+                      "kind":  "hook",
+                      "name":  "quickload-on-do",
+                      "path":  "mindattic.com\\.claude\\hooks\\quickload-on-do.ps1"
+                  },
+                  {
+                      "scope":  "project",
+                      "project":  "mindattic.com",
+                      "kind":  "instructions",
+                      "name":  "CLAUDE",
+                      "path":  "mindattic.com\\CLAUDE.md"
+                  },
+                  {
+                      "scope":  "project",
                       "project":  "MindAttic.Components",
                       "kind":  "instructions",
                       "name":  "CLAUDE",
@@ -600,6 +677,62 @@
                   },
                   {
                       "scope":  "project",
+                      "project":  "mindatticcares.com",
+                      "kind":  "command",
+                      "name":  "deploy",
+                      "path":  "mindatticcares.com\\.claude\\commands\\deploy.md"
+                  },
+                  {
+                      "scope":  "project",
+                      "project":  "mindatticcares.com",
+                      "kind":  "skill",
+                      "name":  "commit",
+                      "path":  "mindatticcares.com\\.claude\\skills\\commit\\SKILL.md"
+                  },
+                  {
+                      "scope":  "project",
+                      "project":  "mindatticcares.com",
+                      "kind":  "skill",
+                      "name":  "discard",
+                      "path":  "mindatticcares.com\\.claude\\skills\\discard\\SKILL.md"
+                  },
+                  {
+                      "scope":  "project",
+                      "project":  "mindatticcares.com",
+                      "kind":  "skill",
+                      "name":  "revert",
+                      "path":  "mindatticcares.com\\.claude\\skills\\revert\\SKILL.md"
+                  },
+                  {
+                      "scope":  "project",
+                      "project":  "mindatticcares.com",
+                      "kind":  "skill",
+                      "name":  "run",
+                      "path":  "mindatticcares.com\\.claude\\skills\\run\\SKILL.md"
+                  },
+                  {
+                      "scope":  "project",
+                      "project":  "mindatticcares.com",
+                      "kind":  "hook",
+                      "name":  "inject-digest",
+                      "path":  "mindatticcares.com\\.claude\\hooks\\inject-digest.ps1"
+                  },
+                  {
+                      "scope":  "project",
+                      "project":  "mindatticcares.com",
+                      "kind":  "hook",
+                      "name":  "quickload-on-do",
+                      "path":  "mindatticcares.com\\.claude\\hooks\\quickload-on-do.ps1"
+                  },
+                  {
+                      "scope":  "project",
+                      "project":  "mindatticcares.com",
+                      "kind":  "instructions",
+                      "name":  "CLAUDE",
+                      "path":  "mindatticcares.com\\CLAUDE.md"
+                  },
+                  {
+                      "scope":  "project",
                       "project":  "MindPuck.Unity",
                       "kind":  "instructions",
                       "name":  "CLAUDE",
@@ -646,13 +779,6 @@
                       "kind":  "command",
                       "name":  "publish",
                       "path":  "Mods.GTFO.EZ.AbsurdMoves\\.claude\\commands\\publish.md"
-                  },
-                  {
-                      "scope":  "project",
-                      "project":  "Mods.GTFO.EZ.AbsurdWeapons",
-                      "kind":  "command",
-                      "name":  "publish",
-                      "path":  "Mods.GTFO.EZ.AbsurdWeapons\\.claude\\commands\\publish.md"
                   },
                   {
                       "scope":  "project",
@@ -877,6 +1003,69 @@
                       "kind":  "instructions",
                       "name":  "CLAUDE",
                       "path":  "RusNet\\CLAUDE.md"
+                  },
+                  {
+                      "scope":  "project",
+                      "project":  "ryandebraal.com",
+                      "kind":  "command",
+                      "name":  "deploy",
+                      "path":  "ryandebraal.com\\.claude\\commands\\deploy.md"
+                  },
+                  {
+                      "scope":  "project",
+                      "project":  "ryandebraal.com",
+                      "kind":  "skill",
+                      "name":  "commit",
+                      "path":  "ryandebraal.com\\.claude\\skills\\commit\\SKILL.md"
+                  },
+                  {
+                      "scope":  "project",
+                      "project":  "ryandebraal.com",
+                      "kind":  "skill",
+                      "name":  "deploy",
+                      "path":  "ryandebraal.com\\.claude\\skills\\deploy\\SKILL.md"
+                  },
+                  {
+                      "scope":  "project",
+                      "project":  "ryandebraal.com",
+                      "kind":  "skill",
+                      "name":  "discard",
+                      "path":  "ryandebraal.com\\.claude\\skills\\discard\\SKILL.md"
+                  },
+                  {
+                      "scope":  "project",
+                      "project":  "ryandebraal.com",
+                      "kind":  "skill",
+                      "name":  "revert",
+                      "path":  "ryandebraal.com\\.claude\\skills\\revert\\SKILL.md"
+                  },
+                  {
+                      "scope":  "project",
+                      "project":  "ryandebraal.com",
+                      "kind":  "skill",
+                      "name":  "run",
+                      "path":  "ryandebraal.com\\.claude\\skills\\run\\SKILL.md"
+                  },
+                  {
+                      "scope":  "project",
+                      "project":  "ryandebraal.com",
+                      "kind":  "hook",
+                      "name":  "inject-digest",
+                      "path":  "ryandebraal.com\\.claude\\hooks\\inject-digest.ps1"
+                  },
+                  {
+                      "scope":  "project",
+                      "project":  "ryandebraal.com",
+                      "kind":  "hook",
+                      "name":  "quickload-on-do",
+                      "path":  "ryandebraal.com\\.claude\\hooks\\quickload-on-do.ps1"
+                  },
+                  {
+                      "scope":  "project",
+                      "project":  "ryandebraal.com",
+                      "kind":  "instructions",
+                      "name":  "CLAUDE",
+                      "path":  "ryandebraal.com\\CLAUDE.md"
                   },
                   {
                       "scope":  "project",
@@ -1180,188 +1369,6 @@
                       "path":  "IdiotProof\\.claude\\worktrees\\MindAttic.Helpers\\CLAUDE.md"
                   },
                   {
-                      "scope":  "project",
-                      "project":  "Hyperspace",
-                      "kind":  "hook",
-                      "name":  "quickload-on-do",
-                      "path":  "MindAttic.Web\\Hyperspace\\.claude\\hooks\\quickload-on-do.ps1"
-                  },
-                  {
-                      "scope":  "project",
-                      "project":  "mindattic.com",
-                      "kind":  "command",
-                      "name":  "deploy",
-                      "path":  "MindAttic.Web\\mindattic.com\\.claude\\commands\\deploy.md"
-                  },
-                  {
-                      "scope":  "project",
-                      "project":  "mindattic.com",
-                      "kind":  "skill",
-                      "name":  "commit",
-                      "path":  "MindAttic.Web\\mindattic.com\\.claude\\skills\\commit\\SKILL.md"
-                  },
-                  {
-                      "scope":  "project",
-                      "project":  "mindattic.com",
-                      "kind":  "skill",
-                      "name":  "discard",
-                      "path":  "MindAttic.Web\\mindattic.com\\.claude\\skills\\discard\\SKILL.md"
-                  },
-                  {
-                      "scope":  "project",
-                      "project":  "mindattic.com",
-                      "kind":  "skill",
-                      "name":  "revert",
-                      "path":  "MindAttic.Web\\mindattic.com\\.claude\\skills\\revert\\SKILL.md"
-                  },
-                  {
-                      "scope":  "project",
-                      "project":  "mindattic.com",
-                      "kind":  "skill",
-                      "name":  "run",
-                      "path":  "MindAttic.Web\\mindattic.com\\.claude\\skills\\run\\SKILL.md"
-                  },
-                  {
-                      "scope":  "project",
-                      "project":  "mindattic.com",
-                      "kind":  "hook",
-                      "name":  "inject-digest",
-                      "path":  "MindAttic.Web\\mindattic.com\\.claude\\hooks\\inject-digest.ps1"
-                  },
-                  {
-                      "scope":  "project",
-                      "project":  "mindattic.com",
-                      "kind":  "hook",
-                      "name":  "quickload-on-do",
-                      "path":  "MindAttic.Web\\mindattic.com\\.claude\\hooks\\quickload-on-do.ps1"
-                  },
-                  {
-                      "scope":  "project",
-                      "project":  "mindattic.com",
-                      "kind":  "instructions",
-                      "name":  "CLAUDE",
-                      "path":  "MindAttic.Web\\mindattic.com\\CLAUDE.md"
-                  },
-                  {
-                      "scope":  "project",
-                      "project":  "mindatticcares.com",
-                      "kind":  "command",
-                      "name":  "deploy",
-                      "path":  "MindAttic.Web\\mindatticcares.com\\.claude\\commands\\deploy.md"
-                  },
-                  {
-                      "scope":  "project",
-                      "project":  "mindatticcares.com",
-                      "kind":  "skill",
-                      "name":  "commit",
-                      "path":  "MindAttic.Web\\mindatticcares.com\\.claude\\skills\\commit\\SKILL.md"
-                  },
-                  {
-                      "scope":  "project",
-                      "project":  "mindatticcares.com",
-                      "kind":  "skill",
-                      "name":  "discard",
-                      "path":  "MindAttic.Web\\mindatticcares.com\\.claude\\skills\\discard\\SKILL.md"
-                  },
-                  {
-                      "scope":  "project",
-                      "project":  "mindatticcares.com",
-                      "kind":  "skill",
-                      "name":  "revert",
-                      "path":  "MindAttic.Web\\mindatticcares.com\\.claude\\skills\\revert\\SKILL.md"
-                  },
-                  {
-                      "scope":  "project",
-                      "project":  "mindatticcares.com",
-                      "kind":  "skill",
-                      "name":  "run",
-                      "path":  "MindAttic.Web\\mindatticcares.com\\.claude\\skills\\run\\SKILL.md"
-                  },
-                  {
-                      "scope":  "project",
-                      "project":  "mindatticcares.com",
-                      "kind":  "hook",
-                      "name":  "inject-digest",
-                      "path":  "MindAttic.Web\\mindatticcares.com\\.claude\\hooks\\inject-digest.ps1"
-                  },
-                  {
-                      "scope":  "project",
-                      "project":  "mindatticcares.com",
-                      "kind":  "hook",
-                      "name":  "quickload-on-do",
-                      "path":  "MindAttic.Web\\mindatticcares.com\\.claude\\hooks\\quickload-on-do.ps1"
-                  },
-                  {
-                      "scope":  "project",
-                      "project":  "mindatticcares.com",
-                      "kind":  "instructions",
-                      "name":  "CLAUDE",
-                      "path":  "MindAttic.Web\\mindatticcares.com\\CLAUDE.md"
-                  },
-                  {
-                      "scope":  "project",
-                      "project":  "ryandebraal.com",
-                      "kind":  "command",
-                      "name":  "deploy",
-                      "path":  "MindAttic.Web\\ryandebraal.com\\.claude\\commands\\deploy.md"
-                  },
-                  {
-                      "scope":  "project",
-                      "project":  "ryandebraal.com",
-                      "kind":  "skill",
-                      "name":  "commit",
-                      "path":  "MindAttic.Web\\ryandebraal.com\\.claude\\skills\\commit\\SKILL.md"
-                  },
-                  {
-                      "scope":  "project",
-                      "project":  "ryandebraal.com",
-                      "kind":  "skill",
-                      "name":  "deploy",
-                      "path":  "MindAttic.Web\\ryandebraal.com\\.claude\\skills\\deploy\\SKILL.md"
-                  },
-                  {
-                      "scope":  "project",
-                      "project":  "ryandebraal.com",
-                      "kind":  "skill",
-                      "name":  "discard",
-                      "path":  "MindAttic.Web\\ryandebraal.com\\.claude\\skills\\discard\\SKILL.md"
-                  },
-                  {
-                      "scope":  "project",
-                      "project":  "ryandebraal.com",
-                      "kind":  "skill",
-                      "name":  "revert",
-                      "path":  "MindAttic.Web\\ryandebraal.com\\.claude\\skills\\revert\\SKILL.md"
-                  },
-                  {
-                      "scope":  "project",
-                      "project":  "ryandebraal.com",
-                      "kind":  "skill",
-                      "name":  "run",
-                      "path":  "MindAttic.Web\\ryandebraal.com\\.claude\\skills\\run\\SKILL.md"
-                  },
-                  {
-                      "scope":  "project",
-                      "project":  "ryandebraal.com",
-                      "kind":  "hook",
-                      "name":  "inject-digest",
-                      "path":  "MindAttic.Web\\ryandebraal.com\\.claude\\hooks\\inject-digest.ps1"
-                  },
-                  {
-                      "scope":  "project",
-                      "project":  "ryandebraal.com",
-                      "kind":  "hook",
-                      "name":  "quickload-on-do",
-                      "path":  "MindAttic.Web\\ryandebraal.com\\.claude\\hooks\\quickload-on-do.ps1"
-                  },
-                  {
-                      "scope":  "project",
-                      "project":  "ryandebraal.com",
-                      "kind":  "instructions",
-                      "name":  "CLAUDE",
-                      "path":  "MindAttic.Web\\ryandebraal.com\\CLAUDE.md"
-                  },
-                  {
                       "scope":  "global",
                       "project":  "global",
                       "kind":  "command",
@@ -1370,8 +1377,10 @@
                       "portableSource":  "MindAttic.Agency\\shared\\abilities\\agent.md",
                       "renderedFor":  [
                                           "claude",
+                                          "codex",
                                           "codex (shared/codex-command-catalog.md)",
-                                          "kimi"
+                                          "kimi",
+                                          "agy"
                                       ]
                   },
                   {
@@ -1390,8 +1399,10 @@
                       "portableSource":  "MindAttic.Agency\\shared\\abilities\\alias.md",
                       "renderedFor":  [
                                           "claude",
+                                          "codex",
                                           "codex (shared/codex-command-catalog.md)",
-                                          "kimi"
+                                          "kimi",
+                                          "agy"
                                       ]
                   },
                   {
@@ -1429,8 +1440,10 @@
                       "portableSource":  "MindAttic.Agency\\shared\\abilities\\broadcast-ticket-done.md",
                       "renderedFor":  [
                                           "claude",
+                                          "codex",
                                           "codex (shared/codex-command-catalog.md)",
-                                          "kimi"
+                                          "kimi",
+                                          "agy"
                                       ]
                   },
                   {
@@ -1442,8 +1455,10 @@
                       "portableSource":  "MindAttic.Agency\\shared\\abilities\\bughunt.md",
                       "renderedFor":  [
                                           "claude",
+                                          "codex",
                                           "codex (shared/codex-command-catalog.md)",
-                                          "kimi"
+                                          "kimi",
+                                          "agy"
                                       ]
                   },
                   {
@@ -1455,8 +1470,10 @@
                       "portableSource":  "MindAttic.Agency\\shared\\abilities\\capture.md",
                       "renderedFor":  [
                                           "claude",
+                                          "codex",
                                           "codex (shared/codex-command-catalog.md)",
-                                          "kimi"
+                                          "kimi",
+                                          "agy"
                                       ]
                   },
                   {
@@ -1468,8 +1485,10 @@
                       "portableSource":  "MindAttic.Agency\\shared\\abilities\\commit.md",
                       "renderedFor":  [
                                           "claude",
+                                          "codex",
                                           "codex (shared/codex-command-catalog.md)",
-                                          "kimi"
+                                          "kimi",
+                                          "agy"
                                       ]
                   },
                   {
@@ -1488,8 +1507,10 @@
                       "portableSource":  "MindAttic.Agency\\shared\\abilities\\crossrepo.md",
                       "renderedFor":  [
                                           "claude",
+                                          "codex",
                                           "codex (shared/codex-command-catalog.md)",
-                                          "kimi"
+                                          "kimi",
+                                          "agy"
                                       ]
                   },
                   {
@@ -1501,8 +1522,10 @@
                       "portableSource":  "MindAttic.Agency\\shared\\abilities\\deploy.md",
                       "renderedFor":  [
                                           "claude",
+                                          "codex",
                                           "codex (shared/codex-command-catalog.md)",
-                                          "kimi"
+                                          "kimi",
+                                          "agy"
                                       ]
                   },
                   {
@@ -1514,8 +1537,10 @@
                       "portableSource":  "MindAttic.Agency\\shared\\abilities\\do.md",
                       "renderedFor":  [
                                           "claude",
+                                          "codex",
                                           "codex (shared/codex-command-catalog.md)",
-                                          "kimi"
+                                          "kimi",
+                                          "agy"
                                       ]
                   },
                   {
@@ -1527,8 +1552,10 @@
                       "portableSource":  "MindAttic.Agency\\shared\\abilities\\dock.md",
                       "renderedFor":  [
                                           "claude",
+                                          "codex",
                                           "codex (shared/codex-command-catalog.md)",
-                                          "kimi"
+                                          "kimi",
+                                          "agy"
                                       ]
                   },
                   {
@@ -1547,8 +1574,10 @@
                       "portableSource":  "MindAttic.Agency\\shared\\abilities\\flush.md",
                       "renderedFor":  [
                                           "claude",
+                                          "codex",
                                           "codex (shared/codex-command-catalog.md)",
-                                          "kimi"
+                                          "kimi",
+                                          "agy"
                                       ]
                   },
                   {
@@ -1560,8 +1589,10 @@
                       "portableSource":  "MindAttic.Agency\\shared\\abilities\\listen.md",
                       "renderedFor":  [
                                           "claude",
+                                          "codex",
                                           "codex (shared/codex-command-catalog.md)",
-                                          "kimi"
+                                          "kimi",
+                                          "agy"
                                       ]
                   },
                   {
@@ -1587,8 +1618,10 @@
                       "portableSource":  "MindAttic.Agency\\shared\\abilities\\launcher.md",
                       "renderedFor":  [
                                           "claude",
+                                          "codex",
                                           "codex (shared/codex-command-catalog.md)",
-                                          "kimi"
+                                          "kimi",
+                                          "agy"
                                       ]
                   },
                   {
@@ -1600,8 +1633,10 @@
                       "portableSource":  "MindAttic.Agency\\shared\\abilities\\listen.md",
                       "renderedFor":  [
                                           "claude",
+                                          "codex",
                                           "codex (shared/codex-command-catalog.md)",
-                                          "kimi"
+                                          "kimi",
+                                          "agy"
                                       ]
                   },
                   {
@@ -1620,8 +1655,10 @@
                       "portableSource":  "MindAttic.Agency\\shared\\abilities\\org.md",
                       "renderedFor":  [
                                           "claude",
+                                          "codex",
                                           "codex (shared/codex-command-catalog.md)",
-                                          "kimi"
+                                          "kimi",
+                                          "agy"
                                       ]
                   },
                   {
@@ -1633,8 +1670,10 @@
                       "portableSource":  "MindAttic.Agency\\shared\\abilities\\org.md",
                       "renderedFor":  [
                                           "claude",
+                                          "codex",
                                           "codex (shared/codex-command-catalog.md)",
-                                          "kimi"
+                                          "kimi",
+                                          "agy"
                                       ]
                   },
                   {
@@ -1646,8 +1685,10 @@
                       "portableSource":  "MindAttic.Agency\\shared\\abilities\\pacing.md",
                       "renderedFor":  [
                                           "claude",
+                                          "codex",
                                           "codex (shared/codex-command-catalog.md)",
-                                          "kimi"
+                                          "kimi",
+                                          "agy"
                                       ]
                   },
                   {
@@ -1666,8 +1707,10 @@
                       "portableSource":  "MindAttic.Agency\\shared\\abilities\\poll.md",
                       "renderedFor":  [
                                           "claude",
+                                          "codex",
                                           "codex (shared/codex-command-catalog.md)",
-                                          "kimi"
+                                          "kimi",
+                                          "agy"
                                       ]
                   },
                   {
@@ -1679,8 +1722,10 @@
                       "portableSource":  "MindAttic.Agency\\shared\\abilities\\preview.md",
                       "renderedFor":  [
                                           "claude",
+                                          "codex",
                                           "codex (shared/codex-command-catalog.md)",
-                                          "kimi"
+                                          "kimi",
+                                          "agy"
                                       ]
                   },
                   {
@@ -1692,8 +1737,10 @@
                       "portableSource":  "MindAttic.Agency\\shared\\abilities\\progress.md",
                       "renderedFor":  [
                                           "claude",
+                                          "codex",
                                           "codex (shared/codex-command-catalog.md)",
-                                          "kimi"
+                                          "kimi",
+                                          "agy"
                                       ]
                   },
                   {
@@ -1705,8 +1752,10 @@
                       "portableSource":  "MindAttic.Agency\\shared\\abilities\\psst.md",
                       "renderedFor":  [
                                           "claude",
+                                          "codex",
                                           "codex (shared/codex-command-catalog.md)",
-                                          "kimi"
+                                          "kimi",
+                                          "agy"
                                       ]
                   },
                   {
@@ -1718,8 +1767,10 @@
                       "portableSource":  "MindAttic.Agency\\shared\\abilities\\publish.md",
                       "renderedFor":  [
                                           "claude",
+                                          "codex",
                                           "codex (shared/codex-command-catalog.md)",
-                                          "kimi"
+                                          "kimi",
+                                          "agy"
                                       ]
                   },
                   {
@@ -1731,8 +1782,10 @@
                       "portableSource":  "MindAttic.Agency\\shared\\abilities\\pull.md",
                       "renderedFor":  [
                                           "claude",
+                                          "codex",
                                           "codex (shared/codex-command-catalog.md)",
-                                          "kimi"
+                                          "kimi",
+                                          "agy"
                                       ]
                   },
                   {
@@ -1744,8 +1797,10 @@
                       "portableSource":  "MindAttic.Agency\\shared\\abilities\\qq.md",
                       "renderedFor":  [
                                           "claude",
+                                          "codex",
                                           "codex (shared/codex-command-catalog.md)",
-                                          "kimi"
+                                          "kimi",
+                                          "agy"
                                       ]
                   },
                   {
@@ -1757,8 +1812,10 @@
                       "portableSource":  "MindAttic.Agency\\shared\\abilities\\quickload.md",
                       "renderedFor":  [
                                           "claude",
+                                          "codex",
                                           "codex (shared/codex-command-catalog.md)",
-                                          "kimi"
+                                          "kimi",
+                                          "agy"
                                       ]
                   },
                   {
@@ -1770,8 +1827,10 @@
                       "portableSource":  "MindAttic.Agency\\shared\\abilities\\quicksave.md",
                       "renderedFor":  [
                                           "claude",
+                                          "codex",
                                           "codex (shared/codex-command-catalog.md)",
-                                          "kimi"
+                                          "kimi",
+                                          "agy"
                                       ]
                   },
                   {
@@ -1783,8 +1842,10 @@
                       "portableSource":  "MindAttic.Agency\\shared\\abilities\\quicksaves.md",
                       "renderedFor":  [
                                           "claude",
+                                          "codex",
                                           "codex (shared/codex-command-catalog.md)",
-                                          "kimi"
+                                          "kimi",
+                                          "agy"
                                       ]
                   },
                   {
@@ -1803,8 +1864,10 @@
                       "portableSource":  "MindAttic.Agency\\shared\\abilities\\release.md",
                       "renderedFor":  [
                                           "claude",
+                                          "codex",
                                           "codex (shared/codex-command-catalog.md)",
-                                          "kimi"
+                                          "kimi",
+                                          "agy"
                                       ]
                   },
                   {
@@ -1842,8 +1905,10 @@
                       "portableSource":  "MindAttic.Agency\\shared\\abilities\\schedule-wakeup.md",
                       "renderedFor":  [
                                           "claude",
+                                          "codex",
                                           "codex (shared/codex-command-catalog.md)",
-                                          "kimi"
+                                          "kimi",
+                                          "agy"
                                       ]
                   },
                   {
@@ -1862,8 +1927,10 @@
                       "portableSource":  "MindAttic.Agency\\shared\\abilities\\split.md",
                       "renderedFor":  [
                                           "claude",
+                                          "codex",
                                           "codex (shared/codex-command-catalog.md)",
-                                          "kimi"
+                                          "kimi",
+                                          "agy"
                                       ]
                   },
                   {
@@ -1875,8 +1942,10 @@
                       "portableSource":  "MindAttic.Agency\\shared\\abilities\\switch.md",
                       "renderedFor":  [
                                           "claude",
+                                          "codex",
                                           "codex (shared/codex-command-catalog.md)",
-                                          "kimi"
+                                          "kimi",
+                                          "agy"
                                       ]
                   },
                   {
@@ -1888,8 +1957,10 @@
                       "portableSource":  "MindAttic.Agency\\shared\\abilities\\test.md",
                       "renderedFor":  [
                                           "claude",
+                                          "codex",
                                           "codex (shared/codex-command-catalog.md)",
-                                          "kimi"
+                                          "kimi",
+                                          "agy"
                                       ]
                   },
                   {
@@ -1901,8 +1972,10 @@
                       "portableSource":  "MindAttic.Agency\\shared\\abilities\\tests.md",
                       "renderedFor":  [
                                           "claude",
+                                          "codex",
                                           "codex (shared/codex-command-catalog.md)",
-                                          "kimi"
+                                          "kimi",
+                                          "agy"
                                       ]
                   },
                   {
@@ -1914,8 +1987,10 @@
                       "portableSource":  "MindAttic.Agency\\shared\\abilities\\tour.md",
                       "renderedFor":  [
                                           "claude",
+                                          "codex",
                                           "codex (shared/codex-command-catalog.md)",
-                                          "kimi"
+                                          "kimi",
+                                          "agy"
                                       ]
                   },
                   {
@@ -1927,8 +2002,10 @@
                       "portableSource":  "MindAttic.Agency\\shared\\abilities\\undock.md",
                       "renderedFor":  [
                                           "claude",
+                                          "codex",
                                           "codex (shared/codex-command-catalog.md)",
-                                          "kimi"
+                                          "kimi",
+                                          "agy"
                                       ]
                   },
                   {
@@ -1940,8 +2017,10 @@
                       "portableSource":  "MindAttic.Agency\\shared\\abilities\\unstuck.md",
                       "renderedFor":  [
                                           "claude",
+                                          "codex",
                                           "codex (shared/codex-command-catalog.md)",
-                                          "kimi"
+                                          "kimi",
+                                          "agy"
                                       ]
                   },
                   {
@@ -1953,8 +2032,10 @@
                       "portableSource":  "MindAttic.Agency\\shared\\abilities\\viewer.md",
                       "renderedFor":  [
                                           "claude",
+                                          "codex",
                                           "codex (shared/codex-command-catalog.md)",
-                                          "kimi"
+                                          "kimi",
+                                          "agy"
                                       ]
                   },
                   {
@@ -1975,8 +2056,10 @@
                           "claudeOnly":  false,
                           "renderedFor":  [
                                               "claude",
+                                              "codex",
                                               "codex (shared/codex-command-catalog.md)",
-                                              "kimi"
+                                              "kimi",
+                                              "agy"
                                           ]
                       },
                       {
@@ -1988,8 +2071,10 @@
                           "claudeOnly":  false,
                           "renderedFor":  [
                                               "claude",
+                                              "codex",
                                               "codex (shared/codex-command-catalog.md)",
-                                              "kimi"
+                                              "kimi",
+                                              "agy"
                                           ]
                       },
                       {
@@ -2012,8 +2097,10 @@
                           "claudeOnly":  false,
                           "renderedFor":  [
                                               "claude",
+                                              "codex",
                                               "codex (shared/codex-command-catalog.md)",
-                                              "kimi"
+                                              "kimi",
+                                              "agy"
                                           ]
                       },
                       {
@@ -2025,8 +2112,10 @@
                           "claudeOnly":  false,
                           "renderedFor":  [
                                               "claude",
+                                              "codex",
                                               "codex (shared/codex-command-catalog.md)",
-                                              "kimi"
+                                              "kimi",
+                                              "agy"
                                           ]
                       },
                       {
@@ -2038,8 +2127,10 @@
                           "claudeOnly":  false,
                           "renderedFor":  [
                                               "claude",
+                                              "codex",
                                               "codex (shared/codex-command-catalog.md)",
-                                              "kimi"
+                                              "kimi",
+                                              "agy"
                                           ]
                       },
                       {
@@ -2051,8 +2142,10 @@
                           "claudeOnly":  false,
                           "renderedFor":  [
                                               "claude",
+                                              "codex",
                                               "codex (shared/codex-command-catalog.md)",
-                                              "kimi"
+                                              "kimi",
+                                              "agy"
                                           ]
                       },
                       {
@@ -2064,8 +2157,10 @@
                           "claudeOnly":  false,
                           "renderedFor":  [
                                               "claude",
+                                              "codex",
                                               "codex (shared/codex-command-catalog.md)",
-                                              "kimi"
+                                              "kimi",
+                                              "agy"
                                           ]
                       },
                       {
@@ -2077,8 +2172,10 @@
                           "claudeOnly":  false,
                           "renderedFor":  [
                                               "claude",
+                                              "codex",
                                               "codex (shared/codex-command-catalog.md)",
-                                              "kimi"
+                                              "kimi",
+                                              "agy"
                                           ]
                       },
                       {
@@ -2090,8 +2187,10 @@
                           "claudeOnly":  false,
                           "renderedFor":  [
                                               "claude",
+                                              "codex",
                                               "codex (shared/codex-command-catalog.md)",
-                                              "kimi"
+                                              "kimi",
+                                              "agy"
                                           ]
                       },
                       {
@@ -2103,8 +2202,10 @@
                           "claudeOnly":  false,
                           "renderedFor":  [
                                               "claude",
+                                              "codex",
                                               "codex (shared/codex-command-catalog.md)",
-                                              "kimi"
+                                              "kimi",
+                                              "agy"
                                           ]
                       },
                       {
@@ -2116,8 +2217,10 @@
                           "claudeOnly":  false,
                           "renderedFor":  [
                                               "claude",
+                                              "codex",
                                               "codex (shared/codex-command-catalog.md)",
-                                              "kimi"
+                                              "kimi",
+                                              "agy"
                                           ]
                       },
                       {
@@ -2129,8 +2232,10 @@
                           "claudeOnly":  false,
                           "renderedFor":  [
                                               "claude",
+                                              "codex",
                                               "codex (shared/codex-command-catalog.md)",
-                                              "kimi"
+                                              "kimi",
+                                              "agy"
                                           ]
                       },
                       {
@@ -2142,8 +2247,10 @@
                           "claudeOnly":  false,
                           "renderedFor":  [
                                               "claude",
+                                              "codex",
                                               "codex (shared/codex-command-catalog.md)",
-                                              "kimi"
+                                              "kimi",
+                                              "agy"
                                           ]
                       },
                       {
@@ -2166,8 +2273,10 @@
                           "claudeOnly":  false,
                           "renderedFor":  [
                                               "claude",
+                                              "codex",
                                               "codex (shared/codex-command-catalog.md)",
-                                              "kimi"
+                                              "kimi",
+                                              "agy"
                                           ]
                       },
                       {
@@ -2179,8 +2288,10 @@
                           "claudeOnly":  false,
                           "renderedFor":  [
                                               "claude",
+                                              "codex",
                                               "codex (shared/codex-command-catalog.md)",
-                                              "kimi"
+                                              "kimi",
+                                              "agy"
                                           ]
                       },
                       {
@@ -2192,8 +2303,10 @@
                           "claudeOnly":  false,
                           "renderedFor":  [
                                               "claude",
+                                              "codex",
                                               "codex (shared/codex-command-catalog.md)",
-                                              "kimi"
+                                              "kimi",
+                                              "agy"
                                           ]
                       },
                       {
@@ -2205,8 +2318,10 @@
                           "claudeOnly":  false,
                           "renderedFor":  [
                                               "claude",
+                                              "codex",
                                               "codex (shared/codex-command-catalog.md)",
-                                              "kimi"
+                                              "kimi",
+                                              "agy"
                                           ]
                       },
                       {
@@ -2218,8 +2333,10 @@
                           "claudeOnly":  false,
                           "renderedFor":  [
                                               "claude",
+                                              "codex",
                                               "codex (shared/codex-command-catalog.md)",
-                                              "kimi"
+                                              "kimi",
+                                              "agy"
                                           ]
                       },
                       {
@@ -2231,8 +2348,10 @@
                           "claudeOnly":  false,
                           "renderedFor":  [
                                               "claude",
+                                              "codex",
                                               "codex (shared/codex-command-catalog.md)",
-                                              "kimi"
+                                              "kimi",
+                                              "agy"
                                           ]
                       },
                       {
@@ -2244,8 +2363,10 @@
                           "claudeOnly":  false,
                           "renderedFor":  [
                                               "claude",
+                                              "codex",
                                               "codex (shared/codex-command-catalog.md)",
-                                              "kimi"
+                                              "kimi",
+                                              "agy"
                                           ]
                       },
                       {
@@ -2257,8 +2378,10 @@
                           "claudeOnly":  false,
                           "renderedFor":  [
                                               "claude",
+                                              "codex",
                                               "codex (shared/codex-command-catalog.md)",
-                                              "kimi"
+                                              "kimi",
+                                              "agy"
                                           ]
                       },
                       {
@@ -2270,8 +2393,10 @@
                           "claudeOnly":  false,
                           "renderedFor":  [
                                               "claude",
+                                              "codex",
                                               "codex (shared/codex-command-catalog.md)",
-                                              "kimi"
+                                              "kimi",
+                                              "agy"
                                           ]
                       },
                       {
@@ -2283,8 +2408,10 @@
                           "claudeOnly":  false,
                           "renderedFor":  [
                                               "claude",
+                                              "codex",
                                               "codex (shared/codex-command-catalog.md)",
-                                              "kimi"
+                                              "kimi",
+                                              "agy"
                                           ]
                       },
                       {
@@ -2296,8 +2423,10 @@
                           "claudeOnly":  false,
                           "renderedFor":  [
                                               "claude",
+                                              "codex",
                                               "codex (shared/codex-command-catalog.md)",
-                                              "kimi"
+                                              "kimi",
+                                              "agy"
                                           ]
                       },
                       {
@@ -2309,8 +2438,10 @@
                           "claudeOnly":  false,
                           "renderedFor":  [
                                               "claude",
+                                              "codex",
                                               "codex (shared/codex-command-catalog.md)",
-                                              "kimi"
+                                              "kimi",
+                                              "agy"
                                           ]
                       },
                       {
@@ -2322,8 +2453,10 @@
                           "claudeOnly":  false,
                           "renderedFor":  [
                                               "claude",
+                                              "codex",
                                               "codex (shared/codex-command-catalog.md)",
-                                              "kimi"
+                                              "kimi",
+                                              "agy"
                                           ]
                       },
                       {
@@ -2346,8 +2479,10 @@
                           "claudeOnly":  false,
                           "renderedFor":  [
                                               "claude",
+                                              "codex",
                                               "codex (shared/codex-command-catalog.md)",
-                                              "kimi"
+                                              "kimi",
+                                              "agy"
                                           ]
                       },
                       {
@@ -2359,8 +2494,10 @@
                           "claudeOnly":  false,
                           "renderedFor":  [
                                               "claude",
+                                              "codex",
                                               "codex (shared/codex-command-catalog.md)",
-                                              "kimi"
+                                              "kimi",
+                                              "agy"
                                           ]
                       },
                       {
@@ -2372,8 +2509,10 @@
                           "claudeOnly":  false,
                           "renderedFor":  [
                                               "claude",
+                                              "codex",
                                               "codex (shared/codex-command-catalog.md)",
-                                              "kimi"
+                                              "kimi",
+                                              "agy"
                                           ]
                       },
                       {
@@ -2385,8 +2524,10 @@
                           "claudeOnly":  false,
                           "renderedFor":  [
                                               "claude",
+                                              "codex",
                                               "codex (shared/codex-command-catalog.md)",
-                                              "kimi"
+                                              "kimi",
+                                              "agy"
                                           ]
                       },
                       {
@@ -2398,8 +2539,10 @@
                           "claudeOnly":  false,
                           "renderedFor":  [
                                               "claude",
+                                              "codex",
                                               "codex (shared/codex-command-catalog.md)",
-                                              "kimi"
+                                              "kimi",
+                                              "agy"
                                           ]
                       },
                       {
@@ -2411,8 +2554,10 @@
                           "claudeOnly":  false,
                           "renderedFor":  [
                                               "claude",
+                                              "codex",
                                               "codex (shared/codex-command-catalog.md)",
-                                              "kimi"
+                                              "kimi",
+                                              "agy"
                                           ]
                       },
                       {
@@ -2424,8 +2569,10 @@
                           "claudeOnly":  false,
                           "renderedFor":  [
                                               "claude",
+                                              "codex",
                                               "codex (shared/codex-command-catalog.md)",
-                                              "kimi"
+                                              "kimi",
+                                              "agy"
                                           ]
                       },
                       {
@@ -2437,8 +2584,10 @@
                           "claudeOnly":  false,
                           "renderedFor":  [
                                               "claude",
+                                              "codex",
                                               "codex (shared/codex-command-catalog.md)",
-                                              "kimi"
+                                              "kimi",
+                                              "agy"
                                           ]
                       },
                       {
@@ -2450,8 +2599,10 @@
                           "claudeOnly":  false,
                           "renderedFor":  [
                                               "claude",
+                                              "codex",
                                               "codex (shared/codex-command-catalog.md)",
-                                              "kimi"
+                                              "kimi",
+                                              "agy"
                                           ]
                       }
                   ]
