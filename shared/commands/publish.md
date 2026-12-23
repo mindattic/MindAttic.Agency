@@ -50,7 +50,7 @@ Read `.publish-state.json` at the repo root (`{ "lastPublishedVersion": "...", "
 skip the comparison below but still create the file after a successful publish.
 
 Hash the payload directory from step 1 with
-`mindattic-agent-standard/shared/compute-mod-hash.ps1 -Path <payload dir> -ExcludeNames <...>`.
+`MindAttic.Agency/shared/compute-mod-hash.ps1 -Path <payload dir> -ExcludeNames <...>`.
 **Exclude every file whose content is expected to change on every publish regardless of whether the
 compiled/packaged mod itself changed** - otherwise the hash can never repeat and the guard is
 useless:
@@ -146,10 +146,10 @@ Unless `--local` was passed:
 If `gh` isn't available, the repo has no `origin` on GitHub, `.github/workflows/publish.yml` doesn't
 exist, or `--local` was passed: still create the tag (so a second `/publish` doesn't re-detect this
 version as new), then:
-- NexusMods: `mindattic-agent-standard/shared/publish-nexus-local.ps1 -RepoPath <repo root>`. Reads
+- NexusMods: `MindAttic.Agency/shared/publish-nexus-local.ps1 -RepoPath <repo root>`. Reads
   the key from `%APPDATA%\MindAttic\Nexus\tokens.json` and runs the vendored `Nexus-Mods/upload-action`
   code directly with Node.
-- Thunderstore: `tcli publish --file <dist zip> --token (mindattic-agent-standard/shared/get-thunderstore-api-key.ps1)`
+- Thunderstore: `tcli publish --file <dist zip> --token (MindAttic.Agency/shared/get-thunderstore-api-key.ps1)`
   (install `tcli` first - `dotnet tool install -g tcli` - if it's not already on PATH). Reads the key
   from `%APPDATA%\MindAttic\Thunderstore\tokens.json`.
 
@@ -164,3 +164,5 @@ version as new), then:
 - Never force-push or skip hooks to "just get it published."
 - The no-op guard (step 2) is the whole point of this redesign - never bypass it to "just publish
   anyway" unless the user explicitly says to force a republish of unchanged code.
+
+If `MindAttic.Agency` isn't checked out in the workspace, use the same path under `mindattic-agent-standard`.

@@ -1,6 +1,6 @@
 ---
 name: schedule-wakeup
-description: Generic, provider-agnostic "resume this CLI later without the user typing continue" mechanism (MAT-T103) - any CLI's own model can request its own scheduled resumption by running mindattic-agent-standard/schedule-wakeup.ps1, which re-invokes a chosen CLI's non-interactive mode in a given directory with a given prompt via a one-shot Windows scheduled task.
+description: Generic, provider-agnostic "resume this CLI later without the user typing continue" mechanism (MAT-T103) - any CLI's own model can request its own scheduled resumption by running MindAttic.Agency/schedule-wakeup.ps1, which re-invokes a chosen CLI's non-interactive mode in a given directory with a given prompt via a one-shot Windows scheduled task.
 argument-hint: "-Cli <claude|codex|kimi|agy> -WorkDir <dir> -Prompt \"<text>\" (-DelayMinutes <n> | -At \"<time>\")"
 claude-only: false
 claude-allowed-tools: PowerShell, Bash
@@ -20,7 +20,7 @@ hour," or anything else that is "come back to this later" rather than "do it rig
 Run it as:
 
 ```
-powershell -NoProfile -ExecutionPolicy Bypass -File "mindattic-agent-standard\schedule-wakeup.ps1" `
+powershell -NoProfile -ExecutionPolicy Bypass -File "MindAttic.Agency\schedule-wakeup.ps1" `
   -Cli <claude|codex|kimi|agy> -WorkDir "<absolute working directory>" `
   -Prompt "<the resume instruction>" -DelayMinutes <n>     # or: -At "<absolute time>"
 ```
@@ -63,3 +63,5 @@ unrelated scheduled tasks on this machine both times.
 **Limitation**: the machine must be on and the triggering user's Windows session logged in at fire
 time (this is a `schtasks` limitation, not something this script can route around) - fine for same
 session pacing waits, not for "wake my laptop from being fully off."
+
+If `MindAttic.Agency` isn't checked out in the workspace, use the same path under `mindattic-agent-standard`.

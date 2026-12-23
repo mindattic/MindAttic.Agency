@@ -38,7 +38,7 @@
     "title": "Install the pointers",
     "text": "From the workspace root, refresh the thin pointers for every sibling repository.",
     "lang": "powershell",
-    "code": "powershell -File mindattic-agent-standard/install.ps1"
+    "code": "powershell -File MindAttic.Agency/install.ps1"
   },
   "stack": ["PowerShell", "Python", "Markdown", "GitHub Actions", "Claude Code", "Codex", "Kimi Code", "Antigravity"],
   "ecosystem": {

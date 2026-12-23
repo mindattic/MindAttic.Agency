@@ -60,7 +60,7 @@ machine up or wait, rather than silently treating low free space as the only pos
 - **Already clear:** say so in one line with the numbers, do nothing else (no scheduled task, no
   rescheduling) - don't manufacture a wait that was never needed.
 - **Not clear:** report the numbers (what's blocking, by how much), then call
-  [[schedule-wakeup]] (`mindattic-agent-standard\schedule-wakeup.ps1` or its Agency-repo original) to
+  [[schedule-wakeup]] (`MindAttic.Agency\schedule-wakeup.ps1`) to
   reinvoke **this same CLI provider, in this same working directory**, `--DelayMinutes
   <interval-min>`, with a prompt of exactly:
 
@@ -92,3 +92,5 @@ resume now and stop.
 number and did nothing further (no scheduled task created); `/poll ram --threshold-gb <a floor
 clearly above current free memory>` correctly detected the block and registered a one-shot
 `schedule-wakeup` task before returning control - confirmed via `schtasks /query` immediately after.
+
+If `MindAttic.Agency` isn't checked out in the workspace, use the same path under `mindattic-agent-standard`.

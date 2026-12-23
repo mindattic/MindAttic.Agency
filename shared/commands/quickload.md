@@ -17,9 +17,9 @@ typed.
 ## 0. Find the shared runner
 
 Walk up from the current directory until you find a folder containing
-`mindattic-agent-standard\prose-agent.ps1` as an immediate child (that's the MindAttic workspace
+`MindAttic.Agency\prose-agent.ps1` as an immediate child (that's the MindAttic workspace
 root). In an orchestrator worktree (outside the workspace), use
-`<workspace root>\mindattic-agent-standard\prose-agent.ps1` (the workspace root: `%MINDATTIC_WORKSPACE%`, e.g. `D:\Projects\MindAttic`). If you can't find it, tell the
+`<workspace root>\MindAttic.Agency\prose-agent.ps1` (the workspace root: `%MINDATTIC_WORKSPACE%`, e.g. `D:\Projects\MindAttic`). If you can't find it, tell the
 user this repo isn't under a MindAttic workspace and stop.
 
 ## Every open CLI - `/quickload all` (M.ORCH-T2070)
@@ -51,7 +51,7 @@ Loads that exact handoff from the machine-wide registry, whichever login and fol
 literal code and a nickname set by `/alias` both work here, tried in that order:
 
 ```powershell
-& <workspace-root>\mindattic-agent-standard\prose-agent.ps1 load <code-or-nickname> -RepoRoot (Get-Location)
+& <workspace-root>\MindAttic.Agency\prose-agent.ps1 load <code-or-nickname> -RepoRoot (Get-Location)
 ```
 
 - If it reports neither a code nor a nickname matched: tell the user, and stop. (`/quicksaves` lists
@@ -71,7 +71,7 @@ literal code and a nickname set by `/alias` both work here, tried in that order:
 Run, from the current repo root:
 
 ```powershell
-& <workspace-root>\mindattic-agent-standard\prose-agent.ps1 load -RepoRoot (Get-Location)
+& <workspace-root>\MindAttic.Agency\prose-agent.ps1 load -RepoRoot (Get-Location)
 ```
 
 - If it reports no handoff exists: tell the user there's nothing to restore, and stop.
@@ -100,3 +100,5 @@ The runner has no subcommand for this - recall one specific archive directly and
      re-asking anything already settled. If the live handoff or a more recent archive describes a
      *different* task, say so - the user asked for this specific one on purpose, but a stale plan
      is worth flagging.
+
+If `MindAttic.Agency` isn't checked out in the workspace, use the same path under `mindattic-agent-standard`.

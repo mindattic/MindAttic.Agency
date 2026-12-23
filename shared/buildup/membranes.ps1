@@ -3,7 +3,7 @@
 .SYNOPSIS
     The connective tissue (MAT-T484): forwards to `tickets membranes <repo>` (M.TIX-T551), which lists every open feature
     or epic with two or more parts and no `membrane` child; -Apply files a skeleton membrane story for each.
-    Method: mindattic-agent-standard/docs/build-up.md.
+    Method: MindAttic.Agency/docs/build-up.md.
 .EXAMPLE
     powershell -File shared\buildup\membranes.ps1 -Repo KnowYourMech
 #>

@@ -6,7 +6,7 @@
 .DESCRIPTION
     The statusline (.claude/statusline.ps1) and the quickload hook (.claude/hooks/quickload-on-do.ps1)
     were copied into most repos. This points this machine's global Claude settings
-    (~/.claude/settings.json) at the copies in mindattic-agent-standard/shared by absolute path (global
+    (~/.claude/settings.json) at the copies in MindAttic.Agency/shared by absolute path (global
     settings are per machine, and an absolute path also works in orchestrator worktrees, which live
     outside the workspace), then, in each repo whose copy is byte-identical to the common original:
     removes the repo's settings entry for it and the copy itself, so the global one applies.

@@ -14,7 +14,7 @@ workflow. It is also the home of org-wide tickets for the workspace root (ticket
 
 ## Top-level scripts
 
-All are PowerShell, run from the workspace's `mindattic-agent-standard/` mirror or this checkout.
+All are PowerShell, run from this checkout.
 
 | Script | What it does |
 | --- | --- |

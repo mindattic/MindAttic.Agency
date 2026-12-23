@@ -13,7 +13,7 @@ param(
 The one way a new repo joins the workspace: clone it, tag it, make the Launcher see it.
 
 .DESCRIPTION
-mindattic-agent-standard rule - run this (never a bare "git clone") whenever a new repo is
+MindAttic.Agency rule - run this (never a bare "git clone") whenever a new repo is
 added to the workspace, by an agent or by hand:
   A) create the destination folder
   B) clone the repo into it

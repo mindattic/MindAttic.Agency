@@ -20,7 +20,7 @@ typing `/preview ...` gets the same thing on demand.
 One script does it all, and needs only Edge, PowerShell 5.1 and (for windows and screens) `capture.exe`:
 
 ```
-powershell -NoProfile -ExecutionPolicy Bypass -File <workspace root>\mindattic-agent-standard\preview.ps1 `
+powershell -NoProfile -ExecutionPolicy Bypass -File <workspace root>\MindAttic.Agency\preview.ps1 `
   -Title "Exam caption follows the voice" -Ticket GAD-T725 -Repo Gadfly `
   -Url https://localhost:5001/practice
 ```
@@ -75,3 +75,5 @@ Always give the owner, in your final message:
   `powershell -File <workspace root>\MindAttic.Media.Capture\run.ps1 -Redeploy` (the workspace root: `%MINDATTIC_WORKSPACE%`, e.g. `D:\Projects\MindAttic`) once. `-Self` fails in a subagent or a
   windowless host; name the window instead.
 - Sets are never deleted by this command.
+
+If `MindAttic.Agency` isn't checked out in the workspace, use the same path under `mindattic-agent-standard`.

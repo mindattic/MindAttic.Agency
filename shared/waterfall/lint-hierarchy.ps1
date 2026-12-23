@@ -59,7 +59,7 @@ $md = New-Object System.Text.StringBuilder
 [void]$md.AppendLine("# Hierarchy lint$(if ($Label) { " ($Label)" })")
 [void]$md.AppendLine('')
 [void]$md.AppendLine("> Generated $stamp by ``MindAttic.Agency/shared/waterfall/lint-hierarchy.ps1`` against the rubric in")
-[void]$md.AppendLine('> `mindattic-agent-standard/docs/single-source.md`.')
+[void]$md.AppendLine('> `MindAttic.Agency/docs/single-source.md`.')
 [void]$md.AppendLine('')
 [void]$md.AppendLine("**$pass of $($rows.Count) open epics and features pass ($rate%).** Flags: code $($summary.code), bucket $($summary.bucket), verb $($summary.verb); single-feature epics to re-check: $($summary.singleFeatureEpics).")
 [void]$md.AppendLine('')

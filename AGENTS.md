@@ -25,7 +25,7 @@ protocol. Common commands are implemented once, at the global level, so every re
 1 with no per-project setup:
 
 - `/do`, `/quicksave`, `/quickload` — real global commands at `~/.claude/commands/` (for Claude
-  Code) that invoke the shared runner, `mindattic-agent-standard/prose-agent.ps1` (`save`/`load`).
+  Code) that invoke the shared runner, `MindAttic.Agency/prose-agent.ps1` (`save`/`load`).
 - `/quicksaves` — a real global command (source `shared/abilities/quicksaves.md`, MAT-T109, renamed
   from `/handoffs` in MAT-T113 to match `/quicksave`/`/quickload`): a brochure of every pending
   (unconsumed) handoff from `prose-agent.ps1 quicksaves -Json` — code, alias if any, repo, and a
@@ -46,7 +46,7 @@ protocol. Common commands are implemented once, at the global level, so every re
 - `/publish` — puts things online only: a website through MindAttic.Deploy, or a mod to NexusMods/Thunderstore. It
   no longer builds local app copies. `/deploy` is retired and only points at `/release` and `/publish`.
 - `/progress` — a real global command at `~/.claude/commands/progress.md` that runs
-  `mindattic-agent-standard/agent-progress.ps1`: every running subagent (any session or project),
+  `MindAttic.Agency/agent-progress.ps1`: every running subagent (any session or project),
   its ticket, what it is doing now, and an estimated percent done from its milestones (explore →
   edit → test → commit → push → ticket closed). `prose-agent.ps1 progress` runs the same report
   outside Prose; inside Prose, Prose's own project `/progress` (the strand dashboard) still wins.
@@ -152,7 +152,7 @@ to every CLI's own convention, rather than hand-maintained per provider:
 ## Cloning a new repo
 
 Never run a bare `git clone` into the workspace. Use
-`mindattic-agent-standard/clone-repo.ps1 -Repo <owner/name or name>`, which does all four steps
+`MindAttic.Agency/clone-repo.ps1 -Repo <owner/name or name>`, which does all four steps
 every new repo needs, in order, with nothing left to remember:
 
 - **A)** creates the destination folder, **B)** clones the repo into it,
@@ -193,7 +193,7 @@ the same way, from the same two files at its repo root:
   Release arguments, pre/post-build steps, paths to `Keep` across redeploys, or a whole `Plan` when detection guesses wrong.
   An unusual build goes in `.agent\publish.json` (`kind: script`). Don't fork the template.
 - **Electron apps (MAT-T732)** say `kind: electron` in `.agent\publish.json` (`app`, `uiHost`, `beside`; see
-  `mindattic-agent-standard/docs/ELECTRON-STANDARD.md` section 4). Redeploy runs `Publish-Electron`: `npm ci` when
+  `MindAttic.Agency/docs/ELECTRON-STANDARD.md` section 4). Redeploy runs `Publish-Electron`: `npm ci` when
   `package.json`, the lockfile or `kit\` is newer than `node_modules`, the UiHost and `beside` projects, then
   `npx mindattic-electron release`, merged into the one deploy folder. The override block needs only
   `Exe = '<App>.Electron.exe'`.

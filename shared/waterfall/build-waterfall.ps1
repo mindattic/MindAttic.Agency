@@ -108,7 +108,7 @@ $md = New-Object System.Text.StringBuilder
 [void]$md.AppendLine('')
 [void]$md.AppendLine("> Generated $now by ``MindAttic.Agency/shared/waterfall/build-waterfall.ps1`` from the ticket database (MAT-T462).")
 [void]$md.AppendLine('> Do not edit: change the tickets and rerun. The source is `docs/ECOSYSTEM.md`; the method is')
-[void]$md.AppendLine('> `mindattic-agent-standard/docs/single-source.md`. Wave 0 can start now; each later wave starts when the waves')
+[void]$md.AppendLine('> `MindAttic.Agency/docs/single-source.md`. Wave 0 can start now; each later wave starts when the waves')
 [void]$md.AppendLine('> before it finish. Inside a wave everything runs in parallel; higher priority first.')
 [void]$md.AppendLine('')
 $repos = @($rows | Select-Object -ExpandProperty repo -Unique | Sort-Object)

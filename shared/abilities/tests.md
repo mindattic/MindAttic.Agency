@@ -8,5 +8,7 @@ claude-allowed-tools: PowerShell, Bash, Read, Grep, Glob
 # /tests - alias of /test
 
 Read the `test` ability (in Claude Code: `~/.claude/commands/test.md`, source
-`mindattic-agent-standard/shared/commands/test.md` under the MindAttic workspace root) and follow
+`MindAttic.Agency/shared/commands/test.md` under the MindAttic workspace root) and follow
 it exactly, with `$ARGUMENTS` as its arguments. Don't keep a second copy of its steps here.
+
+If `MindAttic.Agency` isn't checked out in the workspace, use the same path under `mindattic-agent-standard`.

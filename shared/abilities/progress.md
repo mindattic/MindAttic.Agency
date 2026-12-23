@@ -10,7 +10,7 @@ Show subagent progress. The shared runner does the work; this ability only invok
 1. Run, passing through any arguments the user gave (`$ARGUMENTS`):
 
    ```powershell
-   powershell -NoProfile -File <workspace root>\mindattic-agent-standard\agent-progress.ps1 $ARGUMENTS
+   powershell -NoProfile -File <workspace root>\MindAttic.Agency\agent-progress.ps1 $ARGUMENTS
    ```
 
 2. Show its report to the user as-is, in a code block so the bars line up. It covers every
@@ -30,3 +30,5 @@ tool calls only and shown with a `~`. Say "about" when you quote a percent.
 
 Inside the Prose repo, Prose's own project `/progress` (its strand dashboard) takes precedence; this
 command is everywhere else.
+
+If `MindAttic.Agency` isn't checked out in the workspace, use the same path under `mindattic-agent-standard`.

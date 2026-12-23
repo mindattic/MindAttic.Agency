@@ -19,9 +19,9 @@ login's CLI, in any folder.
 ## 1. Find the shared runner
 
 Walk up from the current directory until you find a folder containing
-`mindattic-agent-standard\prose-agent.ps1` as an immediate child (that folder is the MindAttic
+`MindAttic.Agency\prose-agent.ps1` as an immediate child (that folder is the MindAttic
 workspace root; the current repo is one of its direct subfolders). In an orchestrator worktree
-(outside the workspace), use `<workspace root>\mindattic-agent-standard\prose-agent.ps1` (the workspace root: `%MINDATTIC_WORKSPACE%`, e.g. `D:\Projects\MindAttic`).
+(outside the workspace), use `<workspace root>\MindAttic.Agency\prose-agent.ps1` (the workspace root: `%MINDATTIC_WORKSPACE%`, e.g. `D:\Projects\MindAttic`).
 If you can't find it, tell the user this repo isn't under a MindAttic workspace and stop - don't
 guess a path.
 
@@ -46,7 +46,7 @@ Run it from the current repo root with PowerShell (single-quote the strings, dou
 inside them):
 
 ```powershell
-& <workspace-root>\mindattic-agent-standard\prose-agent.ps1 save -RepoRoot (Get-Location) `
+& <workspace-root>\MindAttic.Agency\prose-agent.ps1 save -RepoRoot (Get-Location) `
   -Tickets '<ID>,<ID>' -Task '<task>' -Decisions '<decisions>' -State '<state>' -Next '<next>'
 ```
 
@@ -60,7 +60,7 @@ research, say), pass `-NoTickets` instead of `-Tickets` and say why in **Task**;
 ## 4. Alias it, if `$ARGUMENTS` was non-empty (MAT-T110)
 
 ```powershell
-& <workspace-root>\mindattic-agent-standard\prose-agent.ps1 alias -Type handoff -Code '<the printed code>' -Alias '<the nickname from $ARGUMENTS>' -RepoRoot (Get-Location)
+& <workspace-root>\MindAttic.Agency\prose-agent.ps1 alias -Type handoff -Code '<the printed code>' -Alias '<the nickname from $ARGUMENTS>' -RepoRoot (Get-Location)
 ```
 
 If it reports the nickname is already taken by a different code, tell the user that plainly
@@ -72,3 +72,5 @@ succeeded either way. Skip this step entirely when `$ARGUMENTS` was empty.
 Tell the user in one line that it's saved and give the code (and nickname, if one was set): run
 `/clear`, then type `do` (or `/quickload`) here, or `/quickload <code or nickname>` from any
 login's CLI. Do nothing else.
+
+If `MindAttic.Agency` isn't checked out in the workspace, use the same path under `mindattic-agent-standard`.

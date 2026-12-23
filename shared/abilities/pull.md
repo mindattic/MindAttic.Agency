@@ -13,7 +13,7 @@ works in any repo, with no per-project setup.
 - **No argument:** the repo the current directory is in (`git rev-parse --show-toplevel`). Not in a
   repo: say so and stop.
 - **A repo name or path:** that repo. A bare name is looked up as a direct subfolder of the
-  workspace root (the folder holding `mindattic-agent-standard\`, e.g. `D:\Projects\MindAttic`),
+  workspace root (the folder holding `MindAttic.Agency\`, e.g. `D:\Projects\MindAttic`),
   then of `D:\Projects\GunGreenEyes`. Not found, or not a git repo: say so and stop.
 - **`all`:** every direct subfolder of the workspace root that is a git repo (plus the root itself
   when it is one). Run step 2 for each, one after another, and keep going past a failure.
@@ -44,3 +44,5 @@ never throw anyone's work away. Never push. Pulling doesn't push.
 One line per repo: the branch, then `up to date`, `pulled N commits (old..new)`, `rebased M
 local commits onto N new`, or why it stopped. After a pull that brought commits, list their
 subjects (`git log --oneline old..new`, at most 10, then "+K more"). Say nothing else.
+
+If `MindAttic.Agency` isn't checked out in the workspace, use the same path under `mindattic-agent-standard`.

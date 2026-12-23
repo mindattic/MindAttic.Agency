@@ -468,7 +468,7 @@ if (-not (Test-Path -LiteralPath $codexCatalogPath) -or ([IO.File]::ReadAllText(
     if (-not $WhatIf) { [IO.File]::WriteAllText($codexCatalogPath, $codexContent, $utf8) }
 }
 Write-Output 'codex: NOTE - AGENTS.md is not edited by this script (left for a later pass). Add one pointer'
-Write-Output '       line to it by hand, e.g. "Codex: see mindattic-agent-standard/shared/codex-command-catalog.md".'
+Write-Output '       line to it by hand, e.g. "Codex: see MindAttic.Agency/shared/codex-command-catalog.md".'
 
 # =================================================================================================
 # Codex: real skill-folder rendering (MAT-T98). CONFIRMED-WORKING: a plain, non-`.system`

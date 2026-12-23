@@ -14,9 +14,9 @@ and its uniqueness rules. `type` is the kind of thing being aliased; only `hando
 ## 1. Find the shared runner
 
 Walk up from the current directory until you find a folder containing
-`mindattic-agent-standard\prose-agent.ps1` as an immediate child (that folder is the MindAttic
+`MindAttic.Agency\prose-agent.ps1` as an immediate child (that folder is the MindAttic
 workspace root). In an orchestrator worktree (outside the workspace), use
-`<workspace root>\mindattic-agent-standard\prose-agent.ps1` (the workspace root: `%MINDATTIC_WORKSPACE%`, e.g. `D:\Projects\MindAttic`). If you can't find it, tell the
+`<workspace root>\MindAttic.Agency\prose-agent.ps1` (the workspace root: `%MINDATTIC_WORKSPACE%`, e.g. `D:\Projects\MindAttic`). If you can't find it, tell the
 user this repo isn't under a MindAttic workspace and stop.
 
 ## 2. Parse `$ARGUMENTS`
@@ -29,7 +29,7 @@ pass it through as one argument either way; don't split further.
 ## 3. Run it
 
 ```powershell
-& <workspace-root>\mindattic-agent-standard\prose-agent.ps1 alias -Type '<type>' -Code '<real-name>' -Alias '<alias>' -RepoRoot (Get-Location)
+& <workspace-root>\MindAttic.Agency\prose-agent.ps1 alias -Type '<type>' -Code '<real-name>' -Alias '<alias>' -RepoRoot (Get-Location)
 ```
 
 - **Unsupported type**: it reports only `handoff` exists today - relay that and stop.
@@ -45,3 +45,5 @@ pass it through as one argument either way; don't split further.
 
 `/alias handoff <real-name> ""` (an empty third argument) removes the alias from that handoff
 without touching anything else about it.
+
+If `MindAttic.Agency` isn't checked out in the workspace, use the same path under `mindattic-agent-standard`.

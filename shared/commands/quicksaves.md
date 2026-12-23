@@ -16,15 +16,15 @@ handoff already restored by `/quickload` is consumed and won't appear. Give one 
 ## 1. Find the shared runner
 
 Walk up from the current directory until you find a folder containing
-`mindattic-agent-standard\prose-agent.ps1` as an immediate child (that folder is the MindAttic
+`MindAttic.Agency\prose-agent.ps1` as an immediate child (that folder is the MindAttic
 workspace root). In an orchestrator worktree (outside the workspace), use
-`<workspace root>\mindattic-agent-standard\prose-agent.ps1` (the workspace root: `%MINDATTIC_WORKSPACE%`, e.g. `D:\Projects\MindAttic`). If you can't find it, tell the
+`<workspace root>\MindAttic.Agency\prose-agent.ps1` (the workspace root: `%MINDATTIC_WORKSPACE%`, e.g. `D:\Projects\MindAttic`). If you can't find it, tell the
 user this repo isn't under a MindAttic workspace and stop.
 
 ## 2. Fetch the data
 
 ```powershell
-& <workspace-root>\mindattic-agent-standard\prose-agent.ps1 quicksaves -Json
+& <workspace-root>\MindAttic.Agency\prose-agent.ps1 quicksaves -Json
 ```
 
 This returns every unconsumed handoff, newest first, as JSON objects with at least `code`,
@@ -77,3 +77,5 @@ costly; superseded by REMOTE, a RAM-only host with no GPU need.
 One short line after the brochure: `/quickload <code or alias>` restores any of these from any
 login's CLI (e.g. `/quickload SHADOW` or `/quickload silky-frogs`); `/alias handoff <code>
 <name>` gives an unnamed one a nickname.
+
+If `MindAttic.Agency` isn't checked out in the workspace, use the same path under `mindattic-agent-standard`.
