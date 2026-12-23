@@ -73,11 +73,16 @@ function Invoke-Logged([string]$Exe, [string[]]$ArgList, [string]$Dir, [string]$
     $psi.RedirectStandardError = $true
     $psi.CreateNoWindow = $true
     $psi.RedirectStandardInput = [bool]$StdinFile
-    $p = [System.Diagnostics.Process]::Start($psi)
+    try { $p = [System.Diagnostics.Process]::Start($psi) } catch {
+        Add-Content $Log ("> $Exe " + $psi.Arguments + "`nerror: could not start ${Exe}: $($_.Exception.Message)")
+        return -1
+    }
     if ($StdinFile) { $bytes = [IO.File]::ReadAllBytes($StdinFile); $p.StandardInput.BaseStream.Write($bytes, 0, $bytes.Length); $p.StandardInput.Close() }  # raw bytes: the writer would add a BOM
     $out = $p.StandardOutput.ReadToEndAsync(); $err = $p.StandardError.ReadToEndAsync()
     if (-not $p.WaitForExit($BuildTimeoutMinutes * 60000)) {
-        try { $p.Kill($true) } catch { try { $p.Kill() } catch { } }
+        # Windows PowerShell's Process.Kill ends only the root: cmd's npm or gradle children would run on.
+        & taskkill.exe /T /F /PID $p.Id 2>&1 | Out-Null
+        try { if (-not $p.HasExited) { $p.Kill() } } catch { }
         Add-Content $Log "`n*** TIMED OUT after $BuildTimeoutMinutes minutes ***"
         return -1
     }
@@ -136,7 +141,8 @@ foreach ($r in $repos) {
     if (Test-Path -LiteralPath (Join-Path $dir '.git')) {
         $res.Head = (git -C $dir rev-parse HEAD 2>$null)
         $prev = $state.repos[$name]
-        $range = if ($prev -and $prev.head -and $res.Head -and $prev.head -ne $res.Head -and (git -C $dir cat-file -t $prev.head 2>$null) -eq 'commit') { @("$($prev.head)..HEAD") }
+        # Typed: a one-item array out of `if` unrolls to a string, and @range would splat it letter by letter.
+        [string[]]$range = if ($prev -and $prev.head -and $res.Head -and $prev.head -ne $res.Head -and (git -C $dir cat-file -t $prev.head 2>$null) -eq 'commit') { @("$($prev.head)..HEAD") }
                  elseif ($prev -and $prev.head -eq $res.Head) { $null }
                  else { @('--since=24.hours') }
         if ($range -and $res.Head) {
