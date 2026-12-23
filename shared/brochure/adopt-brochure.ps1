@@ -19,13 +19,15 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)][string]$Repo,
-    [string]$Workspace = 'D:\Projects\MindAttic',
+    [string]$Workspace,
     [string]$Owner = 'mindattic',
     [switch]$SkipGitHub
 )
 
 $ErrorActionPreference = 'Stop'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
+. (Join-Path $here '..\paths.ps1')
+if (-not $Workspace) { $Workspace = Get-MindAtticWorkspace }
 $root = if ($Repo -notmatch '[\\/]' -and (Test-Path -LiteralPath (Join-Path $Workspace $Repo))) { Join-Path $Workspace $Repo }
         elseif (Test-Path -LiteralPath $Repo) { (Resolve-Path -LiteralPath $Repo).Path } else { Join-Path $Workspace $Repo }
 if (-not (Test-Path -LiteralPath (Join-Path $root '.git'))) { throw "Not a repo: $root" }

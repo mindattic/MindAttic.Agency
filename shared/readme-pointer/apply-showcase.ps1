@@ -24,7 +24,7 @@
 [CmdletBinding()]
 param(
     [string]$Workspace,
-    [string]$ShowcaseRoot = 'R:\MindAttic\Capture',
+    [string]$ShowcaseRoot,
     # Repo names or wildcards; a single comma-joined string (from powershell.exe -File) is split.
     [string[]]$Repos,
     [switch]$DryRun,
@@ -36,6 +36,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 if (-not $Workspace) { $Workspace = Split-Path (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent) -Parent }
+. (Join-Path $PSScriptRoot '..\paths.ps1')
+if (-not $ShowcaseRoot) { $ShowcaseRoot = [IO.Path]::Combine((Get-MindAtticTemp), 'MindAttic\Capture') }
 $Open = '<!-- mindattic:showcase -->'
 $Close = '<!-- /mindattic:showcase -->'
 $Subject = "README links the project's tour video and screenshots on mindattic.com ($Ticket)"
@@ -47,7 +49,7 @@ $names = @($list.Repos | ForEach-Object { $_.Name } | Where-Object { $n = $_; -n
 function Get-ShowcaseLine([string]$repo) {
     $slug = $repo.ToLowerInvariant() -replace '[._ ]', '-'
     $url = "https://mindattic.com/projects/$slug/"
-    $shot = Get-ChildItem -LiteralPath (Join-Path $ShowcaseRoot "$repo\gallery") -Filter '*-shot-00.jpg' -File -ErrorAction SilentlyContinue | Sort-Object Name | Select-Object -First 1
+    $shot = Get-ChildItem -LiteralPath ([IO.Path]::Combine($ShowcaseRoot, "$repo\gallery")) -Filter '*-shot-00.jpg' -File -ErrorAction SilentlyContinue | Sort-Object Name | Select-Object -First 1
     if ($shot) { "[![$repo tour]($($url)shots/$($shot.Name.ToLowerInvariant()))]($url)" }
     else { "**[&#9654; Watch the tour and see screenshots on mindattic.com]($url)**" }
 }

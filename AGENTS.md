@@ -184,8 +184,8 @@ the same way, from the same two files at its repo root:
   replaces the build files and keeps the state the app keeps there (`DataProtection-Keys`, `Run`, `Installer`, the
   override's `Keep` list; see `Install-DeployFolder`). `shared/migrate-apps-flat.ps1` moves the old
   `<Temp folder>\MindAttic\Apps\<repo>\Release` layout over (dry run unless `-Apply`).
-- **The menu (MAT-T564)**: `1` Release (build Release and deploy it, what `/release` does), `2` Run (start the
-  deployed copy without building), `3` Quit. **Release then Run** is `12` (or `-Redeploy -RunRelease`). `-RunDebug`
+- **The menu (MAT-T564, MAT-T702)**: `1` Run (start the deployed copy without building), `2` Redeploy (build Release
+  and deploy it, what `/release` does), `3` Exit. **Redeploy then Run** is `21` (or `-Redeploy -RunRelease`). `-RunDebug`
   isn't on the menu but still runs the repo's own Debug build (.NET from `bin`; Unity/Unreal in the editor;
   Electron as `npm run dev` in the app folder).
   `-DryRun` prints what would be built and launched.

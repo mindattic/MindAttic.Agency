@@ -24,7 +24,7 @@
     { "title": "Portable handoffs", "text": "`/quicksave` stores the task, decisions and next steps under a short code like `lively-oxen`; `/quickload <code>` resumes it from any login's CLI in any folder." },
     { "title": "Pace and context guards", "text": "Shared hooks read each login's usage window and context size so long-running agents slow down before they hit a hard limit instead of after." },
     { "title": "Subagent roles", "text": "Ready-made role definitions such as architect, implementer, reviewer, planner, researcher, doc-writer and build-fixer, each with a narrow, stated job." },
-    { "title": "One deploy and launch menu", "text": "`shared/deploy-lib.ps1` and a templated `run.ps1` give every app the same Redeploy, Run Debug and Run Release menu, with per-repo differences kept in one override block." },
+    { "title": "One deploy and launch menu", "text": "`shared/deploy-lib.ps1` and a templated `run.ps1` give every app the same Run and Redeploy menu, with per-repo differences kept in one override block." },
     { "title": "Shared docs and brochure pipelines", "text": "Reusable GitHub Actions workflows publish each repo's docs site or marketing page to GitHub Pages from one generator and one theme, with a secret scan before anything goes out." }
   ],
   "stepsTitle": "How the standard reaches every agent",

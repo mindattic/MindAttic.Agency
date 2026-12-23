@@ -87,4 +87,4 @@ commit names one ticket.
 - **Mirror** — `D:\Projects\MindAttic\mindattic-agent-standard\`, the workspace-root copy of this repo.
 - **Ability** — the source Markdown for a command, rendered per CLI.
 - **Handoff** — a `/quicksave` record with a shareable adjective-animal code.
-- **Run menu** — the 3-option `run.ps1` (Redeploy, Run Debug, Run Release) every app gets from the template.
+- **Run menu** — the `run.ps1` menu (Run, Redeploy, Exit) every app gets from the template.

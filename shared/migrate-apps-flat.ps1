@@ -90,7 +90,11 @@ foreach ($app in $apps) {
                 }
             }
         } finally {
-            Set-Content -LiteralPath (Join-Path $new '.deploy-manifest.txt') -Value @($moved | Where-Object { $_.Build } | ForEach-Object { $_.Files }) -Encoding UTF8
+            # The union with what's already recorded: an earlier run or /release may have written the manifest.
+            $manifestPath = Join-Path $new '.deploy-manifest.txt'
+            $listed = @(if (Test-Path -LiteralPath $manifestPath) { Get-Content -LiteralPath $manifestPath -Encoding UTF8 })
+            $listed += @($moved | Where-Object { $_.Build } | ForEach-Object { $_.Files })
+            Set-Content -LiteralPath $manifestPath -Value @($listed | Where-Object { $_ } | Sort-Object -Unique) -Encoding UTF8
         }
         if ($hasDebug) { Remove-Item -LiteralPath (Join-Path $old 'Debug') -Recurse -Force }
         if ((Test-Path -LiteralPath $release) -and -not (Get-ChildItem -LiteralPath $release -Force)) { Remove-Item -LiteralPath $release -Force }

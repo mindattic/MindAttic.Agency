@@ -528,7 +528,8 @@ function Publish-Unity {
         $dest = if ($Out) { $Out } else { Get-DeployTarget -RepoName $RepoName -Config $cfg -AppsRoot $AppsRoot }
         New-Item -ItemType Directory -Force $dest | Out-Null
         $file = Join-Path $dest ($exeBase + $(if ($Target -eq 'Android') { '.apk' } else { '.exe' }))
-        $log = Join-Path $dest 'unity-build.log'
+        # A staging folder is deleted when the build fails, so there the log is written beside it and moved in on success.
+        $log = if ($dest -like '*.staging') { ($dest -replace '\.staging$', '') + '.unity-build.log' } else { Join-Path $dest 'unity-build.log' }
 
         $otherBatch = {
             $workers = @(Get-CimInstance Win32_Process -Filter "Name='Unity.exe'" -ErrorAction SilentlyContinue |
@@ -580,6 +581,11 @@ function Publish-Unity {
             if ($utmpMade) { Remove-Item -Recurse -Force (Join-Path $Project '.utmp') -ErrorAction SilentlyContinue }
         }
         Get-ChildItem $dest -Directory -Filter '*_DoNotShip' | Remove-Item -Recurse -Force
+        if ($dest -like '*.staging' -and (Test-Path -LiteralPath $log)) {
+            $kept = Join-Path $dest 'unity-build.log'
+            Move-Item -LiteralPath $log -Destination $kept -Force
+            $log = $kept
+        }
         $results += [pscustomobject]@{ Config = $cfg; Out = $dest; Path = $file; Log = $log }
     }
     return $results

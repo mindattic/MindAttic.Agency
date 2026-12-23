@@ -21,9 +21,9 @@
 #>
 param(
     [string]$Workspace = (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)),
-    [string]$AppsRoot = 'R:\Apps',
-    [string]$Folder = (Join-Path $AppsRoot 'MindAttic Apps'),
-    [string]$IconFolder = (Join-Path $AppsRoot '_Launcher\icons'),
+    [string]$AppsRoot,
+    [string]$Folder,
+    [string]$IconFolder,
     [string[]]$Skip = @('MindAttic.Orchestrator'),
     # Websites the owner visits from the same folder (MAT-T715): an Internet Shortcut (.url) per name.
     [hashtable]$Websites = [ordered]@{
@@ -35,6 +35,10 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'deploy-lib.ps1')
+. (Join-Path $PSScriptRoot 'paths.ps1')
+if (-not $AppsRoot) { $AppsRoot = Get-MindAtticApps }
+if (-not $Folder) { $Folder = [IO.Path]::Combine($AppsRoot, 'MindAttic Apps') }
+if (-not $IconFolder) { $IconFolder = [IO.Path]::Combine($AppsRoot, '_Launcher\icons') }
 Add-Type -AssemblyName System.Drawing
 New-Item -ItemType Directory -Force $Folder, $IconFolder | Out-Null
 $shell = New-Object -ComObject WScript.Shell

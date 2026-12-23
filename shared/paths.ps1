@@ -53,6 +53,6 @@ function Get-MindAtticRelease {
     if ($env:MINDATTIC_RELEASE) { return ConvertTo-MindAtticPath $env:MINDATTIC_RELEASE }
     $v = Get-MindAtticSetupValue 'ReleaseFolder'
     if ($v) { return ConvertTo-MindAtticPath $v }
-    return (Join-Path (Get-MindAtticTemp) 'Apps')
+    return [IO.Path]::Combine((Get-MindAtticTemp), 'Apps')
 }
 function Get-MindAtticApps { return Get-MindAtticRelease }
