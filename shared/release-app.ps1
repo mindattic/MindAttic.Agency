@@ -59,7 +59,7 @@ function Invoke-UnityApk([string]$repoName, [string]$project, [string]$stage) {
     # Publish-Unity builds the Release APK; this adds the play.json / play.bat device menu.
     $r = @(Publish-Unity -Project $project -RepoName $repoName -Config Release -Out $stage -Target Android -AppsRoot $AppsRoot) | Select-Object -Last 1
     $apk = $r.Path
-    $info = Get-Content "$apk.json" -Raw | ConvertFrom-Json
+    $info = Get-Content "$apk.json" -Raw -Encoding UTF8 | ConvertFrom-Json
     Remove-Item "$apk.json"
     $id = ($repoName.ToLowerInvariant() -replace '[^a-z0-9]+', '-').Trim('-') + '-release'
     $play = [ordered]@{

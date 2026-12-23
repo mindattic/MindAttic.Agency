@@ -35,7 +35,7 @@ param(
     [string]$Description,
     [string]$OverviewPath = 'docs/overview.md',
     # Tour/gallery root (Auto.YouTubeStudio docs/SHOWCASE-CONTRACT.md): a {Repo}\gallery\*-shot-00.jpg there makes the README's showcase line a thumbnail.
-    [string]$ShowcaseRoot = 'R:\MindAttic\Capture',
+    [string]$ShowcaseRoot,
     [switch]$DryRun,
     [switch]$Commit,
     [string]$Ticket,
@@ -45,6 +45,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 if (-not $Workspace) { $Workspace = Split-Path (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent) -Parent }
+. (Join-Path $PSScriptRoot '..\paths.ps1')
+if (-not $ShowcaseRoot) { $ShowcaseRoot = [IO.Path]::Combine((Get-MindAtticTemp), 'MindAttic\Capture') }
 $Marker = '<!-- mindattic:readme-pointer'
 $WikiUrlPattern = 'https://mindattic.com/wiki/docs/index.php?title={0}'
 $BrochureUrlPattern = 'https://{0}.github.io/{1}/'
@@ -73,7 +75,7 @@ $isPointer = $readme.TrimStart().StartsWith($Marker)
 # ---- one-line description: -Description, else GitHub's, else brochure.json summary/tagline ----
 $brochure = $null
 $brochurePath = Join-Path $root '.github\brochure.json'
-if (Test-Path -LiteralPath $brochurePath) { $brochure = Get-Content -Raw -LiteralPath $brochurePath | ConvertFrom-Json }
+if (Test-Path -LiteralPath $brochurePath) { $brochure = Get-Content -Raw -Encoding UTF8 -LiteralPath $brochurePath | ConvertFrom-Json }
 if (-not $Description) {
     $ErrorActionPreference = 'Continue'
     $Description = (& gh repo view "$Owner/$Repo" --json description --jq .description 2>$null)
@@ -90,7 +92,7 @@ $wikiUrl = $WikiUrlPattern -f [uri]::EscapeDataString($wikiPage)
 $brochureUrl = $BrochureUrlPattern -f $Owner, $Repo
 $slug = $Repo.ToLowerInvariant() -replace '[._ ]', '-'
 $projectUrl = "https://mindattic.com/projects/$slug/"
-$firstShot = Get-ChildItem -LiteralPath (Join-Path $ShowcaseRoot "$Repo\gallery") -Filter '*-shot-00.jpg' -File -ErrorAction SilentlyContinue | Sort-Object Name | Select-Object -First 1
+$firstShot = Get-ChildItem -LiteralPath ([IO.Path]::Combine($ShowcaseRoot, "$Repo\gallery")) -Filter '*-shot-00.jpg' -File -ErrorAction SilentlyContinue | Sort-Object Name | Select-Object -First 1
 $showcase = if ($firstShot) { "[![$Repo tour]($($projectUrl)shots/$($firstShot.Name.ToLowerInvariant()))]($projectUrl)" } else { "**[&#9654; Watch the tour and see screenshots on mindattic.com]($projectUrl)**" }
 
 # ---- 1. README -> docs/overview.md, links rebased onto docs/ ----
@@ -112,7 +114,7 @@ function Convert-Target([string]$t) {
 }
 
 $mdLink = [regex]'(!?\[((?:[^\[\]]|\[[^\]]*\])*)\]\(\s*<?)([^)\s>]+)(>?(?:\s+(?:"[^"]*"|''[^'']*''))?\s*\))'
-$refDef = [regex]'^(\s{0,3}\[[^\]]+\]:\s*<?)(\S+?)(>?(\s.*)?)$'
+$refDef = [regex]'^(\s{0,3}\[(?!\^)[^\]]+\]:\s*<?)(\S+?)(>?(\s.*)?)$'
 $htmlAttr = [regex]'(\b(?:src|href)\s*=\s*")([^"]+)(")'
 
 # The link text is converted too: a linked image, [![shot](assets/shot.png)](https://...), has its own target there.
@@ -123,15 +125,13 @@ function Convert-MdLink($m) {
 }
 
 function Convert-Line([string]$line) {
-    # Inline code spans (odd indexes after a capturing split) are left as written.
-    $segs = [regex]::Split($line, '(`+[^`]*`+)')
-    for ($i = 0; $i -lt $segs.Count; $i += 2) {
-        $s = $segs[$i]
-        $s = $mdLink.Replace($s, { param($m) Convert-MdLink $m })
-        $s = $htmlAttr.Replace($s, { param($m) $m.Groups[1].Value + (Convert-Target $m.Groups[2].Value) + $m.Groups[3].Value })
-        $segs[$i] = $s
-    }
-    $line = $segs -join ''
+    # Inline code spans are left as written: each is held out as a placeholder, so a link whose text holds code,
+    # [`docs/X.md`](docs/X.md), is still matched whole.
+    $spans = New-Object Collections.Generic.List[string]
+    $line = [regex]::Replace($line, '`+[^`]*`+', { param($m) $spans.Add($m.Value); "$([char]0)$($spans.Count - 1)$([char]0)" })
+    $line = $mdLink.Replace($line, { param($m) Convert-MdLink $m })
+    $line = $htmlAttr.Replace($line, { param($m) $m.Groups[1].Value + (Convert-Target $m.Groups[2].Value) + $m.Groups[3].Value })
+    $line = [regex]::Replace($line, '\x00(\d+)\x00', { param($m) $spans[[int]$m.Groups[1].Value] })
     $refDef.Replace($line, { param($m) $m.Groups[1].Value + (Convert-Target $m.Groups[2].Value) + $m.Groups[3].Value })
 }
 

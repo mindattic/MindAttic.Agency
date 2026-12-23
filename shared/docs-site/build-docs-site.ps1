@@ -145,7 +145,7 @@ function RewriteTarget([string]$target, [string]$srcRel, [string]$stagedRel) {
 }
 
 $mdLink = [regex]'(!?\[((?:[^\[\]]|\[[^\]]*\])*)\]\(\s*<?)([^)\s>]+)(>?(?:\s+(?:"[^"]*"|''[^'']*''))?\s*\))'
-$refDef = [regex]'^(\s{0,3}\[[^\]]+\]:\s*<?)(\S+?)(>?(\s.*)?)$'
+$refDef = [regex]'^(\s{0,3}\[(?!\^)[^\]]+\]:\s*<?)(\S+?)(>?(\s.*)?)$'
 $htmlAttr = [regex]'(\b(?:src|href)\s*=\s*")([^"]+)(")'
 $anchorId = [regex]'\{#([^}\s]+)\}'
 
