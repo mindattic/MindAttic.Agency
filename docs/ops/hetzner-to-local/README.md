@@ -14,8 +14,6 @@ server. Clear them before the moved databases are set offline there (MAT-T673).
 | Mesh backup pull | Scheduler jobs `Orchestrator.Mesh.LogPull` (every 15 min) and `Orchestrator.Mesh.Backup` (nightly); `MindAttic.Orchestrator\tools\mesh-backup-pull.ps1` | Enabled. Both LogPull runs that had finished in the runs listing read (21:15, 21:47) failed. Nine `ssh root@mindattic-01 config 15 14` processes were open, the oldest from 2026-12-23 23:37 | Stop the pull and end its leftover ssh processes |
 | Mesh restore test | Scheduler job `Orchestrator.Mesh.RestoreTest` (nightly); `tools\mesh-restore-test.ps1` | Enabled; by its script it pulls logs and compares row counts with the server | Test the local backups instead |
 | Stale server name | `%APPDATA%\MindAttic\Mesh\database.json`: `Server` is `mindattic-01`, while `SqlServer` is `localhost` and `ServerAddress` is `127.0.0.1` | The backup scripts choose the source by `Server`, so they still treat the server as the host | Name this machine in `Server` |
-| Nightly server backup | Scheduler job `Sql.BackupServerNightly`; `MindAttic.Scheduler\scripts\Backup-ServerSql.ps1` | Enabled; copies every online database, moved ones included. The last run had one failure: `Prose` | Limit it to `Gadfly*` and `KnowYourMech` |
-| Admin login | Vault `Databases` entry `mindattic-01-admin` (`master` on the server) | Present; what uses it was not traced | Keep only if Gadfly or KnowYourMech administration needs it |
 
 `Orchestrator.Mesh.BackupLog` and `Orchestrator.Mesh.BackupFull` do not contact the server, but the same `Server` value
 should make them exit without backing up (read from the scripts, not tried). Fixing it should start the local log backups.
@@ -33,6 +31,10 @@ should make them exit without backing up (read from the scripts, not tried). Fix
   `GadflyDev` and `GadflyTour` are on localhost.
 - KnowYourMech: `deploy/data.sh`, `deploy/deploy.sh`, `deploy/server-setup.sh`, and its site at
   its sslip.io address.
+- Scheduler job `Sql.BackupServerNightly`: `-Include "Gadfly*,KnowYourMech"` (MAT-T850).
+- Vault `Databases` entry `mindattic-01-admin` (`master` on the server, login `mindattic_provisioner`, not sysadmin):
+  **kept** (MAT-T850). KnowYourMech has no Vault entry of its own, and `mindattic-scheduler db list` / `db sql` and
+  `orchestrator db admin` reach the server through this one. Remove it when the server goes.
 
 ## Other uses of the server that are not databases
 
