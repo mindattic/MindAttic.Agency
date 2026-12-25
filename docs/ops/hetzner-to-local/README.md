@@ -135,3 +135,53 @@ Run on SNOWCRASH on 2026-12-25. All passed.
 | IdiotProof Hub | The deployed Hub, started on port 5911 with the Monitor off; `audit list`, `diary list` and `strategy list` through the deployed CLI | Health names `localhost / IdiotProof`; all three returned rows |
 | Prose Hub | The running Hub on port 5900: `/api/health`, `/api/universes`, `/repo`, `/texts` (the Vault `Prose` entry is `localhost`) | 200, with universes, record counts and game texts |
 | ClaudeActivity | The prompt-log hook's own Vault entry and login (`app_claudeactivity`) | Server `SnowCrash`; the newest `UserInputLog` row was about a minute old |
+
+## Speed on localhost (MAT-T682)
+
+Measured on SNOWCRASH on 2026-12-25, 08:50 to 09:35 UTC, with many CLIs running.
+
+**The target is not met.** The pace file and a typical tick update in seconds, but the daemon still has ticks of over a
+minute, and `orchestrator budget` takes 40 to 50 seconds. Follow-ups: M.ORCH-T5681 (ticks and budget), M.TIX-T1066 (`ticket show`).
+
+### Daemon tick, budget and pace
+
+| Measure | Result |
+|---|---|
+| Tick length, the 38 finished ticks seen in 7 minutes of polling `daemon-tick` | median 2.3 s, 90th percentile 4.3 s, longest 33.8 s |
+| Ticks of 60 s or more, from the daemon's log, in the 3 h 14 min after it started at 06:21 | 13, average 76 s, longest 123 s; together about 8.5% of that time |
+| Longest steps in those ticks | in the 12 of them read: refresh (up to 71 s), release gate (up to 47 s), machine health and disk space (up to 34 s) |
+| Time between pace file updates (`rl-status.json` timestamp), 7 minutes | median 3 s, 90th percentile 10 s, longest 46 s |
+| `orchestrator budget`, three runs | 49 s, 39 s, 40 s |
+| `orchestrator engine engine.ping`, two runs | 7.4 s, 1.7 s |
+| `orchestrator probe links` (a new connection to the ticket database) | 1.6 s on the first reading, then about 1 ms |
+
+### `tickets ticket show`
+
+It took 2.3 s with no other `tickets` process running. Earlier, with `tickets db sync` and `tickets db reconcile` running,
+it took 64 s and 58 s, and two more runs were stopped unfinished after 100 s and 110 s.
+The statement seen running longest, the list query with a label subquery per ticket, averaged 15.6 s over 119 runs
+(3.4 s of CPU). The cause was not traced; local SQL Server is capped at 4 GB.
+
+### First query of each database
+
+Each row is a new unpooled connection with Windows sign-in, then `SELECT TOP 100 *` from the database's largest table,
+twice. This times the server and database, not the app's start or its own SQL login. SQL Server had been up since
+2026-12-23, so these are not timings after a restart. The apps' own logins were not exercised here.
+
+| Database | Connect | First query done (connect included) | Same query again |
+|---|---|---|---|
+| Prose | 21 ms | 5,442 ms | 84 ms |
+| IdiotProof_Research_GAP | 27 ms | 1,169 ms | 52 ms |
+| MindAttic.Orchestrator.snowcrash | 20 ms | 1,116 ms | 57 ms |
+| IdiotProof_History | 44 ms | 979 ms | 699 ms |
+| IdiotProof | 19 ms | 945 ms | 75 ms |
+| IdeaCms | 519 ms | 605 ms | 49 ms |
+| ClaudeActivity | 32 ms | 581 ms | 218 ms |
+| Gadfly_SnowCrashDev | 74 ms | 566 ms | 46 ms |
+| MindAtticIdeas | 46 ms | 200 ms | 53 ms |
+| MindAttic.Scheduler | 60 ms | 141 ms | 76 ms |
+| OpenCredentials, MindAttic.Tickets, IdeaCmsDev, TaxRateCollector, MindAtticIdeasDemo | 19 to 70 ms | 70 to 94 ms | 27 to 85 ms |
+| Formicarium, TutorAuth, MindAtticIdeasDemoTemplate, MindAttic.Mesh, ThinkTank | 17 to 29 ms | 29 to 48 ms | 20 to 213 ms |
+
+The Vault `Databases` entry `GadflyTour` names a `GadflyTour` database that is not on the local server, so it was not timed.
+The running Prose Hub answered `/api/health` in 0.27 s and `/api/universes` in 0.21 s; it was already warm.
