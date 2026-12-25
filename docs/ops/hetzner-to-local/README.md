@@ -72,6 +72,45 @@ should make them exit without backing up (read from the scripts, not tried). Fix
   `SchedulerDb.cs`, the non-comment matches are help text, error messages or tests. They say "server mindattic-01" where
   the entry is now local, which is misleading but not a connection. TaxRateCollector's matches are comments.
 
+## Files git does not track
+
+Scanned 2026-12-25 (MAT-T862), ignored files included, under `D:\Projects\MindAttic`, for the server's name, both IPv4
+addresses and its SSH key names. 182 files matched on 1,166 lines. Every path and line number is in
+[`untracked-hits.tsv`](untracked-hits.tsv), with a kind guessed from the line's shape; no line text is kept.
+None of the matches is in an app's database settings file. Nothing found was changed.
+
+Settings and built output that name the server:
+
+| File (lines) | Kind | What it is |
+|---|---|---|
+| `MindAttic.Agency/secrets/hetzner.json` (5, 7, 14-16) | host setting, SSH | The server's provisioning record (ignored by git). Delete it when the server goes |
+| `ScrapFighter/tools/hosting/hosting.local.json` (2-4) | URL, SSH | Deploy target of the room server |
+| `ScrapFighter/Build/Windows/server.txt` (1), `Build/Check/server.txt` (1) | URL | Built game, pointed at the room server |
+| `OneThousandMiles.Game/dist/site/index.html` (9) | URL | Built site, pointed at the game server |
+
+MAT-T673 has to keep or move what the ScrapFighter and OneThousandMiles rows point at.
+
+Copies, records and build output (no job was traced to any of them):
+
+| Where | Files | What it is |
+|---|---|---|
+| `.orch-main-check/`, `_orch_T3322_check/` | 39 each | Leftover Orchestrator source copies with no `.git`: docs, scripts, code, tests |
+| `MindAttic.Orchestrator/artifacts/node-bundle/source/` | 48 | Older source bundle. It holds copies of `mesh-backup-pull.ps1`, `mesh-restore-test.ps1`, `mesh-move.ps1`, `setup-host.ps1`, `setup-node.ps1` and `deploy-rendezvous.ps1`: do not run them |
+| `MindAttic.Tickets/data/dump/*.sql` | 9 | Database dump; the matches are text in ticket rows |
+| `MindAttic.Tickets` and `IdiotProof` `bin/` folders | 37 | Built XML documentation files and copied docs |
+| `wakeup-logs/IdiotProof/`, `.agent/`, `Prose/.agent/` | 5 | Old run logs and agent session files |
+
+Skipped:
+
+- Folders named `.git`, `Library`, `Temp`, `Logs`, `obj`, `node_modules`, `Intermediate` or `DerivedDataCache`, and
+  `MindAttic.worktrees`.
+- Binary, media, archive, database and Office/PDF files, by extension or on the first NUL byte; archives were not opened.
+- Files over 20 MB, except `.log`, `.csv`, `.sql`, `.json`, `.jsonl`, `.txt`, `.c`, `.cpp`, `.scene`, `.prefab`,
+  `.data` and extensionless ones, which were scanned.
+- `REA.Bloodlines`: `work/ghidra*`, `work/converted`, `work/merged`, `work/base`, `work/t111`,
+  `src/Bloodlines.Sbox/Assets` and `src/Bloodlines.Sbox/.sbox` (hundreds of thousands of game asset files).
+- Files that could not be opened (no error was recorded), and everything outside `D:\Projects\MindAttic`.
+
 ## How it was checked, and what was not
 
 Tracked files of every repo folder directly under `D:\Projects\MindAttic` were searched for the server's name, both
@@ -81,7 +120,7 @@ config file type, and Task Scheduler, environment variables and the local SQL Se
 MAT-T852 read mindattic-01 over SSH, queried LocalDB and the local `MindAttic.Mesh`, and searched
 MindAttic.Orchestrator's C#.
 
-Not checked: OMNI (offline, ping timed out), files git does not track (the scan did not finish), encrypted Vault values,
+Not checked: OMNI (offline, ping timed out), encrypted Vault values,
 and SQL Server Agent jobs or linked servers on mindattic-01.
 
 ## App checks after the move (MAT-T848)
