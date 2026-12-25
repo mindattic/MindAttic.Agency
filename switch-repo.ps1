@@ -8,8 +8,8 @@
     Orchestrator's gates, the dashboard tab label and the ticket scope all follow a CLI's latest
     working folder, so the cd itself is the switch. This script only decides which folder.
 
-    <Name> may be a full path, a folder name ("Retro.StarGyre"), the part after the last dot
-    ("StarGyre"), or any unique piece of a name ("gyre"), case ignored. Candidates are the git
+    <Name> may be a full path, a folder name ("StarGyre.Game"), the part after the last dot
+    ("Game"), or any unique piece of a name ("gyre.g"), case ignored. Candidates are the git
     repos directly under the workspace root. Matching goes exact name, then exact last part,
     then prefix, then substring; the first tier with exactly one hit wins.
 
