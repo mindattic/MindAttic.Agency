@@ -83,3 +83,16 @@ MindAttic.Orchestrator's C#.
 
 Not checked: OMNI (offline, ping timed out), files git does not track (the scan did not finish), encrypted Vault values,
 and SQL Server Agent jobs or linked servers on mindattic-01.
+
+## App checks after the move (MAT-T848)
+
+Run on SNOWCRASH on 2026-12-25. All passed.
+
+| App | How it was checked | Result |
+|---|---|---|
+| KnowYourMech (Hetzner) | `GET https://knowyourmech.2-31-204-8.sslip.io/` | 200, the quiz page |
+| Gadfly (Hetzner) | `GET https://2-31-204-8.sslip.io/` | 200, the sign-in page |
+| Their services | `systemctl is-active` over SSH: `gadfly-server`, `gadfly-worker`, `knowyourmech` | All active |
+| IdiotProof Hub | The deployed Hub, started on port 5911 with the Monitor off; `audit list`, `diary list` and `strategy list` through the deployed CLI | Health names `localhost / IdiotProof`; all three returned rows |
+| Prose Hub | The running Hub on port 5900: `/api/health`, `/api/universes`, `/repo`, `/texts` (the Vault `Prose` entry is `localhost`) | 200, with universes, record counts and game texts |
+| ClaudeActivity | The prompt-log hook's own Vault entry and login (`app_claudeactivity`) | Server `SnowCrash`; the newest `UserInputLog` row was about a minute old |
